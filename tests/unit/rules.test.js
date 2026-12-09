@@ -34,3 +34,22 @@ describe('aturan sesi: jaring pengaman bentuk', () => {
     for (const f of ['skor', 'benar', 'terakhir']) expect(p[f]['.validate']).toMatch(/host/);
   });
 });
+
+describe('aturan polling', () => {
+  const bersih = node => JSON.parse(JSON.stringify(node));
+  it('salinan polling di sesi memakai aturan isi yang sama dengan polls', () => {
+    const asli = bersih(rules.polls.$uid.$id), salinan = bersih(rules.polling.$pin.poll);
+    for (const k of ['.write', 'createdAt', 'updatedAt']) delete asli[k];
+    delete salinan['.read'];
+    expect(salinan).toEqual(asli);
+  });
+  it('jawaban peserta tidak bisa dibaca orang lain, dan hanya pemandu yang membaca seluruh sesi', () => {
+    const s = rules.polling.$pin;
+    expect(s['.read']).toMatch(/host/);
+    expect(s.jawab.$uid['.read']).toBe('auth != null && auth.uid === $uid');
+    expect(s.jawab['.read']).toBeUndefined();
+  });
+  it('peserta hanya bisa menulis jawaban saat polling dibuka', () => {
+    expect(rules.polling.$pin.jawab.$uid['.write']).toMatch(/status'\)\.val\(\) === 'buka'/);
+  });
+});

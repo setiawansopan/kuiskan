@@ -148,7 +148,7 @@
     "sessions": {
       "$pin": {
         ".read": "auth != null && root.child('sessions').child($pin).child('host').val() === auth.uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid) || data.child('host').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('polling').child($pin).exists()) || data.child('host').val() === auth.uid)",
         ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'quiz', 'state'])",
         "host": {
           ".read": "auth != null",
@@ -544,6 +544,161 @@
           "$other": {
             ".validate": false
           }
+        }
+      }
+    },
+    "polls": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['judul', 'jenis', 'tanya']) && (newData.child('jenis').val() !== 'pilihan' || newData.child('opsi').child('1').exists()) && (newData.child('jenis').val() !== 'skala' || newData.child('skala').exists())",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+          },
+          "jenis": {
+            ".validate": "newData.val() === 'pilihan' || newData.val() === 'awan' || newData.val() === 'skala'"
+          },
+          "tanya": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "opsi": {
+            ".validate": "newData.hasChildren() && newData.parent().child('jenis').val() === 'pilihan'",
+            "$j": {
+              ".validate": "$j.matches(/^[0-5]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            }
+          },
+          "skala": {
+            ".validate": "newData.hasChildren() && newData.parent().child('jenis').val() === 'skala'",
+            "maks": {
+              ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 10 && newData.val() % 1 === 0"
+            },
+            "labelMin": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "labelMaks": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "roda": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['judul', 'nama'])",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+          },
+          "nama": {
+            ".validate": "newData.hasChildren()",
+            "$i": {
+              ".validate": "$i.matches(/^([0-9]|[1-9][0-9]|1[0-9][0-9])$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            }
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      }
+    },
+    "polling": {
+      "$pin": {
+        ".read": "auth != null && root.child('polling').child($pin).child('host').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists()) || data.child('host').val() === auth.uid)",
+        ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'poll', 'status'])",
+        "host": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "poll": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['judul', 'jenis', 'tanya']) && (newData.child('jenis').val() !== 'pilihan' || newData.child('opsi').child('1').exists()) && (newData.child('jenis').val() !== 'skala' || newData.child('skala').exists())",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+          },
+          "jenis": {
+            ".validate": "newData.val() === 'pilihan' || newData.val() === 'awan' || newData.val() === 'skala'"
+          },
+          "tanya": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "opsi": {
+            ".validate": "newData.hasChildren() && newData.parent().child('jenis').val() === 'pilihan'",
+            "$j": {
+              ".validate": "$j.matches(/^[0-5]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            }
+          },
+          "skala": {
+            ".validate": "newData.hasChildren() && newData.parent().child('jenis').val() === 'skala'",
+            "maks": {
+              ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 10 && newData.val() % 1 === 0"
+            },
+            "labelMin": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "labelMaks": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        },
+        "status": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === 'buka' || newData.val() === 'tutup'"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "jawab": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('polling').child($pin).child('status').val() === 'buka'",
+            ".validate": "newData.hasChildren() && ((root.child('polling').child($pin).child('poll').child('jenis').val() === 'pilihan' && newData.child('p').exists() && !newData.child('k').exists() && !newData.child('n').exists()) || (root.child('polling').child($pin).child('poll').child('jenis').val() === 'awan' && newData.child('k').exists() && !newData.child('p').exists() && !newData.child('n').exists()) || (root.child('polling').child($pin).child('poll').child('jenis').val() === 'skala' && newData.child('n').exists() && !newData.child('p').exists() && !newData.child('k').exists()))",
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0 && root.child('polling').child($pin).child('poll').child('opsi').child(newData.val() + '').exists()"
+            },
+            "k": {
+              ".validate": "newData.hasChildren()",
+              "$i": {
+                ".validate": "$i.matches(/^[0-2]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+              }
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0 && newData.val() <= root.child('polling').child($pin).child('poll').child('skala').child('maks').val()"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "$other": {
+          ".validate": "false"
         }
       }
     }
