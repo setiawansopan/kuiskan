@@ -1,0 +1,105 @@
+import { test, expect } from '@playwright/test';
+import { daftarGuru, perangkat, pinDariUrl, tulisKuisExcel, imporKuis } from './helpers.js';
+
+test('kuis kompetisi: impor Excel, dua peserta bermain sampai peringkat, Excel hasil, dan riwayat', async ({ page, browser }, info) => {
+  const berkas = info.outputPath('kuis.xlsx');
+  await tulisKuisExcel(berkas);
+  await daftarGuru(page);
+  await imporKuis(page, berkas);
+  await page.click('[data-a="main"]');
+  await page.waitForURL('**/sesi/*');
+  const pin = pinDariUrl(page);
+  expect(pin).toMatch(/^[1-9]\d{5}$/);
+  await expect(page.locator('.qr svg')).toBeVisible();
+
+  const a = await perangkat(browser), b = await perangkat(browser);
+  for (const [p, nama] of [[a.page, 'Andi'], [b.page, 'Budi']]) {
+    await p.goto(`/join/${pin}`);
+    await p.fill('#nama', nama);
+    await p.click('button[type=submit]');
+    await expect(p.locator('#jml')).toBeVisible();
+  }
+  await expect(page.locator('.chip')).toHaveCount(2);
+  await page.click('#mulai');
+
+  // soal 1 (satu jawaban, kunci B): Andi benar, Budi salah. Soal ditutup otomatis saat semua menjawab.
+  await a.page.click('.opsi[data-h="B"]');
+  await b.page.click('.opsi[data-h="A"]');
+  await expect(page.locator('#lanjut')).toBeVisible();
+  await expect(a.page.locator('body')).toContainText('Benar!');
+  await expect(b.page.locator('body')).toContainText('Kurang tepat');
+  await page.click('#lanjut');
+
+  // soal 2 (banyak jawaban, kunci A,C): Andi benar, Budi tidak menjawab; guru menutup manual.
+  await a.page.locator('.opsi[data-h="A"]').click();
+  await a.page.locator('.opsi[data-h="C"]').click();
+  await a.page.click('#kirim');
+  await expect(page.locator('#terjawab')).toContainText('1 dari 2');
+  await page.click('#tutup');
+  await expect(page.locator('#lanjut')).toBeVisible();
+  await expect(b.page.locator('body')).toContainText('tidak menjawab');
+  await page.click('#lanjut');
+
+  // soal 3 (benar/salah, kunci A): Budi benar.
+  await b.page.click('.opsi[data-h="A"]');
+  await expect(page.locator('#terjawab')).toContainText('1 dari 2');
+  await page.click('#tutup');
+  await expect(page.locator('#lanjut')).toContainText('hasil akhir');
+  await page.click('#lanjut');
+
+  await expect(page.locator('#unduh')).toBeVisible();
+  const papan = page.locator('.papan').first();
+  await expect(papan.locator('li').first()).toContainText('Andi');
+  await expect(a.page.locator('body')).toContainText('Peringkat 1 dari 2');
+  const [unduh] = await Promise.all([page.waitForEvent('download'), page.click('#unduh')]);
+  expect(unduh.suggestedFilename()).toMatch(/\.xlsx$/);
+
+  // peserta yang datang setelah sesi selesai ditolak
+  const c = await perangkat(browser);
+  await c.page.goto(`/join/${pin}`);
+  await expect(c.page.locator('body')).toContainText('sudah selesai');
+
+  page.once('dialog', d => d.accept());
+  await page.click('#akhir');
+  await page.waitForURL('**/dasbor');
+  await page.goto('/riwayat');
+  await expect(page.locator('#isi')).toContainText('Kompetisi');
+  for (const x of [a, b, c]) await x.context.close();
+});
+
+test('PIN yang tidak ada dan PIN bukan angka memberi pesan', async ({ browser }) => {
+  const x = await perangkat(browser);
+  await x.page.goto('/join/999999');
+  await expect(x.page.locator('body')).toContainText('PIN tidak ditemukan');
+  await x.page.goto('/join/abc');
+  await expect(x.page.locator('body')).toContainText('PIN tidak valid');
+  await x.context.close();
+});
+
+test('survei 7 KAIH: kesimpulan tampil dan sesi dilanjutkan setelah pemandu memuat ulang', async ({ page, browser }) => {
+  await daftarGuru(page);
+  await page.click('#tpl');
+  await page.waitForURL('**/kuis/*/edit');
+  await page.goto('/dasbor');
+  await page.click('[data-a="main"]');
+  await page.waitForURL('**/sesi/*');
+  const pin = pinDariUrl(page);
+  const p = await perangkat(browser);
+  await p.page.goto(`/join/${pin}`);
+  await p.page.fill('#nama', 'Sinta');
+  await p.page.click('button[type=submit]');
+  await expect(page.locator('.chip')).toHaveCount(1);
+  await page.click('#mulai');
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator('#tutup')).toBeVisible();
+    if (i === 3) { await page.reload(); await expect(page.locator('body')).toContainText('Soal 4 dari'); }
+    await expect(p.page.locator('.opsi:not([disabled])').first()).toBeVisible();
+    const banyak = await p.page.locator('#kirim').count();
+    await p.page.locator('.opsi').first().click();
+    if (banyak) await p.page.click('#kirim');
+    await expect(page.locator('#lanjut')).toBeVisible();
+    await page.click('#lanjut');
+  }
+  await expect(page.locator('.kesimpulan')).toContainText('SUDAH SIAP');
+  await p.context.close();
+});

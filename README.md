@@ -14,6 +14,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
 | 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
+| 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
 
 ## Fitur saat ini
 
@@ -29,6 +30,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 - Impor dan ekspor: Excel (`.xlsx`, lihat [Format Excel](#format-excel)) dan JSON (lengkap).
 - **Sesi langsung** (Tahap 3), lihat [Memainkan kuis](#memainkan-kuis).
 - **Polling** dan **Roda Putar** (Tahap 4), lihat [Polling](#polling) dan [Roda Putar](#roda-putar).
+- **Daftar kelas** (Tahap 5): peserta memilih namanya dari daftar, lihat [Daftar kelas](#daftar-kelas).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
 
 ## Memainkan kuis
@@ -52,6 +54,20 @@ Jawaban dihitung dengan waktu server, bukan jam perangkat peserta.
 
 **Penting:** aktifkan metode masuk **Anonymous** di Firebase Console, *Authentication*, *Sign-in method*, supaya peserta
 bisa bergabung. Di emulator sudah aktif otomatis.
+
+## Daftar kelas
+
+Daftar nama di tab **Roda Putar** sekaligus berfungsi sebagai daftar kelas.
+
+- Di dasbor, pilih daftar pada kolom **Daftar kelas** sebelum menekan **Mainkan** (pilihan diingat di browser). Tanpa daftar,
+  peserta mengetik namanya sendiri seperti biasa.
+- Peserta melihat daftar nama (ada kolom cari), memilih namanya, lalu mengonfirmasi. Nama yang sudah dipakai terkunci
+  ("sudah masuk"), sehingga satu nama tidak bisa dipakai dua orang, juga bila dua peserta mengeklik bersamaan.
+- Di lobi pemandu terlihat "n dari N siswa sudah masuk" dan **Belum masuk**. Tombol **×** di samping nama peserta
+  mengeluarkannya dan membebaskan namanya, mis. bila peserta salah memilih atau berganti perangkat.
+- Yang tidak masuk tercatat sebagai **Tidak ikut** di layar akhir, di **Riwayat**, dan di sheet "Tidak ikut" pada Excel hasil.
+- **Undi dari peserta (Roda Putar)** di layar pemandu, dan **Buat daftar Roda Putar dari peserta** di Riwayat,
+  membuat daftar baru dari nama peserta lalu membukanya di Roda Putar.
 
 ## Polling
 
@@ -173,13 +189,20 @@ menulis data.
 |---|---|
 | `npm run test:unit` | Tes unit untuk logika kuis, impor/ekspor, template, penilaian, dan ringkasan sesi |
 | `npm run test:rules` | Tes aturan database, berjalan di emulator Database (butuh Java) |
-| `npm run test:e2e` | Playwright. **Belum ada tes e2e dan belum ada konfigurasinya**, jadi perintah ini belum berguna. Alur sesi langsung sudah diuji manual dengan Playwright terhadap emulator, tetapi skripnya belum masuk repo |
+| `npm run test:e2e` | Tes end-to-end Playwright di `tests/e2e` (kuis, polling, Roda Putar, daftar kelas, pembersihan). Menyalakan emulator Auth + Database dan Vite mode emulator sendiri (butuh Java). Bila Chromium bawaan Playwright tidak terpasang, isi `PW_CHROMIUM` dengan jalur peramban, mis. `PW_CHROMIUM=/opt/pw-browsers/chromium npm run test:e2e`. Pertama kali: `npx playwright install chromium` |
 | `npm run build` | Build produksi ke `dist/` |
+
+Jangan jalankan `test:rules` atau `test:e2e` saat emulator lain sedang berjalan di port yang sama: tesnya diam-diam tidak jalan.
 
 `test:rules` memakai `--no-file-parallelism` dengan sengaja. Semua file tes rules berbagi satu emulator dan memanggil
 `clearDatabase()`; bila berjalan paralel, data satu file terhapus oleh file lain dan muncul `permission_denied` acak.
 
-CI (`.github/workflows/ci.yml`) menjalankan build, `test:unit`, dan `test:rules` pada setiap push dan pull request.
+CI (`.github/workflows/ci.yml`) menjalankan build, `test:unit`, `test:rules`, dan `test:e2e` pada setiap push dan pull request
+(laporan Playwright diunggah bila e2e gagal).
+
+`npm audit` melaporkan sejumlah temuan, semuanya pada alat pengembangan (Vite, Firebase CLI, Vitest, dsb.) atau paket khusus
+Node yang tidak ikut ke bundel browser (sudah diperiksa pada `dist/`). `npm audit fix` tidak mengubah apa pun, dan
+`--force` hanya menyarankan penurunan versi yang keliru, jadi dibiarkan. Periksa ulang bila dependensi runtime berubah.
 
 ## Struktur proyek
 
@@ -209,6 +232,8 @@ src/
 tests/
   unit/                tes unit (Vitest)
   rules/               tes aturan database (emulator)
+  e2e/                 tes end-to-end (Playwright) dan pembantunya (helpers.js)
+playwright.config.js   konfigurasi Playwright
 database.rules.json    aturan keamanan Realtime Database
 ```
 
@@ -234,7 +259,10 @@ sessions/<pin>/kunci       kunci jawaban (hanya pemandu yang bisa membaca)
 sessions/<pin>/state       status (lobi | soal | kunci | selesai) dan nomor soal
 sessions/<pin>/jadwal/<i>  mulai, batas, aktif: waktu server saat soal dibuka dan ditutup
 sessions/<pin>/reveal/<i>  kunci dan sebaran jawaban, diisi saat soal ditutup
-sessions/<pin>/players/<uid>  nama (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
+sessions/<pin>/players/<uid>  nama, no? (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
+sessions/<pin>/kelas       daftar nama kelas (maks 200), bila sesi memakai daftar kelas
+sessions/<pin>/kursi/<no>  uid peserta yang memegang nama ke-<no>; klaim pertama menang
+sesiGuru/<uid>/<pin>       indeks sesi dan polling milik guru: {jenis: sesi|polling, dibuat}, dipakai untuk pembersihan
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
 polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
 roda/<uid>/<id>            judul, nama (daftar, maks 200), createdAt, updatedAt
@@ -242,7 +270,7 @@ polling/<pin>/host         uid pemandu
 polling/<pin>/poll         salinan polling yang dibaca peserta
 polling/<pin>/status       buka | tutup
 polling/<pin>/jawab/<uid>  {p} nomor pilihan | {k} kata (maks 3) | {n} nilai skala; hanya pemandu dan pemiliknya yang membaca
-riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan
+riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan, tidakIkut?
 ```
 
 ## Aturan keamanan
@@ -261,6 +289,8 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   Batasan: pemeriksaan ini hanya berjalan pada node yang ditulis. Menghapus satu soal atau satu kunci secara langsung,
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
+
+Setelah menggabungkan Tahap 5, pasang ulang aturan, karena ada bagian baru (`kelas`, `kursi`, `sesiGuru`).
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -286,6 +316,10 @@ Aturan sesi langsung (`sessions`):
   soal harus sedang `aktif`, belum lewat `batas` + 1,5 detik, dan waktu jawaban harus waktu server.
   Jawaban tidak bisa diubah atau dihapus. Peserta tidak bisa membaca kunci maupun jawaban orang lain.
 - Skor, jumlah benar, dan hasil terakhir hanya bisa ditulis pemandu.
+- Daftar kelas: hanya pemandu yang menulis `kelas` dan melepas `kursi`. Peserta hanya bisa mengklaim `kursi/<no>` untuk nama
+  yang ada, atas uid sendiri, dan hanya bila kursi masih kosong, sehingga dua klaim serentak tidak mungkin sama-sama berhasil.
+  `players/<uid>` pada sesi berdaftar harus bernama persis sama dengan `kelas[no]` dan `kursi[no]` harus milik uid itu.
+- `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
   agar keduanya tidak menyimpang.
 
@@ -296,16 +330,21 @@ Situs dibangun dengan `npm run build` dan dipublikasikan dari `dist/`. Konfigura
 lingkungan Netlify, dan tambahkan domain situs ke *Authentication*, *Settings*, *Authorized domains* di Firebase Console
 supaya login Google berfungsi.
 
+## Pembersihan dan batas
+
+- **Pembersihan sesi lama:** tidak ada Cloud Functions, jadi pembersihan berjalan di browser guru. Saat guru membuka dasbor,
+  sesi kuis dan polling miliknya yang dibuat lebih dari 24 jam lalu dihapus (berdasarkan indeks `sesiGuru`). Pemandu tetap
+  menghapus sesinya sendiri saat menekan **Tutup sesi**. Sesi yang ditinggalkan baru hilang saat gurunya membuka dasbor lagi.
+- **Batas peserta:** paket Spark Firebase membatasi sekitar 100 koneksi serentak. Tanpa Cloud Functions, batas keras per sesi
+  tidak mungkin dipasang, jadi layar pemandu hanya menampilkan peringatan ketika peserta mendekati batas itu.
+
 ## Hal yang belum ada
 
 - Polling tidak tersimpan di Riwayat (hanya bisa diunduh sebagai Excel), dan awan kata belum punya penyaring kata kasar otomatis (moderasi manual lewat klik kata).
-- Roda Putar belum bisa mengambil nama dari peserta sesi; nama diketik atau ditempel.
-- Tes e2e di repo (Playwright belum dikonfigurasi).
-- Pembersihan sesi lama: data `sessions/<pin>` tidak dihapus otomatis (tidak ada Cloud Functions). Pemandu menghapusnya
-  saat menekan **Tutup sesi**; sesi yang ditinggalkan begitu saja tetap tersimpan.
-- Tidak ada batas jumlah peserta per sesi.
+- Batas peserta hanya berupa peringatan (lihat di atas), bukan penolakan.
+- Pada sesi berdaftar kelas, bila peserta berganti perangkat atau menghapus data browser, namanya tetap terkunci sampai pemandu
+  mengeluarkannya dengan tombol **×**.
 - Penilaian dihitung di browser pemandu, jadi pemandu dipercaya (peserta tidak bisa memalsukan skor, tetapi pemandu bisa).
 - Tombol **Lanjutkan sesi** di dasbor mengandalkan penyimpanan lokal browser, jadi hanya muncul di browser yang membuat sesi. Di perangkat lain, buka `/sesi/<PIN>` langsung dengan akun guru yang sama.
 - Logika kesimpulan di akhir sesi (`hitungKesimpulan`) adalah penafsiran saya atas isian `kesimpulan` pada kuis; bila hasilnya
   berbeda dari versi lama aplikasi, periksa `src/lib/skor.js`.
-- `npm audit` melaporkan kerentanan pada dependensi `firebase` yang belum dinilai dampaknya.

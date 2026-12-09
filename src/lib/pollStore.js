@@ -48,7 +48,7 @@ export async function buatPolling(uid, pollId) {
     const pin = buatPin();
     const [a, b] = await Promise.all([get(ref(db, `sessions/${pin}/host`)), get(ref(db, jalurSesi(pin, 'host')))]);
     if (a.exists() || b.exists()) continue;
-    await set(ref(db, jalurSesi(pin)), data);
+    await update(ref(db), { [jalurSesi(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'polling', dibuat: data.createdAt } });
     simpanAktif(pin);
     return pin;
   }
@@ -66,8 +66,8 @@ export async function pollingAktif(uid) {
 export const pantauPollingGuru = (pin, cb, onErr) => onValue(ref(db, jalurSesi(pin)), s => cb(s.val()), onErr);
 export const ubahStatusPolling = (pin, status) => set(ref(db, jalurSesi(pin, 'status')), status === STATUS_POLL.TUTUP ? STATUS_POLL.TUTUP : STATUS_POLL.BUKA);
 export const hapusJawabanPolling = (pin, uid) => remove(ref(db, jalurSesi(pin, 'jawab', uid)));
-export async function hapusPolling(pin) {
-  await remove(ref(db, jalurSesi(pin)));
+export async function hapusPolling(pin, uid) {
+  await update(ref(db), { [jalurSesi(pin)]: null, ...(uid ? { [`sesiGuru/${uid}/${pin}`]: null } : {}) });
   if (pollingAktifTersimpan() === pin) simpanAktif(null);
 }
 

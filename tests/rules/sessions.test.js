@@ -126,10 +126,10 @@ describe('peserta bergabung', () => {
   it('tidak bisa bergabung ke sesi yang tidak ada', async () => {
     await assertFails(set(ref(anon('p1'), 'sessions/999999/players/p1'), { nama: 'Budi' }));
   });
-  it('nama wajib 1 sampai 30 karakter; bidang lain ditolak', async () => {
+  it('nama wajib 1 sampai 40 karakter; bidang lain ditolak', async () => {
     await assertFails(gabung('p1', { nama: '' }));
-    await assertFails(gabung('p1', { nama: 'x'.repeat(31) }));
-    await assertSucceeds(gabung('p1', { nama: 'x'.repeat(30) }));
+    await assertFails(gabung('p1', { nama: 'x'.repeat(41) }));
+    await assertSucceeds(gabung('p1', { nama: 'x'.repeat(40) }));
     await assertFails(gabung('p2', { nama: 'A', admin: true }));
     await assertFails(gabung('p2', { catatan: 'tanpa nama' }));
   });
@@ -293,7 +293,141 @@ describe('riwayat sesi', () => {
     await assertFails(set(ref(guru('h1'), 'riwayat/h1/' + PIN), meta({ mode: 'lain' })));
     await assertFails(set(ref(guru('h1'), 'riwayat/h1/' + PIN), meta({ spam: 'x' })));
     await assertFails(set(ref(guru('h1'), 'riwayat/h1/' + PIN), meta({ jumlahPeserta: -1 })));
-    await assertFails(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), rinci({ peserta: { p1: { nama: 'x'.repeat(31), skor: 1, benar: 1 } } })));
+    await assertFails(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), rinci({ peserta: { p1: { nama: 'x'.repeat(41), skor: 1, benar: 1 } } })));
     await assertFails(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), rinci({ spam: 1 })));
+  });
+});
+
+describe('daftar kelas: peserta memilih nama dari daftar', () => {
+  const KELAS = ['Andi', 'Budi', 'Citra'];
+  const buka = async ({ kelas = KELAS, status = 'lobi' } = {}) => env.withSecurityRulesDisabled(async ctx => {
+    const d = ctx.database();
+    await set(ref(d, 'sessions/' + PIN), dataSesi('h1', 'q1', kuisKompetisi(), Date.now(), kelas));
+    await set(ref(d, path('state')), { status, index: 0 });
+  });
+  const klaim = (uid, no) => set(ref(anon(uid), path('kursi', String(no))), uid);
+  const daftar = (uid, d) => set(ref(anon(uid), path('players', uid)), d);
+  const masuk = async (uid, no) => { await klaim(uid, no); await daftar(uid, { nama: KELAS[no], no }); };
+
+  it('guru membuat sesi dengan daftar kelas (maks 200 nama, 40 huruf)', async () => {
+    await assertSucceeds(set(ref(guru('h1'), 'sessions/' + PIN), sesi('h1')));
+    const d = dataSesi('h1', 'q1', kuisKompetisi(), 1, KELAS);
+    await assertSucceeds(set(ref(guru('h1'), 'sessions/222222'), d));
+    await assertSucceeds(set(ref(guru('h1'), 'sessions/333333'), { ...d, kelas: Array.from({ length: 200 }, (_, i) => 'N' + i) }));
+    await assertFails(set(ref(guru('h1'), 'sessions/444444'), { ...d, kelas: Array.from({ length: 201 }, (_, i) => 'N' + i) }));
+    await assertFails(set(ref(guru('h1'), 'sessions/555555'), { ...d, kelas: ['x'.repeat(41)] }));
+    await assertFails(set(ref(guru('h1'), 'sessions/666666'), { ...d, kelas: ['ok', ''] }));
+  });
+  it('peserta membaca daftar kelas dan kursi', async () => {
+    await buka();
+    await assertSucceeds(get(ref(anon('p1'), path('kelas'))));
+    await assertSucceeds(get(ref(anon('p1'), path('kursi'))));
+  });
+  it('alur normal: klaim kursi lalu daftar dengan nama yang sama dengan daftar', async () => {
+    await buka();
+    await assertSucceeds(masuk('p1', 0));
+    await assertSucceeds(masuk('p2', 2));
+  });
+  it('nama berbeda dari daftar, atau tanpa nomor, ditolak', async () => {
+    await buka();
+    await klaim('p1', 0);
+    await assertFails(daftar('p1', { nama: 'Budi', no: 0 }));
+    await assertFails(daftar('p1', { nama: 'Nama Bebas', no: 0 }));
+    await assertFails(daftar('p1', { nama: 'Andi' }));
+    await assertFails(daftar('p1', { nama: 'Andi', no: 0.5 }));
+    await assertSucceeds(daftar('p1', { nama: 'Andi', no: 0 }));
+  });
+  it('daftar tanpa mengklaim kursi, atau dengan kursi milik orang lain, ditolak', async () => {
+    await buka();
+    await assertFails(daftar('p1', { nama: 'Andi', no: 0 }));
+    await klaim('p2', 0);
+    await assertFails(daftar('p1', { nama: 'Andi', no: 0 }));
+  });
+  it('satu nama hanya bisa dipakai satu peserta; peserta sama boleh mengulang klaimnya', async () => {
+    await buka();
+    await assertSucceeds(klaim('p1', 1));
+    await assertFails(klaim('p2', 1));
+    await assertSucceeds(klaim('p1', 1));
+  });
+  it('kursi harus ada di daftar dan diklaim atas nama sendiri; tidak bisa dilepas peserta', async () => {
+    await buka();
+    await assertFails(klaim('p1', 3));
+    await assertFails(set(ref(anon('p1'), path('kursi', '0')), 'p2'));
+    await assertFails(set(ref(anon('p1'), path('kursi', '0')), null));
+    await klaim('p1', 0);
+    await assertFails(remove(ref(anon('p1'), path('kursi', '0'))));
+    await assertFails(remove(ref(anon('p2'), path('kursi', '0'))));
+    await assertFails(set(ref(tamu(), path('kursi', '1')), 'x'));
+  });
+  it('sesi berdaftar kelas menolak nama bebas; sesi tanpa daftar menolak nomor', async () => {
+    await buka();
+    await assertFails(daftar('p1', { nama: 'Bebas' }));
+    await buka({ kelas: null });
+    await assertSucceeds(daftar('p1', { nama: 'Bebas' }));
+    await assertFails(daftar('p2', { nama: 'Andi', no: 0 }));
+    await assertFails(klaim('p2', 0));
+  });
+  it('sesi selesai: tidak bisa klaim kursi lagi', async () => {
+    await buka({ status: 'selesai' });
+    await assertFails(klaim('p1', 0));
+  });
+  it('pemandu bisa membebaskan kursi (keluarkan peserta) sehingga orang lain bisa memakainya', async () => {
+    await buka();
+    await masuk('p1', 0);
+    await assertSucceeds(update(ref(guru('h1')), { [path('players', 'p1')]: null, [path('kursi', '0')]: null }));
+    await assertFails(update(ref(guru('h2')), { [path('players', 'p2')]: null }));
+    await assertSucceeds(masuk('p2', 0));
+  });
+  it('pemandu tetap bisa menulis skor pemain berdaftar kelas', async () => {
+    await buka();
+    await masuk('p1', 0);
+    // Cara aplikasi menulis skor (tutupSoal): satu update dari akar dengan jalur daun.
+    await assertSucceeds(update(ref(guru('h1')), {
+      [path('players', 'p1', 'skor')]: 900, [path('players', 'p1', 'benar')]: 1, [path('players', 'p1', 'terakhir')]: { benar: true, poin: 900, jawab: 'B' }
+    }));
+  });
+  it('nama sampai 40 huruf kini diterima (nama roda), 41 ditolak', async () => {
+    await buka({ kelas: null });
+    await assertSucceeds(daftar('p1', { nama: 'x'.repeat(40) }));
+    await assertFails(daftar('p2', { nama: 'x'.repeat(41) }));
+  });
+  it('riwayat sesi berdaftar kelas memuat siswa yang tidak ikut dan diterima aturan', async () => {
+    const kuis = normalKuis({ judul: 'K', mode: 'survei', questions: [soal({ key: [] })] });
+    const h = susunRiwayat(kuis, { players: { p1: { nama: 'Andi', no: 0 } }, jadwal: {}, answers: {}, kelas: KELAS }, 5);
+    if (JSON.stringify(h.rinci.tidakIkut) !== JSON.stringify(['Budi', 'Citra'])) throw new Error('tidakIkut salah: ' + JSON.stringify(h.rinci.tidakIkut));
+    await assertSucceeds(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), h.rinci));
+    await assertFails(set(ref(guru('h1'), 'riwayatRinci/h1/111111'), { ...h.rinci, tidakIkut: ['x'.repeat(41)] }));
+  });
+});
+
+describe('sesiGuru: indeks sesi untuk pembersihan', () => {
+  const idx = (jenis = 'sesi') => ({ jenis, dibuat: Date.now() });
+  it('guru menulis, membaca, dan menghapus indeks miliknya', async () => {
+    await assertSucceeds(set(ref(guru('h1'), 'sesiGuru/h1/' + PIN), idx()));
+    await assertSucceeds(set(ref(guru('h1'), 'sesiGuru/h1/654321'), idx('polling')));
+    await assertSucceeds(get(ref(guru('h1'), 'sesiGuru/h1')));
+    await assertSucceeds(remove(ref(guru('h1'), 'sesiGuru/h1/' + PIN)));
+  });
+  it('bukan milik orang lain, anonim, nonaktif, atau tamu', async () => {
+    await assertFails(set(ref(guru('h2'), 'sesiGuru/h1/' + PIN), idx()));
+    await assertFails(set(ref(anon('h1'), 'sesiGuru/h1/' + PIN), idx()));
+    await assertFails(set(ref(guru('off'), 'sesiGuru/off/' + PIN), idx()));
+    await assertFails(set(ref(tamu(), 'sesiGuru/h1/' + PIN), idx()));
+    await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'sesiGuru/h1/' + PIN), idx()));
+    await assertFails(get(ref(guru('h2'), 'sesiGuru/h1')));
+    await assertFails(get(ref(anon('p1'), 'sesiGuru/h1')));
+  });
+  it('bentuk divalidasi', async () => {
+    const d = guru('h1');
+    await assertFails(set(ref(d, 'sesiGuru/h1/' + PIN), { jenis: 'lain', dibuat: 1 }));
+    await assertFails(set(ref(d, 'sesiGuru/h1/' + PIN), { jenis: 'sesi', dibuat: 'x' }));
+    await assertFails(set(ref(d, 'sesiGuru/h1/' + PIN), { jenis: 'sesi' }));
+    await assertFails(set(ref(d, 'sesiGuru/h1/12345'), idx()));
+    await assertFails(set(ref(d, 'sesiGuru/h1/' + PIN), { ...idx(), x: 1 }));
+  });
+  it('sesi dan indeks bisa dibuat dan dihapus bersamaan dalam satu update', async () => {
+    const db = guru('h1');
+    await assertSucceeds(update(ref(db), { ['sessions/' + PIN]: sesi('h1'), ['sesiGuru/h1/' + PIN]: idx() }));
+    await assertSucceeds(update(ref(db), { ['sessions/' + PIN]: null, ['sesiGuru/h1/' + PIN]: null }));
   });
 });

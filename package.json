@@ -11,7 +11,7 @@
     "dev:emu": "vite --mode emulator",
     "test:rules": "firebase emulators:exec --only database --project demo-kuis \"vitest run tests/rules --no-file-parallelism\"",
     "test:unit": "vitest run tests/unit",
-    "test:e2e": "playwright test"
+    "test:e2e": "firebase emulators:exec --only auth,database --project demo-kuis \"playwright test --trace off\""
   },
   "dependencies": {
     "firebase": "^13.4.0",

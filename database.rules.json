@@ -310,6 +310,20 @@
             ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/)"
           }
         },
+        "kelas": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren()",
+          "$i": {
+            ".validate": "$i.matches(/^([0-9]|[1-9][0-9]|1[0-9][0-9])$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          }
+        },
+        "kursi": {
+          ".read": "auth != null",
+          "$no": {
+            ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid) && root.child('sessions').child($pin).child('kelas').child($no).exists() && root.child('sessions').child($pin).child('state').child('status').val() !== 'selesai'",
+            ".validate": "newData.isString()"
+          }
+        },
         "state": {
           ".read": "auth != null",
           ".validate": "newData.hasChildren(['status', 'index'])",
@@ -365,9 +379,12 @@
           ".read": "auth != null",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('sessions').child($pin).child('host').exists() && root.child('sessions').child($pin).child('state').child('status').val() !== 'selesai'",
-            ".validate": "newData.hasChildren(['nama'])",
+            ".validate": "newData.hasChildren(['nama']) && (root.child('sessions').child($pin).child('host').val() === auth.uid || (!root.child('sessions').child($pin).child('kelas').exists() && !newData.child('no').exists()) || (newData.child('no').isNumber() && root.child('sessions').child($pin).child('kursi').child(newData.child('no').val() + '').val() === auth.uid && newData.child('nama').val() === root.child('sessions').child($pin).child('kelas').child(newData.child('no').val() + '').val()))",
             "nama": {
-              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+            },
+            "no": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 199 && newData.val() % 1 === 0"
             },
             "skor": {
               ".validate": "newData.isNumber() && root.child('sessions').child($pin).child('host').val() === auth.uid"
@@ -457,7 +474,7 @@
             "$k": {
               ".validate": "newData.hasChildren(['nama', 'skor', 'benar'])",
               "nama": {
-                ".validate": "newData.isString() && newData.val().length <= 30"
+                ".validate": "newData.isString() && newData.val().length <= 40"
               },
               "skor": {
                 ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -498,6 +515,11 @@
               "$other": {
                 ".validate": false
               }
+            }
+          },
+          "tidakIkut": {
+            "$i": {
+              ".validate": "$i.matches(/^([0-9]|[1-9][0-9]|1[0-9][0-9])$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
             }
           },
           "kesimpulan": {
@@ -699,6 +721,24 @@
         },
         "$other": {
           ".validate": "false"
+        }
+      }
+    },
+    "sesiGuru": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$pin": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && auth.uid === $uid",
+          ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['jenis', 'dibuat'])",
+          "jenis": {
+            ".validate": "newData.val() === 'sesi' || newData.val() === 'polling'"
+          },
+          "dibuat": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

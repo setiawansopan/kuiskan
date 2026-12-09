@@ -114,3 +114,35 @@ describe('riwayat dan hasil', () => {
     expect(hasilKeSheet(hasil.meta, dariDb)[1].baris[1][3]).toBe('a');
   });
 });
+
+describe('daftar kelas', () => {
+  const kuisS = { judul: 'K', mode: 'survei', questions: [{ t: 'a', type: 'single', o: ['a', 'b'], time: 20, points: 'normal', key: [] }] };
+  it('dataSesi memuat kelas yang sudah dirapikan; tanpa kelas tidak ada field kelas', async () => {
+    const { dataSesi, namaKelas } = await import('../../src/lib/sesi.js');
+    expect(dataSesi('u', null, kuisS, 1, [' Andi ', '', 'Budi  Santoso']).kelas).toEqual(['Andi', 'Budi Santoso']);
+    expect('kelas' in dataSesi('u', null, kuisS, 1)).toBe(false);
+    expect('kelas' in dataSesi('u', null, kuisS, 1, [])).toBe(false);
+    expect(namaKelas({ 0: 'a', 1: 'b' })).toEqual(['a', 'b']);
+    expect(namaKelas(null)).toEqual([]);
+    expect(namaKelas(Array.from({ length: 250 }, (_, i) => 'N' + i))).toHaveLength(200);
+  });
+  it('belumMasuk: nama yang nomornya belum dipakai peserta, urutan daftar tetap', async () => {
+    const { belumMasuk, nomorTerpakai } = await import('../../src/lib/sesi.js');
+    const kelas = ['A', 'B', 'C', 'D'], players = { u1: { nama: 'B', no: 1 }, u2: { nama: 'D', no: 3 }, u3: { nama: 'bebas' } };
+    expect([...nomorTerpakai(players)].sort()).toEqual([1, 3]);
+    expect(belumMasuk(kelas, players)).toEqual(['A', 'C']);
+    expect(belumMasuk(kelas, null)).toEqual(kelas);
+    expect(belumMasuk(null, players)).toEqual([]);
+  });
+  it('susunRiwayat mencatat tidakIkut hanya bila ada daftar kelas dan ada yang absen', async () => {
+    const { susunRiwayat, hasilKeSheet } = await import('../../src/lib/sesi.js');
+    const k = normalKuis(kuisS);
+    const ada = susunRiwayat(k, { players: { u1: { nama: 'A', no: 0 } }, jadwal: {}, answers: {}, kelas: ['A', 'B'] }, 5);
+    expect(ada.rinci.tidakIkut).toEqual(['B']);
+    expect(susunRiwayat(k, { players: { u1: { nama: 'A', no: 0 } }, jadwal: {}, answers: {}, kelas: ['A'] }, 5).rinci.tidakIkut).toBeUndefined();
+    expect(susunRiwayat(k, { players: {}, jadwal: {}, answers: {} }, 5).rinci.tidakIkut).toBeUndefined();
+    const sheets = hasilKeSheet(ada.meta, ada.rinci);
+    expect(sheets.find(s => s.nama === 'Tidak ikut').baris).toEqual([['Nama'], ['B']]);
+    expect(hasilKeSheet(ada.meta, { ...ada.rinci, tidakIkut: undefined }).some(s => s.nama === 'Tidak ikut')).toBe(false);
+  });
+});

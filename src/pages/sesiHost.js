@@ -5,13 +5,15 @@ import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { HURUF } from '../lib/quiz.js';
-import { kuisDariSesi, peta, susunRiwayat, hasilKeSheet, STATUS } from '../lib/sesi.js';
+import { kuisDariSesi, peta, susunRiwayat, hasilKeSheet, namaKelas, belumMasuk, STATUS } from '../lib/sesi.js';
 import { sahkan, rekapOpsi, hitungSkor, peringkat } from '../lib/skor.js';
-import { pantauSesiGuru, bukaSoal, tutupSoal, selesaikanSesi, tutupSesi, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
+import { pantauSesiGuru, bukaSoal, tutupSoal, selesaikanSesi, tutupSesi, keluarkanPeserta, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
+import { simpanRoda } from '../lib/rodaStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
 
 const excel = () => import('../lib/excel.js');
 const pinTampil = pin => `${pin.slice(0, 3)} ${pin.slice(3)}`;
+const JARING_KONEKSI = 100; // batas koneksi bersamaan paket gratis Firebase (Spark)
 const TUNGGU_TUTUP_MS = 1200; // beri waktu jawaban yang masih di jalan sebelum soal ditutup otomatis
 
 const petunjuk = s => (s.type === 'multi' ? 'Pilih semua jawaban yang benar' : s.type === 'tf' ? 'Benar atau salah?' : 'Pilih satu jawaban');
@@ -31,7 +33,12 @@ export function halamanSesiHost({ pin }) {
 
   const nama = u => (peta(S.players)[u] && peta(S.players)[u].nama) || '?';
   const pemain = () => Object.keys(peta(S.players));
-  const hasil = () => susunRiwayat(kuis, { players: S.players, jadwal: S.jadwal, answers: S.answers }, waktuServer());
+  const hasil = () => susunRiwayat(kuis, { players: S.players, jadwal: S.jadwal, answers: S.answers, kelas: S.kelas }, waktuServer());
+  const NAMA_BELUM_MAKS = 40;
+  const daftarBelum = judul => {
+    const b = belumMasuk(S.kelas, S.players);
+    return b.length ? `<p class="p-tengah kecil" id="belum">${judul} (${b.length}): ${esc(b.slice(0, NAMA_BELUM_MAKS).join(', '))}${b.length > NAMA_BELUM_MAKS ? ` dan ${b.length - NAMA_BELUM_MAKS} lainnya` : ''}</p>` : '';
+  };
   const setTeks = (sel, t) => { const el = $(sel); if (el && el.textContent !== t) el.textContent = t; };
 
   async function jalankan(fn, el) {
@@ -87,18 +94,32 @@ export function halamanSesiHost({ pin }) {
         <div class="qr" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div>
       </div>
       <p class="p-tengah" id="jml" role="status"></p>
+      <p class="p-tengah kecil" id="batasPeserta" hidden>Paket gratis Firebase membatasi sekitar ${JARING_KONEKSI} koneksi bersamaan. Peserta di atas batas itu bisa gagal masuk.</p>
       <div class="chip-daftar" id="daftar"></div>
+      <div id="belumSlot"></div>
       <p class="err-terang" id="er" role="alert"></p>
       <div class="p-aksi"><button class="btn sun" id="mulai" type="button" disabled>Mulai permainan</button>
         <button class="link-terang" id="batal" type="button">Batalkan sesi</button></div>`);
+    $('#daftar').onclick = e => {
+      const x = e.target.closest('[data-u]'); if (!x) return;
+      const no = x.dataset.no === '' ? undefined : Number(x.dataset.no);
+      jalankan(() => keluarkanPeserta(pin, x.dataset.u, no));
+    };
     $('#mulai').onclick = e => jalankan(() => mulaiSoal(0), e.currentTarget);
-    $('#batal').onclick = () => { if (confirm('Batalkan sesi ini? Peserta yang sudah masuk akan dikeluarkan.')) jalankan(async () => { await tutupSesi(pin); navigate('/dasbor'); }); };
+    $('#batal').onclick = () => { if (confirm('Batalkan sesi ini? Peserta yang sudah masuk akan dikeluarkan.')) jalankan(async () => { await tutupSesi(pin, uid); navigate('/dasbor'); }); };
   }
   function segarkanLobi() {
-    const nm = pemain().map(nama);
-    setTeks('#jml', nm.length ? `${nm.length} peserta sudah masuk` : 'Menunggu peserta bergabung…');
-    const d = $('#daftar'), isi = nm.map(n => `<span class="chip">${esc(n)}</span>`).join('');
+    const nm = pemain().map(nama), total = namaKelas(S.kelas).length;
+    setTeks('#jml', total ? `${nm.length} dari ${total} siswa sudah masuk` : nm.length ? `${nm.length} peserta sudah masuk` : 'Menunggu peserta bergabung…');
+    const d = $('#daftar'), isi = pemain().map(u => {
+      const p = peta(S.players)[u], no = p && Number.isInteger(p.no) ? p.no : '';
+      return `<span class="chip">${esc(nama(u))}<button class="chip-x" type="button" data-u="${esc(u)}" data-no="${no}" aria-label="Keluarkan ${esc(nama(u))}" title="Keluarkan">×</button></span>`;
+    }).join('');
     if (d && d.dataset.isi !== isi) { d.innerHTML = isi; d.dataset.isi = isi; }
+    const slot = $('#belumSlot'), belum = total ? daftarBelum('Belum masuk') : '';
+    if (slot && slot.dataset.isi !== belum) { slot.innerHTML = belum; slot.dataset.isi = belum; }
+    const batas = $('#batasPeserta'), banyak = nm.length > JARING_KONEKSI;
+    if (batas) batas.hidden = !banyak;
     const m = $('#mulai'); if (m && !sibuk) m.disabled = nm.length === 0;
   }
 
@@ -166,6 +187,7 @@ export function halamanSesiHost({ pin }) {
       <div class="p-atas"><b>${esc(kuis.judul)}</b><span class="sp"></span>${tombolKeluar}</div>
       <h1 class="p-judul besar">Permainan selesai</h1>
       <p class="p-tengah">${r.urut.length} peserta, ${kuis.questions.length} soal. Hasil sudah tersimpan di Riwayat.</p>
+      ${daftarBelum('Tidak ikut')}
       ${k ? kesimpulanHtml(k) : ''}
       ${kompetisi ? `<div class="podium">${podium.map(x => `<div class="pod p${x.urut}"><span class="medali">${x.urut}</span><b>${esc(x.nama)}</b><span>${x.skor} poin</span></div>`).join('')}</div>
         <h2 class="p-judul">Seluruh peringkat</h2>${papanPeringkat(100)}` : ''}
@@ -176,7 +198,12 @@ export function halamanSesiHost({ pin }) {
   }).join('')}</div>
       <p class="err-terang" id="er" role="alert"></p>
       <div class="p-aksi"><button class="btn sun" id="unduh" type="button">Unduh hasil (Excel)</button>
+        <button class="btn ghost-terang" id="roda" type="button" ${r.urut.length ? '' : 'disabled'}>Undi dari peserta (Roda Putar)</button>
         <button class="btn ghost-terang" id="akhir" type="button">Tutup sesi</button></div>`);
+    $('#roda').onclick = e => jalankan(async () => {
+      const id = await simpanRoda(uid, null, { judul: `Peserta ${kuis.judul}`.slice(0, 100), nama: r.urut.map(x => x.nama) });
+      navigate(`/roda/${id}`);
+    }, e.currentTarget);
     $('#unduh').onclick = async e => {
       const b = e.currentTarget;
       await jalankan(async () => {
@@ -185,7 +212,7 @@ export function halamanSesiHost({ pin }) {
       }, b);
       b.disabled = false;
     };
-    $('#akhir').onclick = () => { if (confirm('Tutup sesi? Peserta tidak lagi bisa melihat hasil. Riwayat tetap tersimpan.')) jalankan(async () => { await tutupSesi(pin); navigate('/dasbor'); }); };
+    $('#akhir').onclick = () => { if (confirm('Tutup sesi? Peserta tidak lagi bisa melihat hasil. Riwayat tetap tersimpan.')) jalankan(async () => { await tutupSesi(pin, uid); navigate('/dasbor'); }); };
   }
 
   function kesimpulanHtml(k) {

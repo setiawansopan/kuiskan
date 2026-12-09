@@ -218,3 +218,13 @@ textarea{resize:vertical}
 .roda-hasil .muted{font-size:1rem}
 .roda-selamat{font-size:2rem}
 .roda-urut{display:inline-block;text-align:left;margin:0;padding-left:1.6em}
+
+/* ---------- Tahap 5: daftar kelas ---------- */
+.kelas-pilih{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;font-weight:600}
+.kelas-pilih select{width:auto;max-width:100%;margin:0}
+.kelas-daftar{display:grid;gap:8px;margin-top:12px;max-height:60vh;overflow:auto}
+.kelas-nama{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:14px 16px;border:0;border-radius:var(--r-md);background:var(--card);box-shadow:0 3px 0 var(--line);font-size:1.05rem;font-weight:700;color:var(--board)}
+.kelas-nama:disabled{opacity:.5;cursor:default}
+.kelas-nama small{font-weight:600;color:var(--muted)}
+.chip-x{background:none;border:0;color:inherit;margin-left:6px;padding:0 2px;font-size:1.1em;line-height:1;opacity:.7;cursor:pointer}
+.chip-x:hover{opacity:1}
