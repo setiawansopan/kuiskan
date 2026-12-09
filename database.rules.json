@@ -61,12 +61,46 @@
             ".validate": "newData.isNumber()"
           },
           "kesimpulan": {
-            ".validate": "newData.hasChildren()"
+            ".validate": "newData.hasChildren()",
+            "aktif": { ".validate": "newData.isBoolean()" },
+            "instansi": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "satuan": { ".validate": "newData.isString() && newData.val().length <= 30" },
+            "soalNilai": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 98" },
+            "ambangSiap": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "ambangHampir": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "positif": {
+              "$i": { ".validate": "$i.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^[A-F]$/)" }
+            },
+            "negatif": {
+              "$i": { ".validate": "$i.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^[A-F]$/)" }
+            },
+            "hasil": {
+              "siap": { "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isString() && newData.val().length <= 200" } },
+              "hampir": { "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isString() && newData.val().length <= 200" } },
+              "perlu": { "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isString() && newData.val().length <= 200" } },
+              "none": { "$i": { ".validate": "$i.matches(/^[01]$/) && newData.isString() && newData.val().length <= 200" } },
+              "$other": { ".validate": false }
+            },
+            "label": {
+              "$i": { ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length <= 40" }
+            },
+            "kartu": {
+              "$i": {
+                ".validate": "$i.matches(/^([0-9]|1[0-9])$/) && newData.hasChildren(['soal', 'n', 'judul', 'kalimat'])",
+                "soal": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 98" },
+                "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6" },
+                "nKalimat": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6" },
+                "judul": { ".validate": "newData.isString() && newData.val().length <= 60" },
+                "kalimat": { ".validate": "newData.isString() && newData.val().length <= 120" },
+                "$other": { ".validate": false }
+              }
+            },
+            "$other": { ".validate": false }
           },
           "questions": {
             ".validate": "newData.hasChildren()",
             "$i": {
-              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['t','type','o','time','points'])",
+              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['t','type','o','time','points']) && (newData.parent().parent().child('mode').val() !== 'kompetisi' || newData.parent().parent().parent().parent().parent().child('quizKeys').child($uid).child($qid).child($i).exists())",
               "t": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
               },
@@ -106,7 +140,7 @@
           ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
           ".validate": "newData.hasChildren()",
           "$i": {
-            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/)"
+            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/) && newData.parent().parent().parent().parent().child('quizzes').child($uid).child($qid).child('questions').child($i).exists()"
           }
         }
       }
