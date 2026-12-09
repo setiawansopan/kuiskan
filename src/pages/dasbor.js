@@ -62,6 +62,8 @@ export function halamanDasbor() {
 
   function drawIsi() {
     const j = JENIS[tab];
+    // Halaman bisa sudah berganti (mis. setelah membuat kuis lalu pindah ke editor).
+    if (!$('#tabisi')) return;
     $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis()
       : `<div class="empty"><h3>${j.kosong}</h3><p>${j.info}</p></div>`;
     if (tab !== 'kuis') return;
