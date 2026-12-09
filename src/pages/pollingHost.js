@@ -1,6 +1,7 @@
 // Layar pemandu untuk polling: PIN dan QR, hasil yang bergerak langsung, tutup/buka, dan unduh Excel.
 import qrcode from 'qrcode-generator';
 import { app, $, esc } from '../lib/dom.js';
+import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { HURUF } from '../lib/quiz.js';
 import { normalPoll, rekapPoll, ukuranKata, hasilKeSheet, JENIS_POLL, STATUS_POLL } from '../lib/polling.js';
@@ -78,7 +79,7 @@ export function halamanPollingHost({ pin }) {
       unduh(`${namaBerkas(poll.judul)}.xlsx`, await x.tulisExcelSheets(hasilKeSheet(poll, r)), x.TIPE_XLSX);
     }, e.currentTarget);
     $('#hapus').onclick = () => {
-      if (confirm('Hapus sesi polling ini? Hasilnya hilang. Unduh dulu bila masih dibutuhkan.')) jalankan(async () => { await hapusPolling(pin); navigate('/dasbor'); });
+      if (confirm('Hapus sesi polling ini? Hasilnya hilang. Unduh dulu bila masih dibutuhkan.')) jalankan(async () => { await hapusPolling(pin, login.user.uid); navigate('/dasbor'); });
     };
     $('#hasil').onclick = e => {
       const b = e.target.closest('.kata'); if (!b) return;

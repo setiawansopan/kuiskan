@@ -1,5 +1,7 @@
 // Riwayat sesi: daftar sesi yang sudah selesai, hasilnya, dan unduhan Excel.
 import { $, esc } from '../lib/dom.js';
+import { navigate } from '../router.js';
+import { simpanRoda } from '../lib/rodaStore.js';
 import { state } from '../lib/session.js';
 import { kerangka } from './dasbor.js';
 import { pantauRiwayat, muatRincian, hapusRiwayat } from '../lib/sesiStore.js';
@@ -21,7 +23,9 @@ export function halamanRiwayat() {
       ${k ? `<p><b>${k.status === 'none' ? esc(`${k.judul}. ${k.kalimat}`) : esc(`${k.instansi} ${k.judul} ${k.kalimat}`.trim())}</b>${k.persen === undefined ? '' : ` <span class="muted">(${k.persen}% positif dari ${k.responden} ${esc(k.satuan || 'responden')})</span>`}</p>` : ''}
       ${peserta.length ? `<table><thead><tr><th>#</th><th>Nama</th>${meta.mode === 'kompetisi' ? '<th>Skor</th><th>Benar</th>' : ''}</tr></thead><tbody>
         ${peserta.map((p, i) => `<tr><td>${meta.mode === 'kompetisi' ? 1 + peserta.filter(x => x.skor > p.skor).length : i + 1}</td><td>${esc(p.nama)}</td>${meta.mode === 'kompetisi' ? `<td>${p.skor}</td><td>${p.benar || 0}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<p class="muted">Tidak ada peserta.</p>'}
-      <p><button class="link" id="tutupDetail" type="button">Tutup rincian</button></p></div>`;
+      ${(rinci.tidakIkut && Object.keys(rinci.tidakIkut).length) ? `<p class="muted"><b>Tidak ikut (${Object.keys(rinci.tidakIkut).length}):</b> ${esc(Object.values(rinci.tidakIkut).join(', '))}</p>` : ''}
+      <p><button class="btn ghost sm" id="rodaRiwayat" type="button" ${peserta.length ? '' : 'disabled'}>Buat daftar Roda Putar dari peserta</button>
+        <button class="link" id="tutupDetail" type="button">Tutup rincian</button></p></div>`;
   }
 
   function draw() {
@@ -39,6 +43,15 @@ export function halamanRiwayat() {
       ${daftar === null ? '<p class="muted">Memuat…</p>' : !daftar.length ? '<div class="empty"><h3>Belum ada riwayat</h3><p>Mainkan kuis dari dasbor. Setelah sesi selesai, hasilnya muncul di sini.</p></div>'
         : `<table><thead><tr><th>Selesai</th><th>Kuis</th><th>Mode</th><th>Peserta</th><th>Soal</th><th></th></tr></thead><tbody>${baris}</tbody></table>`}`;
     const t = $('#tutupDetail'); if (t) t.onclick = () => { detail = null; draw(); };
+    const rr = $('#rodaRiwayat');
+    if (rr) rr.onclick = async () => {
+      rr.disabled = true;
+      try {
+        const nama = Object.values(detail.rinci.peserta || {}).map(p => p.nama);
+        const id = await simpanRoda(uid, null, { judul: `Peserta ${detail.meta.judul}`.slice(0, 100), nama });
+        navigate(`/roda/${id}`);
+      } catch (e) { pesan = 'Gagal: ' + (e.message || 'coba lagi.'); draw(); }
+    };
     document.querySelectorAll('button[data-a]').forEach(b => {
       b.onclick = async () => {
         const pin = b.dataset.pin, meta = daftar.find(x => x.pin === pin);

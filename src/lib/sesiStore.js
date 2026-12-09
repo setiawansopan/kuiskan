@@ -23,14 +23,18 @@ export const sesiAktifTersimpan = () => { try { return localStorage.getItem(kunc
 const simpanSesiAktif = pin => { try { pin ? localStorage.setItem(kunciSesiAktif, pin) : localStorage.removeItem(kunciSesiAktif); } catch (e) { /* abaikan */ } };
 
 // Membuat sesi dari salah satu kuis milik guru. PIN dicoba ulang bila sudah dipakai sesi lain.
-export async function buatSesi(uid, kuisId) {
+// kelas (opsional): daftar nama siswa; peserta lalu memilih namanya dari daftar itu.
+// Indeks sesiGuru ditulis bersamaan agar sesi yang ditinggalkan bisa dibersihkan (lihat bersihkanSesiLama).
+export async function buatSesi(uid, kuisId, kelas = null) {
   const kuis = await muatKuis(uid, kuisId);
   if (!kuis) throw new Error('Kuis tidak ditemukan.');
-  const data = dataSesi(uid, kuisId, kuis, waktuServer());
+  const sekarang = waktuServer();
+  const data = dataSesi(uid, kuisId, kuis, sekarang, kelas);
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    if ((await get(ref(db, jalur(pin, 'host')))).exists()) continue;
-    await set(ref(db, jalur(pin)), data);
+    const [a, b] = await Promise.all([get(ref(db, jalur(pin, 'host'))), get(ref(db, `polling/${pin}/host`))]);
+    if (a.exists() || b.exists()) continue;
+    await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'sesi', dibuat: sekarang } });
     simpanSesiAktif(pin);
     return pin;
   }
@@ -85,8 +89,8 @@ export function selesaikanSesi(pin, uid, indexTerakhir, meta, rinci) {
   });
 }
 
-export async function tutupSesi(pin) {
-  await remove(ref(db, jalur(pin)));
+export async function tutupSesi(pin, uid) {
+  await update(ref(db), { [jalur(pin)]: null, ...(uid ? { [`sesiGuru/${uid}/${pin}`]: null } : {}) });
   if (sesiAktifTersimpan() === pin) simpanSesiAktif(null);
 }
 
@@ -107,6 +111,34 @@ export async function pastikanMasuk() {
 }
 
 export const sesiAda = async pin => (await get(ref(db, jalur(pin, 'host')))).exists();
-export const daftarPeserta = (pin, uid, nama) => set(ref(db, jalur(pin, 'players', uid)), { nama });
+// no: nomor nama di daftar kelas (bila sesi memakai daftar kelas). Kursi harus diklaim lebih dulu.
+export const daftarPeserta = (pin, uid, nama, no) => set(ref(db, jalur(pin, 'players', uid)), no === undefined ? { nama } : { nama, no });
+export const klaimKursi = (pin, no, uid) => set(ref(db, jalur(pin, 'kursi', String(no))), uid);
+// Guru mengeluarkan peserta dan membebaskan namanya di daftar kelas.
+export const keluarkanPeserta = (pin, uid, no) => update(ref(db), {
+  [jalur(pin, 'players', uid)]: null,
+  ...(Number.isInteger(no) ? { [jalur(pin, 'kursi', String(no))]: null } : {})
+});
 export const pantauBagian = (pin, bagian, cb, onErr) => onValue(ref(db, jalur(pin, ...bagian)), s => cb(s.val()), onErr);
 export const kirimJawaban = (pin, i, uid, huruf) => set(ref(db, jalur(pin, 'answers', String(i), uid)), { p: kodeJawaban(huruf), t: serverTimestamp() });
+
+/* ---------- pembersihan ---------- */
+export const UMUR_SESI_MS = 24 * 60 * 60 * 1000;
+
+// Menghapus sesi kuis dan polling milik guru yang dibuat lebih dari `umur` lalu (default 24 jam).
+// Tidak ada Cloud Functions, jadi pembersihan dilakukan di browser guru saat membuka dasbor.
+// Mengembalikan jumlah yang dihapus; kegagalan tidak dilempar karena ini hanya perapian.
+export async function bersihkanSesiLama(uid, umur = UMUR_SESI_MS) {
+  try {
+    const indeks = (await get(ref(db, `sesiGuru/${uid}`))).val() || {};
+    const batas = waktuServer() - umur, u = {};
+    for (const [pin, m] of Object.entries(indeks)) {
+      if (!m || typeof m.dibuat !== 'number' || m.dibuat > batas) continue;
+      u[`${m.jenis === 'polling' ? 'polling' : 'sessions'}/${pin}`] = null;
+      u[`sesiGuru/${uid}/${pin}`] = null;
+    }
+    const n = Object.keys(u).length / 2;
+    if (n) await update(ref(db), u);
+    return n;
+  } catch (e) { return 0; }
+}

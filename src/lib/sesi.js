@@ -7,22 +7,40 @@
 //     state     {status: 'lobi' | 'soal' | 'kunci' | 'selesai', index}
 //     jadwal/i  {mulai, batas, aktif}  waktu server; aktif = true selama soal i menerima jawaban
 //     reveal/i  {kunci, jumlah, total}  hasil soal i, ditulis guru saat soal ditutup
-//     players/uid  {nama, skor, benar, terakhir}  nama ditulis peserta; sisanya hanya oleh guru
+//     kelas     (opsional) daftar nama siswa; bila ada, peserta memilih namanya dari daftar ini
+//     kursi/no  uid peserta yang sudah memilih nama ke-no (satu nama hanya bisa dipakai satu peserta)
+//     players/uid  {nama, no?, skor, benar, terakhir}  nama dan no ditulis peserta; sisanya hanya oleh guru
 //     answers/i/uid  {p, t}  jawaban peserta; t = waktu server; hanya bisa ditulis sekali
 import { normalKuis, pisahKunci, gabungKunci } from './quiz.js';
 import { rekapOpsi, sahkan, peringkat, hitungKesimpulan } from './skor.js';
+import { normalRoda } from './roda.js';
 
 export const STATUS = { LOBI: 'lobi', SOAL: 'soal', KUNCI: 'kunci', SELESAI: 'selesai' };
 
 // PIN 6 angka, tidak berawalan 0.
 export const buatPin = () => String(100000 + Math.floor(Math.random() * 900000));
 
-export function dataSesi(uid, quizId, kuis, sekarang = Date.now()) {
+// kelas (opsional): larik nama siswa. Peserta lalu memilih namanya dari daftar, bukan mengetik bebas.
+export function dataSesi(uid, quizId, kuis, sekarang = Date.now(), kelas = null) {
   const { pub, keys } = pisahKunci(normalKuis(kuis));
   const data = { host: uid, createdAt: sekarang, quiz: pub, state: { status: STATUS.LOBI, index: 0 } };
   if (quizId) data.quizId = quizId;
   if (keys) data.kunci = keys;
+  const nama = namaKelas(kelas);
+  if (nama.length) data.kelas = nama;
   return data;
+}
+
+// Daftar nama kelas yang rapi (maks 200 nama, 40 huruf); larik, objek Firebase, atau kosong.
+export const namaKelas = kelas => (kelas ? normalRoda({ judul: 'x', nama: kelas }).nama : []);
+
+// Nomor nama (indeks di kelas) yang sudah dipakai peserta.
+export const nomorTerpakai = players => new Set(Object.values(peta(players)).map(p => p && p.no).filter(n => Number.isInteger(n)));
+
+// Nama siswa di kelas yang belum bergabung, dalam urutan daftar.
+export function belumMasuk(kelas, players) {
+  const nama = namaKelas(kelas), pakai = nomorTerpakai(players);
+  return nama.filter((_, i) => !pakai.has(i));
 }
 
 // Ubah data sesi dari database (array bisa berupa objek) menjadi kuis biasa; kunci opsional (hanya guru yang punya).
@@ -43,7 +61,7 @@ export function rekapSemuaSoal(kuis, jadwal, jawaban) {
 
 // Susun ringkasan (riwayat/<uid>/<pin>) dan rincian (riwayatRinci/<uid>/<pin>) dari data sesi yang sudah selesai.
 // Tidak ada nilai undefined di hasilnya karena Firebase menolaknya.
-export function susunRiwayat(kuis, { players, jadwal, answers }, sekarang) {
+export function susunRiwayat(kuis, { players, jadwal, answers, kelas }, sekarang) {
   const rekap = rekapSemuaSoal(kuis, jadwal, answers);
   const urut = peringkat(players);
   const kompetisi = kuis.mode === 'kompetisi';
@@ -60,6 +78,8 @@ export function susunRiwayat(kuis, { players, jadwal, answers }, sekarang) {
       return o;
     })
   };
+  const absen = belumMasuk(kelas, players);
+  if (absen.length) rinci.tidakIkut = absen;
   const kes = hitungKesimpulan(kuis, rekap);
   if (kes) {
     rinci.kesimpulan = {
@@ -90,6 +110,8 @@ export function hasilKeSheet(meta, rinci) {
       s.total ? Math.round((((s.jumlah && s.jumlah[j]) || 0) / s.total) * 100) + '%' : '0%',
       s.kunci && s.kunci.split(',').includes(huruf[j]) ? 'benar' : ''
     ]))] });
+  const absen = Object.values(rinci.tidakIkut || {});
+  if (absen.length) sheets.push({ nama: 'Tidak ikut', baris: [['Nama'], ...absen.map(n => [n])] });
   const k = rinci.kesimpulan;
   if (k) {
     sheets.push({ nama: 'Kesimpulan', baris: [
