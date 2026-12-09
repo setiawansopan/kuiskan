@@ -1,0 +1,62 @@
+@import './tokens.css';
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-tap-highlight-color:transparent;line-height:1.45}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+h1{margin:.25em 0 .55em;font-size:1.6rem;line-height:1.2;letter-spacing:-.02em;font-weight:800}
+h2,h3{margin:.4em 0;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.net{position:fixed;top:0;left:0;right:0;background:var(--bad);color:#fff;text-align:center;padding:8px;font-size:.85rem;font-weight:600;z-index:99}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+
+/* kartu & form */
+.card{background:var(--card);border-radius:var(--r-lg);padding:30px 24px 26px;width:100%;max-width:420px;
+  box-shadow:0 1px 0 rgba(16,34,30,.04),0 18px 40px -18px rgba(13,49,43,.45);border-top:8px solid var(--sun)}
+.card.center-text{text-align:center}
+.school{color:var(--board);font-weight:700;font-size:.9rem}
+label{display:block;text-align:left;font-weight:700;margin:16px 0 6px;font-size:.92rem}
+input,select,textarea{width:100%;font:inherit;font-size:1.05rem;padding:13px 16px;border:2px solid var(--line);border-radius:var(--r-md);outline:none;background:#fbfdfc;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--board);background:#fff}
+.err{color:var(--bad);min-height:1.3em;font-size:.88rem;margin:12px 0 0;font-weight:600}
+.note{color:var(--ok);font-size:.88rem;font-weight:600}
+
+/* tombol */
+.btn{display:block;width:100%;margin-top:16px;padding:14px 20px;border:0;border-radius:var(--r-md);text-align:center;text-decoration:none;
+  background:var(--board);color:var(--chalk);font-weight:800;font-size:1.02rem;box-shadow:0 4px 0 var(--board-2);transition:transform .08s,box-shadow .08s}
+.btn:hover{background:#185046}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--board-2)}
+.btn:disabled{background:#b8c6c1;color:#fff;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--board);border:2px solid var(--board);box-shadow:none}
+.btn.ghost:hover{background:rgba(18,63,55,.06)}
+.btn.sun{background:var(--sun);color:var(--board-2);box-shadow:0 4px 0 var(--sun-deep)}
+.btn.sun:hover{background:#ffcd5c}
+.btn.sm{display:inline-block;width:auto;margin:0;padding:9px 16px;font-size:.92rem}
+.link{background:none;border:0;color:var(--board);font-weight:700;text-decoration:underline;padding:4px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.85rem;margin:18px 0 2px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* kerangka guru (dasbor) */
+.shell-top{background:var(--board);color:var(--chalk);position:sticky;top:0;z-index:5}
+.shell-top .in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.mark{width:2em;height:2em;border-radius:50%;background:var(--sun);color:var(--board-2);display:grid;place-items:center;font-weight:800}
+.shell-top b{font-weight:800}
+.shell-top .sp{flex:1}
+.shell-top a,.shell-top button.link{color:var(--chalk);font-weight:700;text-decoration:none;padding:6px 10px;border-radius:var(--r-sm)}
+.shell-top a:hover,.shell-top a[aria-current=page]{background:rgba(255,255,255,.12)}
+.shell-top .who{color:var(--chalk-dim);font-size:.9rem}
+.page{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+.tabs{display:flex;gap:8px;margin:18px 0;border-bottom:2px solid var(--line)}
+.tab{background:none;border:0;padding:10px 18px;font-weight:700;color:var(--muted);border-bottom:4px solid transparent;margin-bottom:-2px}
+.tab[aria-selected=true]{color:var(--board);border-bottom-color:var(--sun)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.item{background:var(--card);border-radius:var(--r-md);padding:16px 18px;box-shadow:0 3px 0 var(--line)}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:var(--r-lg);padding:40px 20px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--r-md);overflow:hidden;box-shadow:0 3px 0 var(--line)}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:#e5f1ec;font-size:.85rem}
+.badge-pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700;background:#e5f1ec;color:var(--board)}
+.badge-pill.off{background:#fde2e2;color:var(--bad)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
