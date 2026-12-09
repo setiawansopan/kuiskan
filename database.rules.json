@@ -452,7 +452,7 @@
         ".read": "auth != null && auth.uid === $uid",
         "$pin": {
           ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
-          ".validate": "newData.hasChildren(['peserta', 'soal'])",
+          ".validate": "newData.hasChildren(['soal'])",
           "peserta": {
             "$k": {
               ".validate": "newData.hasChildren(['nama', 'skor', 'benar'])",

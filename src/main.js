@@ -6,7 +6,9 @@ import { halamanLogin } from './pages/login.js';
 import { halamanDasbor } from './pages/dasbor.js';
 import { halamanKuisEditor } from './pages/kuisEditor.js';
 import { halamanAdmin } from './pages/admin.js';
-import { segeraGuru, segeraPeserta } from './pages/placeholder.js';
+import { halamanPeserta } from './pages/peserta.js';
+import { halamanSesiHost } from './pages/sesiHost.js';
+import { halamanRiwayat } from './pages/riwayat.js';
 
 // Halaman guru wajib login; kalau belum, arahkan ke /login
 const guru = fn => params => {
@@ -15,11 +17,12 @@ const guru = fn => params => {
 };
 
 route('/', halamanMasuk);
-route('/join/:pin', ({ pin }) => segeraPeserta(pin));
+route('/join/:pin', ({ pin }) => halamanPeserta(pin));
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
 route('/kuis/:id/edit', guru(halamanKuisEditor));
-route('/riwayat', guru(() => segeraGuru('riwayat', 'Riwayat sesi')));
+route('/sesi/:pin', guru(({ pin }) => halamanSesiHost({ pin })));
+route('/riwayat', guru(halamanRiwayat));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
 let started = false, last = null;

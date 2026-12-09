@@ -2,7 +2,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import { readFileSync } from 'node:fs';
 import { ref, get, set, update, serverTimestamp, remove } from 'firebase/database';
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
-import { dataSesi } from '../../src/lib/sesi.js';
+import { dataSesi, susunRiwayat } from '../../src/lib/sesi.js';
 import { normalKuis } from '../../src/lib/quiz.js';
 import { KAIH7 } from '../../src/templates/kaih7.js';
 
@@ -263,6 +263,19 @@ describe('riwayat sesi', () => {
     await assertSucceeds(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), rinci({
       kesimpulan: { status: 'siap', persen: 77, responden: 18, instansi: 'SMAN 1', satuan: 'guru', judul: 'SUDAH SIAP', kalimat: 'menjalankan', kartu: [{ judul: 'Sudah berjalan', ringkas: 'Kebiasaan: A dan B.' }] }
     })));
+  });
+  it('keluaran susunRiwayat yang sebenarnya (kompetisi dan survei 7 KAIH) lolos aturan', async () => {
+    const jd = k => Object.fromEntries(k.questions.map((_, i) => [i, { mulai: 0, batas: 30000 }]));
+    const komp = normalKuis({ judul: 'K', mode: 'kompetisi', questions: [soal(), soal({ type: 'multi', key: ['A', 'C'] })] });
+    const h1 = susunRiwayat(komp, { players: { p1: { nama: 'Budi', skor: 1500, benar: 2 } }, jadwal: jd(komp), answers: { 0: { p1: { p: 'B', t: 5 } } } }, 5);
+    await assertSucceeds(set(ref(guru('h1'), 'riwayat/h1/' + PIN), h1.meta));
+    await assertSucceeds(set(ref(guru('h1'), 'riwayatRinci/h1/' + PIN), h1.rinci));
+    const kaih = normalKuis(KAIH7);
+    const h2 = susunRiwayat(kaih, { players: { p1: { nama: 'Budi' } }, jadwal: jd(kaih), answers: { 9: { p1: { p: 'A', t: 5 } }, 0: { p1: { p: 'A,B', t: 5 } } } }, 5);
+    await assertSucceeds(set(ref(guru('h1'), 'riwayat/h1/654321'), h2.meta));
+    await assertSucceeds(set(ref(guru('h1'), 'riwayatRinci/h1/654321'), h2.rinci));
+    const h3 = susunRiwayat(kaih, { players: {}, jadwal: {}, answers: {} }, 5); // tanpa data sama sekali
+    await assertSucceeds(set(ref(guru('h1'), 'riwayatRinci/h1/111111'), h3.rinci));
   });
   it('guru lain, peserta, dan tamu tidak bisa membaca atau menulis riwayat orang lain', async () => {
     await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'riwayat/h1/' + PIN), meta()));

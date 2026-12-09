@@ -2,6 +2,7 @@ import { app, $, esc } from '../lib/dom.js';
 import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
+import { buatSesi, sesiAktif } from '../lib/sesiStore.js';
 import { kuisBaru, normalKuis, MODE } from '../lib/quiz.js';
 import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../lib/exchange.js';
 // excel.js (library .xlsx) dimuat saat dipakai saja, supaya halaman awal tidak ikut berat.
@@ -30,7 +31,7 @@ const JENIS = {
 };
 
 export function halamanDasbor() {
-  let tab = 'kuis', daftar = null, off = null, pesan = '';
+  let tab = 'kuis', daftar = null, off = null, pesan = '', pinAktif = null;
   const uid = state.user.uid;
 
   const aksiKuis = async (fn, ok) => {
@@ -46,6 +47,7 @@ export function halamanDasbor() {
       <button class="btn ghost sm" id="imp" type="button">Impor (Excel / JSON)</button>
       <button class="link" id="contoh" type="button">Unduh contoh Excel</button>
       <input id="file" type="file" accept=".xlsx,.json" hidden></div>
+      ${pinAktif ? `<div class="item sesi-aktif"><b>Ada sesi yang sedang berjalan</b> <span class="badge-pill">PIN ${esc(pinAktif)}</span> <a class="btn sun sm" href="/sesi/${esc(pinAktif)}" data-link>Lanjutkan sesi</a></div>` : ''}
       <p class="err" role="alert">${esc(pesan.startsWith('Gagal') ? pesan : '')}</p>
       <p class="note" role="status">${esc(pesan.startsWith('Gagal') ? '' : pesan)}</p>`;
     if (daftar === null) return head + '<p class="muted">Memuat…</p>';
@@ -55,7 +57,7 @@ export function halamanDasbor() {
       <p class="muted" style="margin:0 0 12px"><span class="badge-pill">${k.mode === 'kompetisi' ? 'Kompetisi' : 'Survei'}</span> ${k.jumlah} soal</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <a class="btn sm" href="/kuis/${esc(k.id)}/edit" data-link>Ubah</a>
-        <button class="btn ghost sm" data-a="main" data-id="${esc(k.id)}" disabled title="Tersedia di tahap 3">Mainkan</button>
+        <button class="btn sun sm" data-a="main" data-id="${esc(k.id)}">Mainkan</button>
         <button class="btn ghost sm" data-a="dup" data-id="${esc(k.id)}">Duplikasi</button>
         <button class="btn ghost sm" data-a="exp" data-id="${esc(k.id)}" data-j="${esc(k.judul)}">Ekspor</button>
         <button class="btn ghost sm" data-a="del" data-id="${esc(k.id)}" data-j="${esc(k.judul)}">Hapus</button>
@@ -90,7 +92,8 @@ export function halamanDasbor() {
     document.querySelectorAll('[data-a]').forEach(b => {
       b.onclick = () => {
         const id = b.dataset.id, a = b.dataset.a;
-        if (a === 'dup') aksiKuis(() => duplikasiKuis(uid, id), 'Kuis diduplikasi.');
+        if (a === 'main') aksiKuis(async () => { const pin = await buatSesi(uid, id); navigate(`/sesi/${pin}`); });
+        else if (a === 'dup') aksiKuis(() => duplikasiKuis(uid, id), 'Kuis diduplikasi.');
         else if (a === 'exp') aksiKuis(async () => {
           const k = await muatKuis(uid, id);
           unduh(`${namaBerkas(b.dataset.j)}.json`, keJSON(k), 'application/json');
@@ -111,6 +114,7 @@ export function halamanDasbor() {
     drawIsi();
   }
   draw();
+  sesiAktif(uid).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
   return { cleanup: () => off && off() };
 }

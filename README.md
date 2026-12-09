@@ -1,7 +1,7 @@
 # Kuiskan
 
 Aplikasi web kuis interaktif untuk guru, berbahasa Indonesia. Guru membuat kuis atau survei, lalu
-(rencananya) memainkannya bersama peserta lewat PIN 6 angka.
+memainkannya langsung bersama peserta lewat PIN 6 angka atau kode QR.
 
 Dibangun dengan JavaScript biasa + [Vite](https://vite.dev), [Firebase Authentication](https://firebase.google.com/docs/auth)
 dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tidak memakai framework UI.
@@ -12,10 +12,8 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 |---|---|---|
 | 1 | Fondasi: Vite, login guru (Google dan email), dasbor, rules awal, halaman admin | Selesai |
 | 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
-| 3 | Sesi langsung: halaman peserta (`/join/:pin`), PIN, skor, tombol "Mainkan" | Belum ada |
-| – | Riwayat sesi (`/riwayat`), tab Polling dan Roda Putar di dasbor | Masih placeholder |
-
-Selama Tahap 3 belum ada, kuis hanya bisa dibuat dan diedit. Belum ada cara memainkannya.
+| 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
+| – | Tab Polling dan Roda Putar di dasbor | Belum ada |
 
 ## Fitur saat ini
 
@@ -29,7 +27,30 @@ Selama Tahap 3 belum ada, kuis hanya bisa dibuat dan diedit. Belum ada cara mema
   - Kesimpulan akhir ikut menyesuaikan saat soal dipindah, diduplikasi, atau dihapus; bila soal penilaiannya dihapus, kesimpulan dinonaktifkan.
 - Template survei **7 Kebiasaan Anak Indonesia Hebat (KAIH)** beserta logika kesimpulan akhir.
 - Impor dan ekspor: Excel (`.xlsx`, lihat [Format Excel](#format-excel)) dan JSON (lengkap).
+- **Sesi langsung** (Tahap 3), lihat [Memainkan kuis](#memainkan-kuis).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
+
+## Memainkan kuis
+
+1. Di dasbor, klik **Mainkan** pada sebuah kuis. Layar pemandu menampilkan PIN 6 angka dan kode QR.
+2. Peserta membuka alamat situs lalu memasukkan PIN, atau memindai QR (`/join/<PIN>`), mengisi nama, dan menunggu di lobi.
+   Peserta tidak perlu membuat akun (masuk anonim).
+3. Pemandu menekan **Mulai permainan**. Tiap soal berjalan dengan hitung mundur; soal ditutup otomatis saat waktu habis
+   atau saat semua peserta sudah menjawab, atau manual lewat **Tutup soal**.
+4. Setelah soal ditutup tampil kunci jawaban (mode kompetisi), sebaran jawaban, dan peringkat sementara. Pemandu menekan
+   **Soal berikutnya**.
+5. Di akhir tampil papan peringkat dan, bila kuis punya kesimpulan (mis. 7 KAIH), kesimpulannya. Hasil lengkap bisa
+   diunduh sebagai Excel dan otomatis tersimpan di **Riwayat**.
+
+Bila halaman pemandu dimuat ulang, sesi dilanjutkan dari posisi terakhir. Bila tab tertutup, buka dasbor dan klik **Lanjutkan sesi**.
+
+**Penilaian** (mode kompetisi): soal benar bernilai 1000 poin bila dijawab seketika, turun linear sampai 500 di batas waktu.
+Poin ganda mengalikan 2, tanpa poin bernilai 0. Bonus beruntun 100 poin per jawaban benar berturut-turut setelah yang pertama,
+maksimal 500. Soal pilihan ganda banyak jawaban hanya benar bila himpunan jawabannya persis sama dengan kunci.
+Jawaban dihitung dengan waktu server, bukan jam perangkat peserta.
+
+**Penting:** aktifkan metode masuk **Anonymous** di Firebase Console, *Authentication*, *Sign-in method*, supaya peserta
+bisa bergabung. Di emulator sudah aktif otomatis.
 
 ## Format Excel
 
@@ -118,9 +139,9 @@ menulis data.
 
 | Perintah | Isi |
 |---|---|
-| `npm run test:unit` | Tes unit untuk logika kuis, impor/ekspor, dan template |
+| `npm run test:unit` | Tes unit untuk logika kuis, impor/ekspor, template, penilaian, dan ringkasan sesi |
 | `npm run test:rules` | Tes aturan database, berjalan di emulator Database (butuh Java) |
-| `npm run test:e2e` | Playwright. **Belum ada tes e2e dan belum ada konfigurasinya**, jadi perintah ini belum berguna |
+| `npm run test:e2e` | Playwright. **Belum ada tes e2e dan belum ada konfigurasinya**, jadi perintah ini belum berguna. Alur sesi langsung sudah diuji manual dengan Playwright terhadap emulator, tetapi skripnya belum masuk repo |
 | `npm run build` | Build produksi ke `dist/` |
 
 `test:rules` memakai `--no-file-parallelism` dengan sengaja. Semua file tes rules berbagi satu emulator dan memanggil
@@ -140,9 +161,12 @@ src/
     quizStore.js       baca dan tulis kuis di Realtime Database
     exchange.js        impor dan ekspor JSON, serta ubah baris sheet Excel <-> kuis
     excel.js           baca dan tulis berkas .xlsx (dimuat saat dipakai saja)
+    skor.js            penilaian, peringkat, dan kesimpulan dari jawaban mentah
+    sesi.js            model sesi, PIN, ringkasan riwayat, dan isi sheet hasil
+    sesiStore.js       baca/tulis sesi langsung dan riwayat, sinkron waktu server
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
-  pages/               masuk (PIN), login, dasbor, editor kuis, admin, placeholder
+  pages/               masuk (PIN), login, dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 tests/
@@ -153,7 +177,7 @@ database.rules.json    aturan keamanan Realtime Database
 
 ## Model data
 
-Kunci jawaban sengaja dipisah dari data kuis agar kelak peserta bisa membaca soal tanpa melihat kuncinya.
+Kunci jawaban sengaja dipisah dari data kuis agar peserta bisa membaca soal tanpa melihat kuncinya.
 
 ```
 users/<uid>              profil guru: nama, email, role ("guru"), createdAt, disabled?
@@ -163,6 +187,20 @@ quizKeys/<uid>/<id>      daftar kunci per soal, mis. ["B", "A,C"] (hanya untuk m
 ```
 
 Kuis dan kuncinya selalu disimpan dalam satu operasi `update` (semua berhasil atau tidak sama sekali).
+
+Sesi langsung (kunci cabang adalah PIN):
+
+```
+sessions/<pin>/host        uid pemandu
+sessions/<pin>/quiz        salinan publik kuis (tanpa kunci), dibaca peserta
+sessions/<pin>/kunci       kunci jawaban (hanya pemandu yang bisa membaca)
+sessions/<pin>/state       status (lobi | soal | kunci | selesai) dan nomor soal
+sessions/<pin>/jadwal/<i>  mulai, batas, aktif: waktu server saat soal dibuka dan ditutup
+sessions/<pin>/reveal/<i>  kunci dan sebaran jawaban, diisi saat soal ditutup
+sessions/<pin>/players/<uid>  nama (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
+sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
+riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan
+```
 
 ## Aturan keamanan
 
@@ -187,7 +225,15 @@ Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu)
 npx firebase deploy --only database
 ```
 
-Saat Tahap 3 dibuat, aturan ini perlu diperluas agar peserta bisa membaca kuis yang sedang dimainkan.
+Aturan sesi langsung (`sessions`):
+
+- Hanya guru (bukan anonim, tidak dinonaktifkan) yang bisa membuat sesi, dan hanya atas namanya sendiri.
+- Peserta hanya bisa menulis namanya sendiri sekali, dan satu jawaban per soal: harus berformat `A`..`F` (dipisah koma),
+  soal harus sedang `aktif`, belum lewat `batas` + 1,5 detik, dan waktu jawaban harus waktu server.
+  Jawaban tidak bisa diubah atau dihapus. Peserta tidak bisa membaca kunci maupun jawaban orang lain.
+- Skor, jumlah benar, dan hasil terakhir hanya bisa ditulis pemandu.
+- Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
+  agar keduanya tidak menyimpang.
 
 ## Deploy
 
@@ -198,6 +244,13 @@ supaya login Google berfungsi.
 
 ## Hal yang belum ada
 
-- Sesi langsung dan halaman peserta (Tahap 3), riwayat sesi, Polling, Roda Putar.
-- Tes e2e. `qrcode-generator` sudah terpasang tetapi belum dipakai.
+- Polling dan Roda Putar.
+- Tes e2e di repo (Playwright belum dikonfigurasi).
+- Pembersihan sesi lama: data `sessions/<pin>` tidak dihapus otomatis (tidak ada Cloud Functions). Pemandu menghapusnya
+  saat menekan **Tutup sesi**; sesi yang ditinggalkan begitu saja tetap tersimpan.
+- Tidak ada batas jumlah peserta per sesi.
+- Penilaian dihitung di browser pemandu, jadi pemandu dipercaya (peserta tidak bisa memalsukan skor, tetapi pemandu bisa).
+- Tombol **Lanjutkan sesi** di dasbor mengandalkan penyimpanan lokal browser, jadi hanya muncul di browser yang membuat sesi. Di perangkat lain, buka `/sesi/<PIN>` langsung dengan akun guru yang sama.
+- Logika kesimpulan di akhir sesi (`hitungKesimpulan`) adalah penafsiran saya atas isian `kesimpulan` pada kuis; bila hasilnya
+  berbeda dari versi lama aplikasi, periksa `src/lib/skor.js`.
 - `npm audit` melaporkan kerentanan pada dependensi `firebase` yang belum dinilai dampaknya.

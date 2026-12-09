@@ -17,3 +17,13 @@ export async function bacaExcel(berkas) {
     throw new Error('File Excel tidak bisa dibaca. Pastikan formatnya .xlsx (bukan .xls atau .csv).');
   }
 }
+
+// Banyak lembar sekaligus: sheets = [{ nama, baris }]. Baris pertama tiap lembar dijadikan tebal.
+export function tulisExcelSheets(sheets) {
+  const data = sheets.map(sh => ({
+    sheet: sh.nama.slice(0, 31),
+    data: sh.baris.map((r, i) => (i === 0 ? r.map(v => ({ value: v, fontWeight: 'bold' })) : r.map(v => (v === '' || v === undefined ? null : v)))),
+    columns: (sh.baris[0] || []).map((_, i) => ({ width: i === 1 ? 40 : 16 }))
+  }));
+  return writeExcelFile(data).toBlob();
+}

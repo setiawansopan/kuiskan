@@ -10,6 +10,7 @@
 //     players/uid  {nama, skor, benar, terakhir}  nama ditulis peserta; sisanya hanya oleh guru
 //     answers/i/uid  {p, t}  jawaban peserta; t = waktu server; hanya bisa ditulis sekali
 import { normalKuis, pisahKunci, gabungKunci } from './quiz.js';
+import { rekapOpsi, sahkan, peringkat, hitungKesimpulan } from './skor.js';
 
 export const STATUS = { LOBI: 'lobi', SOAL: 'soal', KUNCI: 'kunci', SELESAI: 'selesai' };
 
@@ -33,3 +34,68 @@ export function kuisDariSesi(quiz, kunci) {
 
 // Objek berindeks angka dari database (jadwal, jawaban, reveal) menjadi peta biasa.
 export const peta = v => (v && typeof v === 'object' ? v : {});
+
+/* ---------- Riwayat dan hasil ---------- */
+// Rekap jawaban setiap soal (hanya jawaban yang sah menurut jadwalnya).
+export function rekapSemuaSoal(kuis, jadwal, jawaban) {
+  return kuis.questions.map((s, i) => rekapOpsi(s.o.length, sahkan(peta(jawaban)[i], peta(jadwal)[i])));
+}
+
+// Susun ringkasan (riwayat/<uid>/<pin>) dan rincian (riwayatRinci/<uid>/<pin>) dari data sesi yang sudah selesai.
+// Tidak ada nilai undefined di hasilnya karena Firebase menolaknya.
+export function susunRiwayat(kuis, { players, jadwal, answers }, sekarang) {
+  const rekap = rekapSemuaSoal(kuis, jadwal, answers);
+  const urut = peringkat(players);
+  const kompetisi = kuis.mode === 'kompetisi';
+  const meta = { judul: kuis.judul, mode: kuis.mode, selesai: sekarang, jumlahSoal: kuis.questions.length, jumlahPeserta: urut.length };
+  const rinci = {
+    peserta: Object.fromEntries(urut.map(x => [x.uid, { nama: x.nama, skor: x.skor, benar: x.benar }])),
+    soal: kuis.questions.map((s, i) => {
+      const o = { t: s.t, o: s.o, jumlah: rekap[i].jumlah, total: rekap[i].total };
+      if (kompetisi && s.key.length) {
+        const kunci = s.key.join(',');
+        o.kunci = kunci;
+        o.benar = Object.values(sahkan(peta(answers)[i], peta(jadwal)[i])).filter(j => j.p === kunci).length;
+      }
+      return o;
+    })
+  };
+  const kes = hitungKesimpulan(kuis, rekap);
+  if (kes) {
+    rinci.kesimpulan = {
+      status: kes.status, responden: kes.responden, instansi: kes.instansi, satuan: kes.satuan, judul: kes.judul, kalimat: kes.kalimat,
+      kartu: kes.kartu.map(k => ({ judul: k.judul, ringkas: k.ringkas }))
+    };
+    if (kes.persen !== null) rinci.kesimpulan.persen = kes.persen;
+  }
+  return { meta, rinci, rekap, urut, kesimpulan: kes };
+}
+
+// Baris-baris sheet Excel dari rincian riwayat. Mengembalikan [{ nama, baris }].
+export function hasilKeSheet(meta, rinci) {
+  const kompetisi = meta.mode === 'kompetisi';
+  const peserta = Object.values(rinci.peserta || {}).sort((a, b) => b.skor - a.skor || a.nama.localeCompare(b.nama, 'id'));
+  const soal = Object.values(rinci.soal || {});
+  const sheets = [];
+  if (kompetisi) {
+    sheets.push({ nama: 'Peringkat', baris: [['Peringkat', 'Nama', 'Skor', 'Jawaban benar', 'Dari soal'],
+      ...peserta.map(p => [1 + peserta.filter(x => x.skor > p.skor).length, p.nama, p.skor, p.benar || 0, soal.length])] });
+  } else {
+    sheets.push({ nama: 'Peserta', baris: [['Nama'], ...peserta.map(p => [p.nama])] });
+  }
+  const huruf = 'ABCDEF';
+  sheets.push({ nama: 'Per soal', baris: [['No', 'Soal', 'Opsi', 'Teks opsi', 'Jumlah memilih', 'Persen', 'Kunci'],
+    ...soal.flatMap((s, i) => Object.values(s.o).map((teks, j) => [
+      j === 0 ? i + 1 : '', j === 0 ? s.t : '', huruf[j], teks, (s.jumlah && s.jumlah[j]) || 0,
+      s.total ? Math.round((((s.jumlah && s.jumlah[j]) || 0) / s.total) * 100) + '%' : '0%',
+      s.kunci && s.kunci.split(',').includes(huruf[j]) ? 'benar' : ''
+    ]))] });
+  const k = rinci.kesimpulan;
+  if (k) {
+    sheets.push({ nama: 'Kesimpulan', baris: [
+      ['Kesimpulan', k.status === 'none' ? `${k.judul}: ${k.kalimat}` : `${k.instansi} ${k.judul} ${k.kalimat}`.trim()],
+      ['Responden', k.responden], ['Persen positif', k.persen === undefined ? '-' : k.persen + '%'],
+      [], ['Ringkasan', ''], ...Object.values(k.kartu || {}).filter(c => c.ringkas).map(c => [c.judul, c.ringkas])] });
+  }
+  return sheets;
+}
