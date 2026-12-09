@@ -13,7 +13,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 1 | Fondasi: Vite, login guru (Google dan email), dasbor, rules awal, halaman admin | Selesai |
 | 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
 | 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
-| – | Tab Polling dan Roda Putar di dasbor | Belum ada |
+| 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 
 ## Fitur saat ini
 
@@ -28,6 +28,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 - Template survei **7 Kebiasaan Anak Indonesia Hebat (KAIH)** beserta logika kesimpulan akhir.
 - Impor dan ekspor: Excel (`.xlsx`, lihat [Format Excel](#format-excel)) dan JSON (lengkap).
 - **Sesi langsung** (Tahap 3), lihat [Memainkan kuis](#memainkan-kuis).
+- **Polling** dan **Roda Putar** (Tahap 4), lihat [Polling](#polling) dan [Roda Putar](#roda-putar).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
 
 ## Memainkan kuis
@@ -51,6 +52,37 @@ Jawaban dihitung dengan waktu server, bukan jam perangkat peserta.
 
 **Penting:** aktifkan metode masuk **Anonymous** di Firebase Console, *Authentication*, *Sign-in method*, supaya peserta
 bisa bergabung. Di emulator sudah aktif otomatis.
+
+## Polling
+
+Tab **Polling** di dasbor. Polling mengumpulkan pendapat tanpa timer dan tanpa jawaban benar/salah. Peserta tidak mengisi nama.
+
+| Jenis | Peserta | Layar pemandu |
+|---|---|---|
+| Pilihan ganda (2–6 pilihan) | memilih satu | batang dan persen per pilihan |
+| Awan kata | menulis 1–3 kata | kata makin besar bila makin sering muncul |
+| Skala (1 sampai 3–10) | memilih angka | rata-rata dan sebaran nilai |
+
+1. Klik **+ Buat polling**, isi jenis dan pertanyaan, lalu **Simpan dan mainkan** (atau **Mainkan** dari daftar).
+2. Layar pemandu menampilkan PIN dan QR. Peserta masuk lewat alamat yang sama dengan kuis (`/join/<PIN>`); aplikasi
+   otomatis mengenali apakah PIN itu sesi kuis atau polling.
+3. Hasil bergerak langsung. **Tutup polling** menghentikan jawaban baru, **Buka lagi** melanjutkannya. Selama polling dibuka,
+   peserta boleh mengganti jawabannya.
+4. Awan kata: klik sebuah kata untuk menghapusnya dari semua jawaban (moderasi). Kata yang dihapus bisa saja ditulis ulang
+   peserta selama polling masih dibuka; tutup polling bila perlu.
+5. **Unduh hasil (Excel)** menyimpan hasil (lembar Ringkasan dan Hasil). **Hapus sesi** mengakhiri polling dan menghapus hasilnya.
+
+Hasil polling **tidak** masuk ke Riwayat; unduh dulu bila masih dibutuhkan.
+
+## Roda Putar
+
+Tab **Roda Putar** di dasbor. Satu daftar nama (maksimal 200 nama, 40 huruf per nama) disimpan per guru, mis. satu daftar per kelas.
+
+- Tulis nama satu per baris, lalu **Putar roda**. Pemenang dipilih acak lebih dulu (`crypto.getRandomValues`), baru animasi
+  diarahkan berhenti di irisan itu. Bila sistem meminta gerak dikurangi (`prefers-reduced-motion`), roda langsung berhenti.
+- **Keluarkan nama dari roda setelah terpilih** (bawaan: aktif) berguna untuk giliran maju yang tidak boleh berulang.
+  **Kembalikan semua nama ke roda** mengisi ulang. Daftar yang tersimpan tidak berubah oleh undian.
+- Roda perlu minimal dua nama. Perubahan nama baru tersimpan setelah **Simpan daftar**.
 
 ## Format Excel
 
@@ -164,9 +196,14 @@ src/
     skor.js            penilaian, peringkat, dan kesimpulan dari jawaban mentah
     sesi.js            model sesi, PIN, ringkasan riwayat, dan isi sheet hasil
     sesiStore.js       baca/tulis sesi langsung dan riwayat, sinkron waktu server
+    polling.js         model polling, validasi jawaban, rekap hasil, lembar Excel
+    pollStore.js       baca/tulis polling dan sesi polling yang berjalan
+    roda.js            nama roda, pemilihan acak, dan geometri putaran
+    rodaStore.js       baca/tulis daftar nama roda
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
-  pages/               masuk (PIN), login, dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat
+  pages/               masuk (PIN), login, dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
+                       polling (editor, pemandu, peserta), roda putar
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 tests/
@@ -199,6 +236,12 @@ sessions/<pin>/jadwal/<i>  mulai, batas, aktif: waktu server saat soal dibuka da
 sessions/<pin>/reveal/<i>  kunci dan sebaran jawaban, diisi saat soal ditutup
 sessions/<pin>/players/<uid>  nama (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
+polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
+roda/<uid>/<id>            judul, nama (daftar, maks 200), createdAt, updatedAt
+polling/<pin>/host         uid pemandu
+polling/<pin>/poll         salinan polling yang dibaca peserta
+polling/<pin>/status       buka | tutup
+polling/<pin>/jawab/<uid>  {p} nomor pilihan | {k} kata (maks 3) | {n} nilai skala; hanya pemandu dan pemiliknya yang membaca
 riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan
 ```
 
@@ -225,6 +268,17 @@ Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu)
 npx firebase deploy --only database
 ```
 
+Aturan `polls` dan `roda` sama seperti `quizzes`: hanya pemilik non-anonim yang aktif, dengan bentuk data yang divalidasi.
+
+Aturan polling berjalan (`polling`):
+
+- Hanya guru yang bisa membuat dan mengelola; PIN tidak boleh sedang dipakai sesi kuis (dan sebaliknya).
+- Peserta menulis satu jawaban di slot miliknya sendiri, hanya saat `status` adalah `buka`. Bentuk jawaban harus cocok dengan jenis
+  polling (nomor pilihan harus ada, nilai skala tidak boleh melebihi maksimum, kata 1–30 huruf dan maksimal 3).
+  Jawaban boleh diganti atau ditarik selama polling dibuka.
+- Peserta tidak bisa membaca jawaban orang lain, hanya `host`, `poll`, dan `status`.
+- Isi `polling/<pin>/poll` divalidasi sama dengan `polls`; `tests/unit/rules.test.js` menjaga keduanya tidak menyimpang.
+
 Aturan sesi langsung (`sessions`):
 
 - Hanya guru (bukan anonim, tidak dinonaktifkan) yang bisa membuat sesi, dan hanya atas namanya sendiri.
@@ -244,7 +298,8 @@ supaya login Google berfungsi.
 
 ## Hal yang belum ada
 
-- Polling dan Roda Putar.
+- Polling tidak tersimpan di Riwayat (hanya bisa diunduh sebagai Excel), dan awan kata belum punya penyaring kata kasar otomatis (moderasi manual lewat klik kata).
+- Roda Putar belum bisa mengambil nama dari peserta sesi; nama diketik atau ditempel.
 - Tes e2e di repo (Playwright belum dikonfigurasi).
 - Pembersihan sesi lama: data `sessions/<pin>` tidak dihapus otomatis (tidak ada Cloud Functions). Pemandu menghapusnya
   saat menekan **Tutup sesi**; sesi yang ditinggalkan begitu saja tetap tersimpan.

@@ -3,6 +3,9 @@ import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { buatSesi, sesiAktif } from '../lib/sesiStore.js';
+import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
+import { pantauRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
+import { pollBaru, JENIS_POLL } from '../lib/polling.js';
 import { kuisBaru, normalKuis, MODE } from '../lib/quiz.js';
 import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../lib/exchange.js';
 // excel.js (library .xlsx) dimuat saat dipakai saja, supaya halaman awal tidak ikut berat.
@@ -26,12 +29,13 @@ export function kerangka(aktif, isi) {
 
 const JENIS = {
   kuis: { judul: 'Kuis' },
-  polling: { judul: 'Polling', kosong: 'Belum ada polling', info: 'Kumpulkan pendapat peserta tanpa timer: pilihan ganda, awan kata, atau skala. Tersedia di tahap berikutnya.' },
-  roda: { judul: 'Roda Putar', kosong: 'Belum ada daftar nama', info: 'Undi nama dengan roda putar dan simpan daftar kelas. Tersedia di tahap berikutnya.' }
+  polling: { judul: 'Polling', kosong: 'Belum ada polling', info: 'Kumpulkan pendapat peserta tanpa timer: pilihan ganda, awan kata, atau skala.' },
+  roda: { judul: 'Roda Putar', kosong: 'Belum ada daftar nama', info: 'Undi nama dengan roda putar dan simpan daftar kelas.' }
 };
 
 export function halamanDasbor() {
   let tab = 'kuis', daftar = null, off = null, pesan = '', pinAktif = null;
+  let daftarPoll = null, daftarRoda = null, offPoll = null, offRoda = null, pollAktif = null;
   const uid = state.user.uid;
 
   const aksiKuis = async (fn, ok) => {
@@ -64,13 +68,74 @@ export function halamanDasbor() {
       </div></div>`).join('')}</div>`;
   }
 
+  const aksiTab = async (nama, fn, ok) => {
+    try { await fn(); pesan = ok || ''; } catch (e) { pesan = 'Gagal: ' + (e.message || 'coba lagi.'); }
+    if (tab === nama) drawIsi();
+  };
+
+  function drawPolling() {
+    const pesanHtml = pesan ? `<p class="${pesan.startsWith('Gagal') ? 'err' : 'note'}" role="status">${esc(pesan)}</p>` : '';
+    const head = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn sun sm" id="baruPoll" type="button">+ Buat polling</button></div>${pesanHtml}
+      ${pollAktif ? `<div class="item sesi-aktif"><b>Ada polling yang sedang berjalan</b> <span class="badge-pill">PIN ${esc(pollAktif)}</span> <a class="btn sun sm" href="/polling/${esc(pollAktif)}/sesi" data-link>Lanjutkan polling</a></div>` : ''}`;
+    if (daftarPoll === null) return head + '<p class="muted">Memuat…</p>';
+    if (!daftarPoll.length) return head + `<div class="empty"><h3>${JENIS.polling.kosong}</h3><p>${JENIS.polling.info}</p></div>`;
+    return head + `<div class="grid">${daftarPoll.map(p => `<div class="item">
+      <h3 style="margin:0 0 4px">${esc(p.judul)}</h3>
+      <p class="muted" style="margin:0 0 4px"><span class="badge-pill">${esc((JENIS_POLL[p.jenis] || JENIS_POLL.pilihan).judul)}</span></p>
+      <p class="muted" style="margin:0 0 12px">${esc(p.tanya)}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <a class="btn sm" href="/polling/${esc(p.id)}/edit" data-link>Ubah</a>
+        <button class="btn sun sm" data-p="main" data-id="${esc(p.id)}">Mainkan</button>
+        <button class="btn ghost sm" data-p="dup" data-id="${esc(p.id)}">Duplikasi</button>
+        <button class="btn ghost sm" data-p="del" data-id="${esc(p.id)}" data-j="${esc(p.judul)}">Hapus</button>
+      </div></div>`).join('')}</div>`;
+  }
+
+  function drawRoda() {
+    const pesanHtml = pesan ? `<p class="${pesan.startsWith('Gagal') ? 'err' : 'note'}" role="status">${esc(pesan)}</p>` : '';
+    const head = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn sun sm" id="baruRoda" type="button">+ Buat daftar nama</button></div>${pesanHtml}`;
+    if (daftarRoda === null) return head + '<p class="muted">Memuat…</p>';
+    if (!daftarRoda.length) return head + `<div class="empty"><h3>${JENIS.roda.kosong}</h3><p>${JENIS.roda.info}</p></div>`;
+    return head + `<div class="grid">${daftarRoda.map(r => `<div class="item">
+      <h3 style="margin:0 0 4px">${esc(r.judul)}</h3>
+      <p class="muted" style="margin:0 0 12px">${r.jumlah} nama</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <a class="btn sun sm" href="/roda/${esc(r.id)}" data-link>Buka roda</a>
+        <button class="btn ghost sm" data-r="dup" data-id="${esc(r.id)}">Duplikasi</button>
+        <button class="btn ghost sm" data-r="del" data-id="${esc(r.id)}" data-j="${esc(r.judul)}">Hapus</button>
+      </div></div>`).join('')}</div>`;
+  }
+
+  function pasangPolling() {
+    $('#baruPoll').onclick = () => aksiTab('polling', async () => { const id = await simpanPoll(uid, null, pollBaru()); navigate(`/polling/${id}/edit`); });
+    document.querySelectorAll('[data-p]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.id, a = b.dataset.p;
+        if (a === 'main') aksiTab('polling', async () => { const pin = await buatPolling(uid, id); navigate(`/polling/${pin}/sesi`); });
+        else if (a === 'dup') aksiTab('polling', () => duplikasiPoll(uid, id), 'Polling diduplikasi.');
+        else if (a === 'del' && confirm(`Hapus polling "${b.dataset.j}"? Tindakan ini tidak bisa dibatalkan.`)) aksiTab('polling', () => hapusPoll(uid, id), 'Polling dihapus.');
+      };
+    });
+  }
+  function pasangRoda() {
+    $('#baruRoda').onclick = () => aksiTab('roda', async () => { const id = await buatRodaBaru(uid); navigate(`/roda/${id}`); });
+    document.querySelectorAll('[data-r]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.id, a = b.dataset.r;
+        if (a === 'dup') aksiTab('roda', () => duplikasiRoda(uid, id), 'Daftar diduplikasi.');
+        else if (a === 'del' && confirm(`Hapus daftar "${b.dataset.j}"? Tindakan ini tidak bisa dibatalkan.`)) aksiTab('roda', () => hapusRoda(uid, id), 'Daftar dihapus.');
+      };
+    });
+  }
+
   function drawIsi() {
-    const j = JENIS[tab];
     // Halaman bisa sudah berganti (mis. setelah membuat kuis lalu pindah ke editor).
     if (!$('#tabisi')) return;
-    $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis()
-      : `<div class="empty"><h3>${j.kosong}</h3><p>${j.info}</p></div>`;
-    if (tab !== 'kuis') return;
+    $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis() : tab === 'polling' ? drawPolling() : drawRoda();
+    if (tab === 'polling') return pasangPolling();
+    if (tab === 'roda') return pasangRoda();
     $('#baru').onclick = () => buatDariKuis(kuisBaru());
     $('#tpl').onclick = () => buatDariKuis(normalKuis(KAIH7));
     $('#contoh').onclick = () => aksiKuis(async () => { const x = await excel(); unduh('contoh-kuis.xlsx', await x.tulisExcel(contohBaris()), x.TIPE_XLSX); });
@@ -114,7 +179,10 @@ export function halamanDasbor() {
     drawIsi();
   }
   draw();
+  pollingAktif(uid).then(p => { pollAktif = p; if (p && tab === 'polling' && $('#tabisi')) drawIsi(); });
+  offPoll = pantauPoll(uid, l => { daftarPoll = l; if (tab === 'polling' && $('#tabisi')) drawIsi(); }, () => { daftarPoll = []; });
+  offRoda = pantauRoda(uid, l => { daftarRoda = l; if (tab === 'roda' && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   sesiAktif(uid).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => off && off() };
+  return { cleanup: () => { if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }

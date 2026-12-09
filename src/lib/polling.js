@@ -18,8 +18,9 @@ const bulat = (v, min, maks, awal) => {
   return Number.isFinite(n) ? Math.min(maks, Math.max(min, n)) : awal;
 };
 
+// Polling baru langsung bisa disimpan (aturan database butuh minimal dua pilihan yang terisi).
 export function pollBaru(jenis = 'pilihan') {
-  return normalPoll({ judul: 'Polling baru', jenis, tanya: 'Apa pendapat Anda?', opsi: ['', ''] }, true);
+  return normalPoll({ judul: 'Polling baru', jenis, tanya: 'Apa pendapat Anda?', opsi: ['Setuju', 'Tidak setuju'] });
 }
 
 // Merapikan data polling dan membuang field yang tidak dipakai jenisnya.

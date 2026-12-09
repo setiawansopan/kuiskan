@@ -2,7 +2,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import { readFileSync } from 'node:fs';
 import { ref, get, set, update, remove } from 'firebase/database';
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
-import { normalPoll, dataPolling } from '../../src/lib/polling.js';
+import { normalPoll, dataPolling, pollBaru } from '../../src/lib/polling.js';
 import { normalRoda, rodaBaru } from '../../src/lib/roda.js';
 import { dataSesi } from '../../src/lib/sesi.js';
 
@@ -42,6 +42,9 @@ describe('polls: definisi polling milik guru', () => {
   const simpan = (db, uid, id, p) => set(ref(db, `polls/${uid}/${id}`), { ...p, createdAt: Date.now(), updatedAt: Date.now() });
   it('guru menyimpan ketiga jenis; keluaran normalPoll diterima', async () => {
     for (const j of ['pilihan', 'awan', 'skala']) await assertSucceeds(simpan(guru('h1'), 'h1', 'x' + j, P[j]()));
+  });
+  it('polling baru dari tombol "Buat polling" (pollBaru) diterima untuk semua jenis', async () => {
+    for (const j of ['pilihan', 'awan', 'skala']) await assertSucceeds(simpan(guru('h1'), 'h1', 'b' + j, normalPoll(pollBaru(j))));
   });
   it('hanya pemilik, bukan akun anonim atau nonaktif', async () => {
     await assertFails(simpan(guru('h2'), 'h1', 'a', P.pilihan()));
@@ -218,6 +221,14 @@ describe('polling berjalan: jawaban peserta', () => {
     await assertSucceeds(remove(ref(g, jalur('jawab', 'p1'))));
     await assertSucceeds(update(ref(g, jalur()), { status: 'tutup' }));
     await assertSucceeds(remove(ref(g, jalur())));
+  });
+  it('pemandu bisa menulis ulang jawaban awan kata orang lain (moderasi), tetapi bentuknya tetap diperiksa', async () => {
+    await siapkan('awan');
+    await kirim(anon('p1'), 'p1', { k: ['bagus', 'kasar'] });
+    const g = guru('h1');
+    await assertSucceeds(set(ref(g, jalur('jawab', 'p1')), { k: ['bagus'] }));
+    await assertFails(set(ref(g, jalur('jawab', 'p1')), { k: ['a', 'b', 'c', 'd'] }));
+    await assertFails(set(ref(g, jalur('jawab', 'p1')), { n: 3 }));
   });
   it('jawaban ditolak bila polling sudah tidak ada', async () => {
     await assertFails(kirim(anon('p1'), 'p1', { p: 0 }));

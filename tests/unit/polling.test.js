@@ -21,7 +21,11 @@ describe('normalPoll dan periksaPoll', () => {
     expect(normalPoll({ judul: 'j', tanya: 't', opsi: { 0: 'a', 1: 'b' } }).opsi).toEqual(['a', 'b']);
   });
   it('mode longgar mempertahankan opsi kosong untuk editor', () => {
-    expect(pollBaru().opsi).toEqual(['', '']);
+    expect(normalPoll({ jenis: 'pilihan', opsi: ['', 'a'] }, true).opsi).toEqual(['', 'a']);
+    expect(normalPoll({ jenis: 'pilihan', opsi: ['', 'a'] }).opsi).toEqual(['a']);
+  });
+  it('polling baru langsung lolos pemeriksaan, jadi bisa disimpan sebelum diedit', () => {
+    for (const j of ['pilihan', 'awan', 'skala']) expect(periksaPoll(pollBaru(j))).toBeNull();
   });
   it('skala dibatasi 3..10', () => {
     expect(normalPoll({ jenis: 'skala', skala: { maks: 99 } }).skala.maks).toBe(10);
