@@ -1,6 +1,8 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { ref, get, set, update } from 'firebase/database';
+import { normalKuis, pisahKunci } from '../../src/lib/quiz.js';
+import { KAIH7 } from '../../src/templates/kaih7.js';
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
 
 let env;
@@ -77,5 +79,28 @@ describe('validasi isi kuis', () => {
     await assertFails(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['Z']));
     await assertFails(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['A,A,A,A,A,A,A']));
     await assertSucceeds(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['A,C', 'B']));
+  });
+});
+
+describe('kesimpulan akhir', () => {
+  const tulis = d => set(ref(guru('g1'), 'quizzes/g1/k1'), d);
+  const kes = (o = {}) => ({ ...normalKuis(KAIH7).kesimpulan, ...o });
+  it('hasil normalisasi template 7 KAIH lolos aturan database', async () => {
+    const { pub } = pisahKunci(normalKuis(KAIH7));
+    await assertSucceeds(tulis({ ...pub, createdAt: 1, updatedAt: 1 }));
+    await assertSucceeds(tulis(kuis({ kesimpulan: kes() })));
+  });
+  it('bidang asing, tipe salah, dan angka di luar batas ditolak', async () => {
+    await assertFails(tulis(kuis({ kesimpulan: kes({ sampah: 'x' }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ aktif: 'ya' }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ soalNilai: 99 }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ ambangSiap: 101 }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ positif: ['Z'] }) })));
+  });
+  it('teks terlalu panjang dan daftar terlalu banyak ditolak', async () => {
+    await assertFails(tulis(kuis({ kesimpulan: kes({ instansi: 'x'.repeat(61) }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ hasil: { ...kes().hasil, siap: ['x'.repeat(201), 'y'] } }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ kartu: Array(21).fill({ soal: 0, n: 3, judul: 'j', kalimat: 'k' }) }) })));
+    await assertFails(tulis(kuis({ kesimpulan: kes({ kartu: [{ soal: 0, n: 3, judul: 'j', kalimat: 'k', iseng: 1 }] }) })));
   });
 });

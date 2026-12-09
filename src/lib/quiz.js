@@ -20,6 +20,7 @@ const bound = (n, a, b) => Math.min(b, Math.max(a, n));
 
 // Rapikan satu soal dari sumber apa pun (impor, editor) menjadi bentuk baku.
 export function normalSoal(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
   const type = ['single', 'multi', 'tf'].includes(s.type) ? s.type : 'single';
   let o = type === 'tf' ? ['Benar', 'Salah'] : (Array.isArray(s.o) ? s.o.map(x => str(x, 120)) : []);
   if (type !== 'tf') {
@@ -37,13 +38,41 @@ export function normalSoal(s) {
   return { t: str(s.t, 300), img, type, o, time, points, key };
 }
 
+const bulat = (v, a, b, d) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? bound(Math.round(Number(v)), a, b) : d);
+const daftarStr = (a, maks, n) => (Array.isArray(a) ? a.slice(0, n).map(x => str(x, maks)) : []);
+const daftarHuruf = a => [...new Set((Array.isArray(a) ? a : []).map(x => String(x).toUpperCase()).filter(x => x.length === 1 && HURUF.includes(x)))].sort();
+
+// Logika kesimpulan akhir: hanya bidang yang dikenal, dengan tipe dan batas yang pasti.
+// Batas di sini harus sama dengan aturan "kesimpulan" di database.rules.json.
+export function normalKesimpulan(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const hasil = {};
+  for (const n of ['siap', 'hampir', 'perlu', 'none']) {
+    const h = c.hasil && c.hasil[n];
+    hasil[n] = [str(h && h[0], 200), str(h && h[1], 200)];
+  }
+  const kartu = (Array.isArray(c.kartu) ? c.kartu : []).slice(0, 20)
+    .filter(x => x && typeof x === 'object')
+    .map(x => {
+      const o = { soal: bulat(x.soal, 0, 98, 0), n: bulat(x.n, 1, 6, 3), judul: str(x.judul, 60), kalimat: str(x.kalimat, 120) };
+      if (x.nKalimat !== undefined && x.nKalimat !== null) o.nKalimat = bulat(x.nKalimat, 1, 6, 1);
+      return o;
+    });
+  return {
+    aktif: c.aktif !== false, instansi: str(c.instansi, 60), satuan: str(c.satuan, 30),
+    soalNilai: bulat(c.soalNilai, 0, 98, 0), positif: daftarHuruf(c.positif), negatif: daftarHuruf(c.negatif),
+    ambangSiap: bulat(c.ambangSiap, 0, 100, 60), ambangHampir: bulat(c.ambangHampir, 0, 100, 40),
+    hasil, label: daftarStr(c.label, 40, 10), kartu
+  };
+}
+
 export function normalKuis(k) {
   const mode = k.mode === 'kompetisi' ? 'kompetisi' : 'survei';
   const qs = (Array.isArray(k.questions) ? k.questions : []).slice(0, 99).map(normalSoal);
   return {
     judul: str(k.judul, 100) || 'Kuis tanpa judul', deskripsi: str(k.deskripsi, 500), mode,
     tampilNama: k.tampilNama !== false, streak: mode === 'kompetisi' && k.streak === true,
-    kesimpulan: k.kesimpulan && typeof k.kesimpulan === 'object' ? k.kesimpulan : null,
+    kesimpulan: normalKesimpulan(k.kesimpulan),
     questions: qs.length ? qs : [soalBaru()]
   };
 }

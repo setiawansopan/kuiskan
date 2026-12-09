@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalSoal, normalKuis, periksaKuis, pisahKunci, gabungKunci, soalBaru } from '../../src/lib/quiz.js';
+import { normalSoal, normalKuis, normalKesimpulan, periksaKuis, pisahKunci, gabungKunci, soalBaru } from '../../src/lib/quiz.js';
 import { keJSON, dariJSON, keCSV, dariCSV, contohCSV, parseCSV } from '../../src/lib/exchange.js';
 import { KAIH7 } from '../../src/templates/kaih7.js';
 
@@ -88,5 +88,58 @@ describe('impor/ekspor', () => {
   });
   it('parseCSV mengabaikan baris kosong', () => {
     expect(parseCSV('a,b\n\n1,2\n')).toEqual([['a', 'b'], ['1', '2']]);
+  });
+});
+
+describe('kesimpulan akhir', () => {
+  const asli = normalKuis(KAIH7).kesimpulan;
+  it('template 7 KAIH lolos normalisasi tanpa berubah', () => {
+    expect(normalKesimpulan(asli)).toEqual(asli);
+    expect(normalKesimpulan(KAIH7.kesimpulan)).toEqual(asli);
+  });
+  it('bidang asing dibuang, termasuk di dalam kartu dan hasil', () => {
+    const k = normalKesimpulan({ ...KAIH7.kesimpulan, sampah: 'x', hasil: { ...KAIH7.kesimpulan.hasil, lain: ['a', 'b'] }, kartu: [{ soal: 1, n: 3, judul: 'j', kalimat: 'k', iseng: 1 }] });
+    expect(k.sampah).toBeUndefined();
+    expect(k.hasil.lain).toBeUndefined();
+    expect(k.kartu[0]).toEqual({ soal: 1, n: 3, judul: 'j', kalimat: 'k' });
+  });
+  it('angka dibatasi, teks dipotong, daftar dipangkas', () => {
+    const k = normalKesimpulan({ soalNilai: 500, ambangSiap: -5, ambangHampir: 'abc', instansi: 'x'.repeat(200), satuan: 'y'.repeat(99),
+      positif: ['a', 'A', 'Z', 'b'], negatif: 'bukan daftar', label: Array(30).fill('l'), kartu: Array(50).fill({ soal: 3, n: 99, judul: 'j', kalimat: 'k' }) });
+    expect(k.soalNilai).toBe(98);
+    expect(k.ambangSiap).toBe(0);
+    expect(k.ambangHampir).toBe(40);
+    expect(k.instansi).toHaveLength(60);
+    expect(k.satuan).toHaveLength(30);
+    expect(k.positif).toEqual(['A', 'B']);
+    expect(k.negatif).toEqual([]);
+    expect(k.label).toHaveLength(10);
+    expect(k.kartu).toHaveLength(20);
+    expect(k.kartu[0].n).toBe(6);
+  });
+  it('bukan objek menjadi null; kuis tanpa kesimpulan tetap null', () => {
+    expect(normalKesimpulan(null)).toBeNull();
+    expect(normalKesimpulan('teks')).toBeNull();
+    expect(normalKesimpulan([1, 2])).toBeNull();
+    expect(normalKuis({ judul: 'a', questions: [soalBaru()] }).kesimpulan).toBeNull();
+  });
+  it('impor JSON tidak membawa data sembarang dari file', () => {
+    const k = dariJSON(JSON.stringify({ questions: [{ t: 'a', o: ['x', 'y'] }], kesimpulan: { aktif: true, sampah: 'x'.repeat(50) } }));
+    expect(k.kesimpulan.sampah).toBeUndefined();
+  });
+});
+
+describe('impor JSON yang rusak', () => {
+  it('soal null atau bukan objek memberi pesan dengan nomor soal', () => {
+    expect(() => dariJSON('{"questions":[null]}')).toThrow(/Soal nomor 1 tidak valid/);
+    expect(() => dariJSON('{"questions":[{"t":"a","o":["x","y"]},"teks"]}')).toThrow(/Soal nomor 2 tidak valid/);
+    expect(() => dariJSON('{"questions":[[1,2]]}')).toThrow(/Soal nomor 1 tidak valid/);
+  });
+  it('isi file bukan objek ditolak dengan pesan jelas', () => {
+    expect(() => dariJSON('5')).toThrow(/tidak berisi soal/);
+    expect(() => dariJSON('null')).toThrow(/tidak berisi soal/);
+  });
+  it('normalSoal tidak error pada null', () => {
+    expect(() => normalSoal(null)).not.toThrow();
   });
 });

@@ -10,6 +10,8 @@ export function dariJSON(teks) {
   try { d = JSON.parse(teks); } catch (e) { throw new Error('File bukan JSON yang valid.'); }
   const k = d && d.format === FORMAT ? d.kuis : d;
   if (!k || !Array.isArray(k.questions) || !k.questions.length) throw new Error('Isi file tidak berisi soal.');
+  const rusak = k.questions.findIndex(s => !s || typeof s !== 'object' || Array.isArray(s));
+  if (rusak >= 0) throw new Error(`Soal nomor ${rusak + 1} tidak valid: setiap soal harus berupa objek dengan teks, opsi, dan seterusnya.`);
   return normalKuis(k);
 }
 

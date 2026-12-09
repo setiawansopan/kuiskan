@@ -27,12 +27,16 @@ export function pesanError(e) {
   return m || 'Terjadi kesalahan. Coba lagi.';
 }
 
+// Nama yang diketik saat daftar. Disimpan di sini karena onAuthStateChanged berjalan segera setelah
+// akun dibuat, sedangkan updateProfile baru selesai belakangan; tanpa ini nama bisa jatuh ke awalan email.
+let namaPendaftar = null;
+
 async function loadProfile(user) {
   const pRef = ref(db, `users/${user.uid}`);
   let snap = await get(pRef);
   if (!snap.exists()) {
     const profile = {
-      nama: (user.displayName || user.email.split('@')[0]).slice(0, 60),
+      nama: (namaPendaftar || user.displayName || user.email.split('@')[0]).slice(0, 60),
       email: user.email.slice(0, 120), role: 'guru', createdAt: Date.now()
     };
     await set(pRef, profile);
@@ -67,9 +71,12 @@ onAuthStateChanged(auth, async user => {
 export const masukGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const masukEmail = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
 export async function daftarEmail(nama, email, pw) {
-  const cred = await createUserWithEmailAndPassword(auth, email, pw);
-  await updateProfile(cred.user, { displayName: nama });
-  return cred;
+  namaPendaftar = nama;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pw);
+    await updateProfile(cred.user, { displayName: nama });
+    return cred;
+  } finally { namaPendaftar = null; }
 }
 export const resetSandi = email => sendPasswordResetEmail(auth, email);
 export const keluar = () => signOut(auth);
