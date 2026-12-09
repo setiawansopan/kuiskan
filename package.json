@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "emulators": "firebase emulators:start --only auth,database --project demo-kuis",
     "dev:emu": "vite --mode emulator",
-    "test:rules": "firebase emulators:exec --only database --project demo-kuis \"vitest run tests/rules\"",
+    "test:rules": "firebase emulators:exec --only database --project demo-kuis \"vitest run tests/rules --no-file-parallelism\"",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test"
   },
