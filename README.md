@@ -18,7 +18,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 
 ## Fitur saat ini
 
-- Login guru dengan Google atau email dan kata sandi, termasuk reset kata sandi.
+- Login guru dengan Google, atau dengan **email atau username** dan kata sandi, termasuk reset kata sandi. Admin bisa menambah akun guru sendiri (lihat [Menambah pengguna](#menambah-pengguna-tanpa-google)).
 - Dasbor kuis: buat, ubah, duplikasi, hapus, impor, dan ekspor.
 - Editor kuis:
   - Tiga jenis soal: pilihan ganda satu jawaban (`single`), pilihan ganda banyak jawaban (`multi`), dan benar/salah (`tf`).
@@ -180,6 +180,24 @@ menulis ke node ini, jadi admin pertama harus ditambahkan secara manual:
 
 Dengan emulator, caranya sama lewat tab *Realtime Database* di http://localhost:4000 (UID ada di tab *Authentication*).
 
+## Menambah pengguna (tanpa Google)
+
+Login Google butuh domain yang sudah didaftarkan di Firebase. Selama belum ada, admin bisa membuatkan akun guru:
+
+1. Masuk sebagai admin, buka menu **Admin**, isi **Tambah pengguna**: nama, username, email, dan kata sandi awal.
+2. Berikan username (atau email) dan kata sandi awal itu kepada guru. Guru masuk di halaman login dengan **email atau username**.
+3. **Reset sandi** di daftar pengguna mengirim tautan atur ulang ke email guru. **Nonaktifkan** menutup akses akun.
+
+Username: 3-20 karakter, huruf kecil, angka, garis bawah (`_`), dan strip (`-`). Titik tidak bisa dipakai karena Firebase melarangnya
+pada kunci database. Syarat: metode **Email/Password** aktif di Firebase Console.
+
+Catatan: pendaftaran mandiri lewat halaman login ("Belum punya akun? Daftar") masih terbuka untuk siapa pun. Pencarian username
+ke email (`usernames/<username>`) bisa dibaca tanpa login, satu per satu; daftar lengkapnya tidak bisa dibaca. Artinya
+orang yang menebak sebuah username bisa mengetahui email pemiliknya. Akun yang dibuat admin tetap tidak bisa dihapus dari
+aplikasi (hanya dinonaktifkan); hapus lewat Firebase Console, *Authentication*, bila perlu.
+
+Admin pertama tetap dibuat manual (bagian di atas).
+
 Admin bisa membaca daftar pengguna dan menonaktifkan akun. Akun nonaktif langsung dikeluarkan saat masuk dan tidak bisa
 menulis data.
 
@@ -242,7 +260,8 @@ database.rules.json    aturan keamanan Realtime Database
 Kunci jawaban sengaja dipisah dari data kuis agar peserta bisa membaca soal tanpa melihat kuncinya.
 
 ```
-users/<uid>              profil guru: nama, email, role ("guru"), createdAt, disabled?
+users/<uid>              profil guru: nama, email, role ("guru"), createdAt, username?, disabled?
+usernames/<username>     {uid, email}; hanya admin yang menulis, bisa dibaca per username tanpa login
 admins/<uid>             true bila admin (hanya bisa ditulis lewat Console)
 quizzes/<uid>/<id>       judul, deskripsi, mode, tampilNama, streak, questions, kesimpulan?, createdAt, updatedAt
 quizKeys/<uid>/<id>      daftar kunci per soal, mis. ["B", "A,C"] (hanya untuk mode kompetisi)
@@ -319,6 +338,8 @@ Aturan sesi langsung (`sessions`):
 - Daftar kelas: hanya pemandu yang menulis `kelas` dan melepas `kursi`. Peserta hanya bisa mengklaim `kursi/<no>` untuk nama
   yang ada, atas uid sendiri, dan hanya bila kursi masih kosong, sehingga dua klaim serentak tidak mungkin sama-sama berhasil.
   `players/<uid>` pada sesi berdaftar harus bernama persis sama dengan `kelas[no]` dan `kursi[no]` harus milik uid itu.
+- `usernames/<username>`: hanya admin yang membuat atau menghapus, tidak bisa menimpa username yang sudah ada. Guru tidak bisa
+  memberi atau mengubah `username` di profilnya sendiri.
 - `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
   agar keduanya tidak menyimpang.

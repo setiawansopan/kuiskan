@@ -68,3 +68,56 @@ describe('admin', () => {
     await assertFails(get(ref(guru('g1'), 'admins/admin1')));
   });
 });
+
+describe('username', () => {
+  const entri = (uid = 'g9') => ({ uid, email: 'sari@x.id' });
+  const profilU = (username = 'bu_sari') => ({ ...profil(), username });
+  const baca = (db, u) => get(ref(db, `usernames/${u}`));
+  beforeEach(() => env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'usernames/budi'), { uid: 'guru2', email: 'budi@x.id' })));
+
+  it('siapa pun, termasuk yang belum login, bisa mencari email satu username', async () => {
+    await assertSucceeds(baca(env.unauthenticatedContext().database(), 'budi'));
+    await assertSucceeds(baca(anon('p1'), 'budi'));
+  });
+  it('daftar semua username tidak bisa dibaca', async () => {
+    await assertFails(get(ref(env.unauthenticatedContext().database(), 'usernames')));
+    await assertFails(get(ref(guru('g1'), 'usernames')));
+    await assertFails(get(ref(guru('admin1'), 'usernames')));
+  });
+  it('admin menambah username dan profil lengkap dalam satu update', async () => {
+    await assertSucceeds(update(ref(guru('admin1')), { 'users/g9': profilU(), 'usernames/bu_sari': entri() }));
+  });
+  it('guru biasa dan peserta anonim tidak bisa menambah username', async () => {
+    await assertFails(set(ref(guru('g1'), 'usernames/baru'), entri('g1')));
+    await assertFails(set(ref(anon('p1'), 'usernames/baru'), entri('p1')));
+    await assertFails(set(ref(env.unauthenticatedContext().database(), 'usernames/baru'), entri()));
+  });
+  it('username yang sudah ada tidak bisa ditimpa, bahkan oleh admin', async () => {
+    await assertFails(set(ref(guru('admin1'), 'usernames/budi'), entri('g9')));
+  });
+  it('admin boleh menghapus username', async () => {
+    await assertSucceeds(set(ref(guru('admin1'), 'usernames/budi'), null));
+    await assertFails(set(ref(guru('g1'), 'usernames/budi'), null));
+  });
+  it('bentuk username dan isinya divalidasi', async () => {
+    for (const buruk of ['AB', 'ab', 'Budi', 'a b c', 'x'.repeat(21), 'bu@di']) {
+      await assertFails(set(ref(guru('admin1'), `usernames/${buruk}`), entri()));
+    }
+    await assertFails(set(ref(guru('admin1'), 'usernames/baru'), { uid: 'g9' }));
+    await assertFails(set(ref(guru('admin1'), 'usernames/baru'), { ...entri(), lain: 1 }));
+    await assertFails(set(ref(guru('admin1'), 'usernames/baru'), { uid: 'g9', email: 'x'.repeat(121) }));
+  });
+  it('guru tidak bisa memberi atau mengganti username di profilnya sendiri', async () => {
+    await assertFails(set(ref(guru('g1'), 'users/g1'), profilU('budi')));
+    await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+    await assertFails(update(ref(guru('g2'), 'users/g2'), { username: 'lain' }));
+    await assertFails(update(ref(guru('g2'), 'users/g2'), { username: null }));
+  });
+  it('guru tetap bisa mengubah namanya sendiri tanpa menyentuh username', async () => {
+    await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+    await assertSucceeds(update(ref(guru('g2'), 'users/g2'), { nama: 'Nama Baru' }));
+  });
+  it('username di profil harus berbentuk valid', async () => {
+    await assertFails(set(ref(guru('admin1'), 'users/g9'), profilU('Salah Bentuk')));
+  });
+});
