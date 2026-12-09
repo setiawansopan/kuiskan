@@ -86,6 +86,12 @@ export function periksaKuis(k) {
     if (s.o.some(x => !x)) m.push(`Soal ${n}: ada opsi yang masih kosong.`);
     if (k.mode === 'kompetisi' && s.key.length === 0) m.push(`Soal ${n}: kunci jawaban belum dipilih.`);
   });
+  const c = k.kesimpulan;
+  if (c && c.aktif) {
+    const jml = k.questions.length;
+    if (c.soalNilai >= jml) m.push(`Kesimpulan: soal penilaian (soal ${c.soalNilai + 1}) tidak ada.`);
+    (c.kartu || []).forEach(x => { if (x.soal >= jml) m.push(`Kesimpulan: kartu "${x.judul}" menunjuk soal ${x.soal + 1} yang tidak ada.`); });
+  }
   return m;
 }
 
@@ -102,4 +108,24 @@ export function gabungKunci(pub, keys) {
     ...s, img: s.img || '', key: keys && keys[i] ? String(keys[i]).split(',') : []
   }));
   return { ...pub, questions: qs, kesimpulan: pub.kesimpulan || null };
+}
+
+// Kesimpulan menunjuk soal lewat nomor urut. Saat soal dipindah, disisipkan, atau dihapus, penunjuknya
+// harus ikut bergeser. Setiap "peta" mengubah nomor lama menjadi nomor baru (null = soalnya dihapus).
+export const petaPindah = (dari, ke) => i => {
+  if (i === dari) return ke;
+  if (dari < ke) return i > dari && i <= ke ? i - 1 : i;
+  return i >= ke && i < dari ? i + 1 : i;
+};
+export const petaSisip = di => i => (i >= di ? i + 1 : i);
+export const petaHapus = at => i => (i === at ? null : i > at ? i - 1 : i);
+
+// Terapkan peta ke kesimpulan. Kartu yang soalnya dihapus ikut dibuang. Bila soal penilaiannya yang
+// dihapus, kesimpulan dinonaktifkan (hilang: true) agar tidak menghitung dari soal yang salah.
+export function petakanKesimpulan(c, peta) {
+  if (!c) return { kesimpulan: c, hilang: false };
+  const kartu = (c.kartu || []).flatMap(x => { const n = peta(x.soal); return n === null ? [] : [{ ...x, soal: n }]; });
+  const nilai = peta(c.soalNilai);
+  if (nilai === null) return { kesimpulan: { ...c, kartu, aktif: false }, hilang: true };
+  return { kesimpulan: { ...c, kartu, soalNilai: nilai }, hilang: false };
 }

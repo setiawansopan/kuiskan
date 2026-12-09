@@ -3,7 +3,7 @@ import { state } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { kerangka } from './dasbor.js';
 import { muatKuis, simpanKuis } from '../lib/quizStore.js';
-import { soalBaru, normalSoal, normalKuis, periksaKuis, HURUF, WAKTU, JENIS, POIN, MODE } from '../lib/quiz.js';
+import { soalBaru, normalSoal, normalKuis, periksaKuis, petaPindah, petaSisip, petaHapus, petakanKesimpulan, HURUF, WAKTU, JENIS, POIN, MODE } from '../lib/quiz.js';
 import { keJSON, keCSV } from '../lib/exchange.js';
 import { unduh, namaBerkas } from '../lib/file.js';
 
@@ -17,7 +17,7 @@ export async function halamanKuisEditor({ id }) {
   if (!k) { $('#isi').innerHTML = '<h1>Kuis tidak ditemukan</h1><a class="btn ghost sm" href="/dasbor" data-link>← Kembali ke dasbor</a>'; return; }
   const dibuat = k.createdAt;
   k = normalKuis(k);
-  let kotor = false, simpan = false;
+  let kotor = false, simpan = false, catatan = '';
   const tandai = () => { kotor = true; const s = $('#status'); if (s) s.textContent = 'Ada perubahan yang belum disimpan'; };
   const onUnload = e => { if (kotor) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onUnload);
@@ -72,6 +72,7 @@ export async function halamanKuisEditor({ id }) {
         <button class="btn ghost sm" id="ec" type="button">Ekspor CSV</button>
         <button class="btn sun sm" id="sv" type="button">Simpan</button></div>
       <p class="err" id="er" role="alert"></p>
+      ${catatan ? `<p class="note" role="status">${esc(catatan)}</p>` : ''}
       <section class="qcard"><div class="qtop"><b>Pengaturan kuis</b></div>
         <label for="jd">Judul</label><input id="jd" data-m="judul" value="${esc(k.judul)}" maxlength="100">
         <label for="ds">Deskripsi</label><textarea id="ds" rows="2" data-m="deskripsi" maxlength="500">${esc(k.deskripsi)}</textarea>
@@ -124,7 +125,13 @@ export async function halamanKuisEditor({ id }) {
     s[f] = f === 'time' ? Number(el.value) : el.value; tandai();
   });
 
-  const pindah = (a, b) => { const [x] = k.questions.splice(a, 1); k.questions.splice(b, 0, x); tandai(); draw(); };
+  // Setiap perubahan urutan soal harus menggeser penunjuk kesimpulan juga.
+  const geser = peta => {
+    const h = petakanKesimpulan(k.kesimpulan, peta);
+    k.kesimpulan = h.kesimpulan;
+    if (h.hilang) catatan = 'Soal penilaian untuk kesimpulan akhir dihapus, jadi kesimpulan akhir dinonaktifkan.';
+  };
+  const pindah = (a, b) => { const [x] = k.questions.splice(a, 1); k.questions.splice(b, 0, x); geser(petaPindah(a, b)); tandai(); draw(); };
 
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -136,8 +143,8 @@ export async function halamanKuisEditor({ id }) {
     const i = idx(b), s = k.questions[i];
     if (a === 'up' && i > 0) pindah(i, i - 1);
     else if (a === 'down' && i < k.questions.length - 1) pindah(i, i + 1);
-    else if (a === 'dup') { k.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); tandai(); draw(); }
-    else if (a === 'del' && k.questions.length > 1) { k.questions.splice(i, 1); tandai(); draw(); }
+    else if (a === 'dup') { k.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); geser(petaSisip(i + 1)); tandai(); draw(); }
+    else if (a === 'del' && k.questions.length > 1) { k.questions.splice(i, 1); geser(petaHapus(i)); tandai(); draw(); }
     else if (a === 'addo' && s.o.length < 6) { s.o.push(''); tandai(); draw(); }
     else if (a === 'rmo' && s.o.length > 2) {
       const j = Number(b.dataset.j); s.o.splice(j, 1);

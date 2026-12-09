@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalSoal, normalKuis, normalKesimpulan, periksaKuis, pisahKunci, gabungKunci, soalBaru } from '../../src/lib/quiz.js';
+import { normalSoal, normalKuis, normalKesimpulan, petaPindah, petaSisip, petaHapus, petakanKesimpulan, periksaKuis, pisahKunci, gabungKunci, soalBaru } from '../../src/lib/quiz.js';
 import { keJSON, dariJSON, keCSV, dariCSV, contohCSV, parseCSV } from '../../src/lib/exchange.js';
 import { KAIH7 } from '../../src/templates/kaih7.js';
 
@@ -141,5 +141,49 @@ describe('impor JSON yang rusak', () => {
   });
   it('normalSoal tidak error pada null', () => {
     expect(() => normalSoal(null)).not.toThrow();
+  });
+});
+
+describe('penunjuk kesimpulan ikut bergeser', () => {
+  const kes = () => normalKuis(KAIH7).kesimpulan; // soalNilai 9; kartu menunjuk soal 0,1,2,3,5,7,8
+  const soalKartu = c => c.kartu.map(x => x.soal);
+  // Terapkan operasi yang sama ke daftar soal dan ke kesimpulan, lalu periksa keduanya masih menunjuk soal yang sama.
+  const label = Array.from({ length: 10 }, (_, i) => 'S' + i);
+  const tujuan = c => ({ nilai: c.soalNilai, kartu: soalKartu(c) });
+
+  it('pindah soal: setiap penunjuk tetap menunjuk soal yang sama', () => {
+    for (const [a, b] of [[0, 5], [5, 0], [9, 0], [0, 9], [3, 4], [4, 3], [2, 2]]) {
+      const urut = [...label]; const [x] = urut.splice(a, 1); urut.splice(b, 0, x);
+      const { kesimpulan: c } = petakanKesimpulan(kes(), petaPindah(a, b));
+      expect(urut[c.soalNilai]).toBe(label[9]);
+      expect(soalKartu(c).map(i => urut[i])).toEqual(soalKartu(kes()).map(i => label[i]));
+    }
+  });
+  it('sisip soal baru: penunjuk setelahnya bergeser satu', () => {
+    const { kesimpulan: c } = petakanKesimpulan(kes(), petaSisip(2));
+    expect(tujuan(c)).toEqual({ nilai: 10, kartu: [0, 1, 3, 4, 6, 8, 9] });
+  });
+  it('hapus soal biasa: kartunya ikut hilang, sisanya bergeser, kesimpulan tetap aktif', () => {
+    const { kesimpulan: c, hilang } = petakanKesimpulan(kes(), petaHapus(3));
+    expect(hilang).toBe(false);
+    expect(c.aktif).toBe(true);
+    expect(tujuan(c)).toEqual({ nilai: 8, kartu: [0, 1, 2, 4, 6, 7] });
+  });
+  it('hapus soal penilaian: kesimpulan dinonaktifkan', () => {
+    const { kesimpulan: c, hilang } = petakanKesimpulan(kes(), petaHapus(9));
+    expect(hilang).toBe(true);
+    expect(c.aktif).toBe(false);
+    expect(c.kartu).toHaveLength(7);
+  });
+  it('tanpa kesimpulan tidak terjadi apa-apa', () => {
+    expect(petakanKesimpulan(null, petaHapus(0))).toEqual({ kesimpulan: null, hilang: false });
+  });
+  it('periksaKuis menolak kesimpulan aktif yang menunjuk soal yang tidak ada', () => {
+    const k = normalKuis({ ...KAIH7, questions: KAIH7.questions.slice(0, 5) });
+    const m = periksaKuis(k).join('\n');
+    expect(m).toMatch(/soal penilaian \(soal 10\)/);
+    expect(m).toMatch(/menunjuk soal 6/);
+    expect(periksaKuis(normalKuis(KAIH7))).toEqual([]);
+    expect(periksaKuis({ ...k, kesimpulan: { ...k.kesimpulan, aktif: false } })).toEqual([]);
   });
 });
