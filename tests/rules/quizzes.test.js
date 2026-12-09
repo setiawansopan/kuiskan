@@ -9,6 +9,9 @@ let env;
 const guru = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'password' } }).database();
 const anon = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).database();
 const soal = (o = {}) => ({ t: 'Apa?', type: 'single', o: ['a', 'b'], time: 30, points: 'normal', ...o });
+// Seperti simpanKuis di aplikasi: kuis dan kuncinya ditulis dalam satu update. Kunci "A" untuk tiap soal bila kompetisi.
+const kunciDari = k => (k.mode === 'kompetisi' ? (k.questions || []).map(() => 'A') : null);
+const simpan = (db, uid, id, k, kunci = kunciDari(k)) => update(ref(db), { [`quizzes/${uid}/${id}`]: k, [`quizKeys/${uid}/${id}`]: kunci });
 const kuis = (o = {}) => ({ judul: 'Kuis A', mode: 'kompetisi', createdAt: 1, updatedAt: 1, questions: [soal()], ...o });
 
 beforeAll(async () => {
@@ -29,8 +32,7 @@ beforeEach(async () => {
 
 describe('kuis milik guru', () => {
   it('pemilik membuat, membaca, dan mengubah kuis dan kuncinya', async () => {
-    await assertSucceeds(set(ref(guru('g1'), 'quizzes/g1/k1'), kuis()));
-    await assertSucceeds(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['A']));
+    await assertSucceeds(simpan(guru('g1'), 'g1', 'k1', kuis(), ['A']));
     await assertSucceeds(get(ref(guru('g1'), 'quizzes/g1/k1')));
     await assertSucceeds(get(ref(guru('g1'), 'quizKeys/g1/k1')));
     await assertSucceeds(update(ref(guru('g1'), 'quizzes/g1/k1'), { judul: 'Baru' }));
@@ -53,7 +55,7 @@ describe('kuis milik guru', () => {
 });
 
 describe('validasi isi kuis', () => {
-  const tulis = d => set(ref(guru('g1'), 'quizzes/g1/k1'), d);
+  const tulis = d => simpan(guru('g1'), 'g1', 'k1', d);
   it('mode, jenis, waktu, poin tak sah ditolak', async () => {
     await assertFails(tulis(kuis({ mode: 'lain' })));
     await assertFails(tulis(kuis({ questions: [soal({ type: 'esai' })] })));
@@ -76,6 +78,7 @@ describe('validasi isi kuis', () => {
     await assertFails(tulis(kuis({ questions: [soal({ o: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })] })));
   });
   it('format kunci harus huruf A-F', async () => {
+    await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'quizzes/g1/k1'), kuis({ questions: [soal(), soal()] })));
     await assertFails(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['Z']));
     await assertFails(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['A,A,A,A,A,A,A']));
     await assertSucceeds(set(ref(guru('g1'), 'quizKeys/g1/k1'), ['A,C', 'B']));
@@ -83,7 +86,7 @@ describe('validasi isi kuis', () => {
 });
 
 describe('kesimpulan akhir', () => {
-  const tulis = d => set(ref(guru('g1'), 'quizzes/g1/k1'), d);
+  const tulis = d => simpan(guru('g1'), 'g1', 'k1', d);
   const kes = (o = {}) => ({ ...normalKuis(KAIH7).kesimpulan, ...o });
   it('hasil normalisasi template 7 KAIH lolos aturan database', async () => {
     const { pub } = pisahKunci(normalKuis(KAIH7));
@@ -102,5 +105,43 @@ describe('kesimpulan akhir', () => {
     await assertFails(tulis(kuis({ kesimpulan: kes({ hasil: { ...kes().hasil, siap: ['x'.repeat(201), 'y'] } }) })));
     await assertFails(tulis(kuis({ kesimpulan: kes({ kartu: Array(21).fill({ soal: 0, n: 3, judul: 'j', kalimat: 'k' }) }) })));
     await assertFails(tulis(kuis({ kesimpulan: kes({ kartu: [{ soal: 0, n: 3, judul: 'j', kalimat: 'k', iseng: 1 }] }) })));
+  });
+});
+
+describe('kunci jawaban cocok dengan jumlah soal', () => {
+  const dua = () => kuis({ questions: [soal(), soal()] });
+  const db = () => guru('g1');
+  it('kuis kompetisi dengan kunci tiap soal diterima', async () => {
+    await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B,C']));
+  });
+  it('kuis kompetisi tanpa kunci ditolak', async () => {
+    await assertFails(set(ref(db(), 'quizzes/g1/k1'), kuis()));
+    await assertFails(simpan(db(), 'g1', 'k1', kuis(), null));
+  });
+  it('kunci lebih sedikit dari soal ditolak', async () => {
+    await assertFails(simpan(db(), 'g1', 'k1', dua(), ['A']));
+  });
+  it('kunci lebih banyak dari soal ditolak', async () => {
+    await assertFails(simpan(db(), 'g1', 'k1', kuis(), ['A', 'B']));
+  });
+  it('kunci untuk kuis yang belum ada ditolak', async () => {
+    await assertFails(set(ref(db(), 'quizKeys/g1/k1'), ['A']));
+  });
+  it('kuis survei boleh tanpa kunci', async () => {
+    await assertSucceeds(simpan(db(), 'g1', 'k1', kuis({ mode: 'survei' }), null));
+  });
+  it('mengganti satu kunci pada kuis yang ada diterima', async () => {
+    await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
+    await assertSucceeds(set(ref(db(), 'quizKeys/g1/k1/1'), 'C'));
+  });
+  it('menambah soal tanpa kunci, atau kunci tanpa soal, ditolak', async () => {
+    await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
+    await assertFails(set(ref(db(), 'quizzes/g1/k1/questions/2'), soal()));
+    await assertFails(set(ref(db(), 'quizKeys/g1/k1/2'), 'A'));
+  });
+  it('kuis kompetisi bisa diubah menjadi survei (kunci dihapus) dan kembali menjadi kompetisi', async () => {
+    await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
+    await assertSucceeds(simpan(db(), 'g1', 'k1', { ...dua(), mode: 'survei' }, null));
+    await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
   });
 });

@@ -25,7 +25,8 @@ Selama Tahap 3 belum ada, kuis hanya bisa dibuat dan diedit. Belum ada cara mema
   - Tiga jenis soal: pilihan ganda satu jawaban (`single`), pilihan ganda banyak jawaban (`multi`), dan benar/salah (`tf`).
   - Dua mode: **survei** (tanpa jawaban benar) dan **kompetisi** (kunci jawaban, poin, bonus beruntun).
   - 2 sampai 6 opsi per soal, waktu 10/20/30/60/90 detik, poin normal/ganda/tanpa poin, gambar `https` opsional.
-  - Urutkan soal dengan tombol atau seret-lepas; peringatan perubahan belum disimpan saat tab ditutup atau dimuat ulang (belum berlaku saat pindah halaman lewat tautan di dalam aplikasi).
+  - Urutkan soal dengan tombol atau seret-lepas; peringatan bila meninggalkan halaman dengan perubahan yang belum disimpan (tutup tab, muat ulang, klik tautan, atau tombol kembali).
+  - Kesimpulan akhir ikut menyesuaikan saat soal dipindah, diduplikasi, atau dihapus; bila soal penilaiannya dihapus, kesimpulan dinonaktifkan.
 - Template survei **7 Kebiasaan Anak Indonesia Hebat (KAIH)** beserta logika kesimpulan akhir.
 - Impor dan ekspor: JSON (lengkap) dan CSV (mudah dibuka di Excel, pemisah koma atau titik koma).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
@@ -151,6 +152,12 @@ Kuis dan kuncinya selalu disimpan dalam satu operasi `update` (semua berhasil at
   dan field yang tidak dikenal ditolak. Isi `kesimpulan` juga dibatasi (tipe, rentang angka, panjang teks, jumlah kartu).
   Batas ini harus sama dengan `normalKesimpulan` di `src/lib/quiz.js`; ubah keduanya bersamaan.
 - Kunci jawaban tidak boleh ikut tersimpan di data publik kuis.
+- Kunci jawaban harus cocok dengan soal: kuis mode kompetisi wajib punya kunci untuk setiap soal, dan kunci tidak boleh
+  menunjuk soal yang tidak ada. Karena itu kuis dan kuncinya harus ditulis dalam satu `update` (seperti `simpanKuis`);
+  menulis kuis kompetisi tanpa kuncinya, atau sebaliknya, akan ditolak.
+  Batasan: pemeriksaan ini hanya berjalan pada node yang ditulis. Menghapus satu soal atau satu kunci secara langsung,
+  atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
+  dampaknya hanya pada kuis milik penulisnya sendiri.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -171,6 +178,4 @@ supaya login Google berfungsi.
 
 - Sesi langsung dan halaman peserta (Tahap 3), riwayat sesi, Polling, Roda Putar.
 - Tes e2e. `qrcode-generator` sudah terpasang tetapi belum dipakai.
-- Kesimpulan akhir di template 7 KAIH menunjuk soal berdasarkan nomor urut. Bila soal diurutkan ulang atau dihapus di
-  editor, penunjuknya tidak ikut bergeser.
 - `npm audit` melaporkan kerentanan pada dependensi `firebase` yang belum dinilai dampaknya.

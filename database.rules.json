@@ -100,7 +100,7 @@
           "questions": {
             ".validate": "newData.hasChildren()",
             "$i": {
-              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['t','type','o','time','points'])",
+              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['t','type','o','time','points']) && (newData.parent().parent().child('mode').val() !== 'kompetisi' || newData.parent().parent().parent().parent().parent().child('quizKeys').child($uid).child($qid).child($i).exists())",
               "t": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
               },
@@ -140,7 +140,7 @@
           ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
           ".validate": "newData.hasChildren()",
           "$i": {
-            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/)"
+            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/) && newData.parent().parent().parent().parent().child('quizzes').child($uid).child($qid).child('questions').child($i).exists()"
           }
         }
       }
