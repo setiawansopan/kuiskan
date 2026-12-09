@@ -9,6 +9,13 @@ import { halamanAdmin } from './pages/admin.js';
 import { halamanPeserta } from './pages/peserta.js';
 import { halamanSesiHost } from './pages/sesiHost.js';
 import { halamanRiwayat } from './pages/riwayat.js';
+import { halamanPollingEditor } from './pages/pollingEditor.js';
+import { halamanPollingHost } from './pages/pollingHost.js';
+import { halamanPesertaPolling } from './pages/pesertaPolling.js';
+import { halamanRoda } from './pages/roda.js';
+import { pastikanMasuk } from './lib/sesiStore.js';
+import { pollingAda } from './lib/pollStore.js';
+import { app } from './lib/dom.js';
 
 // Halaman guru wajib login; kalau belum, arahkan ke /login
 const guru = fn => params => {
@@ -17,12 +24,22 @@ const guru = fn => params => {
 };
 
 route('/', halamanMasuk);
-route('/join/:pin', ({ pin }) => halamanPeserta(pin));
+// PIN yang sama dipakai untuk sesi kuis dan polling; cek dulu mana yang berjalan.
+route('/join/:pin', async ({ pin }) => {
+  if (!/^\d{6}$/.test(pin)) return halamanPeserta(pin);
+  app().innerHTML = '<div class="hp"><main class="hp-isi"><div class="hp-tengah"><p>Menghubungkan…</p></div></main></div>';
+  let polling = false;
+  try { await pastikanMasuk(); polling = await pollingAda(pin); } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
+  return polling ? halamanPesertaPolling(pin) : halamanPeserta(pin);
+});
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
 route('/kuis/:id/edit', guru(halamanKuisEditor));
 route('/sesi/:pin', guru(({ pin }) => halamanSesiHost({ pin })));
 route('/riwayat', guru(halamanRiwayat));
+route('/polling/:id/edit', guru(halamanPollingEditor));
+route('/polling/:pin/sesi', guru(({ pin }) => halamanPollingHost({ pin })));
+route('/roda/:id', guru(halamanRoda));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
 let started = false, last = null;
