@@ -1,6 +1,6 @@
 import { $, esc } from '../lib/dom.js';
 import { state } from '../lib/session.js';
-import { navigate } from '../router.js';
+import { navigate, setPenjaga } from '../router.js';
 import { kerangka } from './dasbor.js';
 import { muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { soalBaru, normalSoal, normalKuis, periksaKuis, petaPindah, petaSisip, petaHapus, petakanKesimpulan, HURUF, WAKTU, JENIS, POIN, MODE } from '../lib/quiz.js';
@@ -21,6 +21,8 @@ export async function halamanKuisEditor({ id }) {
   const tandai = () => { kotor = true; const s = $('#status'); if (s) s.textContent = 'Ada perubahan yang belum disimpan'; };
   const onUnload = e => { if (kotor) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onUnload);
+  // Pindah halaman lewat tautan atau tombol kembali: minta konfirmasi bila ada perubahan belum disimpan.
+  setPenjaga(() => !kotor || confirm('Ada perubahan yang belum disimpan. Tinggalkan halaman ini?'));
 
   const kartuSoal = (s, i) => {
     const tf = s.type === 'tf';
@@ -181,5 +183,5 @@ export async function halamanKuisEditor({ id }) {
     finally { simpan = false; sv.disabled = false; }
   }
 
-  return { cleanup: () => window.removeEventListener('beforeunload', onUnload) };
+  return { cleanup: () => { window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
 }
