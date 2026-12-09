@@ -4,7 +4,8 @@ import { navigate, setPenjaga } from '../router.js';
 import { kerangka } from './dasbor.js';
 import { muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { soalBaru, normalSoal, normalKuis, periksaKuis, petaPindah, petaSisip, petaHapus, petakanKesimpulan, HURUF, WAKTU, JENIS, POIN, MODE } from '../lib/quiz.js';
-import { keJSON, keCSV } from '../lib/exchange.js';
+import { keJSON, kuisKeBaris } from '../lib/exchange.js';
+const excel = () => import('../lib/excel.js'); // library .xlsx dimuat saat dipakai saja
 import { unduh, namaBerkas } from '../lib/file.js';
 
 const opt = (map, cur) => Object.entries(map).map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('');
@@ -71,7 +72,7 @@ export async function halamanKuisEditor({ id }) {
       <div class="edbar"><a class="link" href="/dasbor" data-link>← Dasbor</a><span class="sp"></span>
         <span id="status" class="muted" role="status"></span>
         <button class="btn ghost sm" id="ej" type="button">Ekspor JSON</button>
-        <button class="btn ghost sm" id="ec" type="button">Ekspor CSV</button>
+        <button class="btn ghost sm" id="ec" type="button">Ekspor Excel</button>
         <button class="btn sun sm" id="sv" type="button">Simpan</button></div>
       <p class="err" id="er" role="alert"></p>
       ${catatan ? `<p class="note" role="status">${esc(catatan)}</p>` : ''}
@@ -140,7 +141,8 @@ export async function halamanKuisEditor({ id }) {
     if (b.id === 'tambah') { k.questions.push(soalBaru()); tandai(); draw(); return; }
     if (b.id === 'sv') return simpanSemua();
     if (b.id === 'ej') return unduh(`${namaBerkas(k.judul)}.json`, keJSON(normalKuis(k)), 'application/json');
-    if (b.id === 'ec') return unduh(`${namaBerkas(k.judul)}.csv`, keCSV(normalKuis(k)), 'text/csv;charset=utf-8');
+    if (b.id === 'ec') return excel().then(async x => unduh(`${namaBerkas(k.judul)}.xlsx`, await x.tulisExcel(kuisKeBaris(normalKuis(k))), x.TIPE_XLSX))
+      .catch(() => { $('#er').textContent = 'Gagal membuat file Excel. Coba lagi.'; });
     const a = b.dataset.act; if (!a) return;
     const i = idx(b), s = k.questions[i];
     if (a === 'up' && i > 0) pindah(i, i - 1);

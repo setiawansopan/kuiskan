@@ -3,7 +3,9 @@ import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { kuisBaru, normalKuis, MODE } from '../lib/quiz.js';
-import { keJSON, dariJSON, dariCSV, contohCSV } from '../lib/exchange.js';
+import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../lib/exchange.js';
+// excel.js (library .xlsx) dimuat saat dipakai saja, supaya halaman awal tidak ikut berat.
+const excel = () => import('../lib/excel.js');
 import { KAIH7 } from '../templates/kaih7.js';
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
 
@@ -41,9 +43,9 @@ export function halamanDasbor() {
     const head = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
       <button class="btn sun sm" id="baru" type="button">+ Buat kuis</button>
       <button class="btn ghost sm" id="tpl" type="button">Pakai template 7 KAIH</button>
-      <button class="btn ghost sm" id="imp" type="button">Impor (JSON / CSV)</button>
-      <button class="link" id="contoh" type="button">Unduh contoh CSV</button>
-      <input id="file" type="file" accept=".json,.csv,text/csv,application/json" hidden></div>
+      <button class="btn ghost sm" id="imp" type="button">Impor (Excel / JSON)</button>
+      <button class="link" id="contoh" type="button">Unduh contoh Excel</button>
+      <input id="file" type="file" accept=".xlsx,.json" hidden></div>
       <p class="err" role="alert">${esc(pesan.startsWith('Gagal') ? pesan : '')}</p>
       <p class="note" role="status">${esc(pesan.startsWith('Gagal') ? '' : pesan)}</p>`;
     if (daftar === null) return head + '<p class="muted">Memuat…</p>';
@@ -69,15 +71,20 @@ export function halamanDasbor() {
     if (tab !== 'kuis') return;
     $('#baru').onclick = () => buatDariKuis(kuisBaru());
     $('#tpl').onclick = () => buatDariKuis(normalKuis(KAIH7));
-    $('#contoh').onclick = () => unduh('contoh-kuis.csv', contohCSV(), 'text/csv;charset=utf-8');
+    $('#contoh').onclick = () => aksiKuis(async () => { const x = await excel(); unduh('contoh-kuis.xlsx', await x.tulisExcel(contohBaris()), x.TIPE_XLSX); });
     $('#imp').onclick = () => $('#file').click();
     $('#file').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
       aksiKuis(async () => {
-        const teks = await bacaFile(f);
-        const k = f.name.toLowerCase().endsWith('.csv') ? dariCSV(teks) : dariJSON(teks);
-        if (f.name.toLowerCase().endsWith('.csv')) k.judul = f.name.replace(/\.csv$/i, '').slice(0, 100);
-        const id = await simpanKuis(uid, null, k); navigate(`/kuis/${id}/edit`);
+        const nama = f.name.toLowerCase();
+        let k;
+        if (nama.endsWith('.xlsx')) {
+          k = dariBaris(await (await excel()).bacaExcel(f));
+          k.judul = f.name.replace(/\.xlsx$/i, '').slice(0, 100) || k.judul;
+        } else if (nama.endsWith('.json')) k = dariJSON(await bacaFile(f));
+        else if (/\.(csv|xls)$/.test(nama)) throw new Error('Format ini tidak didukung. Simpan filenya sebagai Excel (.xlsx), lalu impor lagi.');
+        else throw new Error('Format file tidak dikenal. Pakai file Excel (.xlsx) atau JSON.');
+        const id = await simpanKuis(uid, null, pastikanLengkap(k)); navigate(`/kuis/${id}/edit`);
       });
     };
     document.querySelectorAll('[data-a]').forEach(b => {

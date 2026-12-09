@@ -11,7 +11,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | Tahap | Isi | Status |
 |---|---|---|
 | 1 | Fondasi: Vite, login guru (Google dan email), dasbor, rules awal, halaman admin | Selesai |
-| 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan CSV | Selesai |
+| 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
 | 3 | Sesi langsung: halaman peserta (`/join/:pin`), PIN, skor, tombol "Mainkan" | Belum ada |
 | – | Riwayat sesi (`/riwayat`), tab Polling dan Roda Putar di dasbor | Masih placeholder |
 
@@ -28,8 +28,29 @@ Selama Tahap 3 belum ada, kuis hanya bisa dibuat dan diedit. Belum ada cara mema
   - Urutkan soal dengan tombol atau seret-lepas; peringatan bila meninggalkan halaman dengan perubahan yang belum disimpan (tutup tab, muat ulang, klik tautan, atau tombol kembali).
   - Kesimpulan akhir ikut menyesuaikan saat soal dipindah, diduplikasi, atau dihapus; bila soal penilaiannya dihapus, kesimpulan dinonaktifkan.
 - Template survei **7 Kebiasaan Anak Indonesia Hebat (KAIH)** beserta logika kesimpulan akhir.
-- Impor dan ekspor: JSON (lengkap) dan CSV (mudah dibuka di Excel, pemisah koma atau titik koma).
+- Impor dan ekspor: Excel (`.xlsx`, lihat [Format Excel](#format-excel)) dan JSON (lengkap).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
+
+## Format Excel
+
+Impor dan ekspor memakai berkas Excel `.xlsx` (sheet pertama; format `.xls` dan `.csv` tidak didukung). Cara mudah:
+klik **Unduh contoh Excel** di dasbor, isi, lalu **Impor (Excel / JSON)**. Baris pertama berisi judul kolom, urutan
+kolom bebas dan huruf besar/kecil tidak berpengaruh:
+
+| Kolom | Isi |
+|---|---|
+| `Soal` | Teks soal (wajib) |
+| `Jenis` | `satu`, `banyak`, atau `benar-salah` (kosong = `satu`) |
+| `A` sampai `F` | Opsi jawaban, 2 sampai 6. Untuk `benar-salah`, opsi diabaikan (A = Benar, B = Salah) |
+| `Kunci` | Huruf jawaban benar, mis. `B` atau `A,C,E` |
+| `Waktu` | 10, 20, 30, 60, atau 90 detik (kosong = 30) |
+| `Poin` | `normal`, `ganda`, atau `tanpa` (kosong = `normal`) |
+
+- **Mode** ditentukan dari isinya: bila ada satu saja sel `Kunci` yang terisi, kuis menjadi **kompetisi**; bila kolom
+  `Kunci` kosong semua atau tidak ada, kuis menjadi **survei**.
+- Judul kuis diambil dari nama file. Baris yang kosong sama sekali dilewati.
+- File yang isinya belum lengkap (teks soal atau opsi kosong, kunci belum diisi pada kuis kompetisi) ditolak dengan
+  pesan yang menyebut nomor soalnya, karena kuis seperti itu juga akan ditolak database saat disimpan.
 
 ## Menjalankan di komputer sendiri
 
@@ -117,7 +138,8 @@ src/
   lib/
     quiz.js            model kuis: normalisasi, validasi, pemisahan kunci jawaban
     quizStore.js       baca dan tulis kuis di Realtime Database
-    exchange.js        impor dan ekspor JSON dan CSV
+    exchange.js        impor dan ekspor JSON, serta ubah baris sheet Excel <-> kuis
+    excel.js           baca dan tulis berkas .xlsx (dimuat saat dipakai saja)
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
   pages/               masuk (PIN), login, dasbor, editor kuis, admin, placeholder

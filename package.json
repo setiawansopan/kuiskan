@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "firebase": "^13.4.0",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "read-excel-file": "^9.3.25",
+    "write-excel-file": "^4.1.10"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
