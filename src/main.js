@@ -4,6 +4,7 @@ import { state, onSession, pantauKoneksi } from './lib/session.js';
 import { halamanMasuk } from './pages/masuk.js';
 import { halamanLogin } from './pages/login.js';
 import { halamanDasbor } from './pages/dasbor.js';
+import { halamanKuisEditor } from './pages/kuisEditor.js';
 import { halamanAdmin } from './pages/admin.js';
 import { segeraGuru, segeraPeserta } from './pages/placeholder.js';
 
@@ -17,6 +18,7 @@ route('/', halamanMasuk);
 route('/join/:pin', ({ pin }) => segeraPeserta(pin));
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
+route('/kuis/:id/edit', guru(halamanKuisEditor));
 route('/riwayat', guru(() => segeraGuru('riwayat', 'Riwayat sesi')));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 

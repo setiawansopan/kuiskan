@@ -2,25 +2,113 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "admins": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid"
       }
     },
-
     "users": {
       ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && ((auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && data.child('disabled').val() !== true && newData.child('disabled').val() !== true) || root.child('admins').child(auth.uid).exists())",
         ".validate": "newData.hasChildren(['nama', 'email', 'role'])",
-        "nama": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-        "email": { ".validate": "newData.isString() && newData.val().length <= 120" },
-        "role": { ".validate": "newData.val() === 'guru'" },
-        "disabled": { ".validate": "newData.isBoolean()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "nama": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "role": {
+          ".validate": "newData.val() === 'guru'"
+        },
+        "disabled": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "quizzes": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$qid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "newData.hasChildren(['judul','mode','questions'])",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "deskripsi": {
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          },
+          "mode": {
+            ".validate": "newData.val() === 'survei' || newData.val() === 'kompetisi'"
+          },
+          "tampilNama": {
+            ".validate": "newData.isBoolean()"
+          },
+          "streak": {
+            ".validate": "newData.isBoolean()"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "kesimpulan": {
+            ".validate": "newData.hasChildren()"
+          },
+          "questions": {
+            ".validate": "newData.hasChildren()",
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['t','type','o','time','points'])",
+              "t": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
+              },
+              "img": {
+                ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().matches(/^https:\\/\\//)"
+              },
+              "type": {
+                ".validate": "newData.val() === 'single' || newData.val() === 'multi' || newData.val() === 'tf'"
+              },
+              "o": {
+                ".validate": "newData.hasChildren()",
+                "$j": {
+                  ".validate": "$j.matches(/^[0-5]$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+                }
+              },
+              "time": {
+                ".validate": "newData.val() === 10 || newData.val() === 20 || newData.val() === 30 || newData.val() === 60 || newData.val() === 90"
+              },
+              "points": {
+                ".validate": "newData.val() === 'normal' || newData.val() === 'double' || newData.val() === 'none'"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "quizKeys": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$qid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "newData.hasChildren()",
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().matches(/^[A-F](,[A-F]){0,5}$/)"
+          }
+        }
       }
     }
   }
