@@ -17,13 +17,14 @@ describe('donasi', () => {
     expect(tautanDonasiHeader('')).toBe('');
     const h = kotakDukungan('', 'https://kuiskan.netlify.app/');
     expect(h).toContain('wa.me');
-    expect(h).not.toContain('Dukung Kuiskan');
-    expect(h).toContain('tunggal');
+    expect(h).not.toContain('Dukung');
   });
   it('dengan tautan: membuka tab baru secara aman', () => {
     const h = kotakDukungan('https://trakteer.id/kuiskan', 'https://kuiskan.netlify.app/');
     expect(h).toContain('href="https://trakteer.id/kuiskan"');
     expect(h).toContain('rel="noopener noreferrer"');
+    expect(h).toContain('Dukung di Trakteer');
+    expect(kotakDukungan('https://saweria.co/x', 'https://kuiskan.netlify.app/')).toContain('Dukung Kuiskan');
     expect(tautanDonasiHeader('https://trakteer.id/kuiskan')).toContain('Dukung');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pesanBagikan, urlWhatsApp, tombolBagikan } from '../../src/lib/bagikan.js';
+import { pesanBagikan, urlWhatsApp, tautanBagikan } from '../../src/lib/bagikan.js';
 
 describe('bagikan ke WhatsApp', () => {
   const situs = 'https://kuiskan.netlify.app/';
@@ -18,11 +18,11 @@ describe('bagikan ke WhatsApp', () => {
     const alamat = 'https://x.id/?a=1&b=2';
     expect(new URL(urlWhatsApp(alamat)).searchParams.get('text')).toContain(alamat);
   });
-  it('tombol membuka tab baru secara aman; tanpa alamat tidak ada tombol', () => {
-    const h = tombolBagikan(situs);
+  it('tautan membuka tab baru secara aman; tanpa alamat tidak ada tautan', () => {
+    const h = tautanBagikan(situs);
     expect(h).toContain('target="_blank"');
     expect(h).toContain('rel="noopener noreferrer"');
-    expect(h).toContain('Bagikan ke WhatsApp');
-    expect(tombolBagikan('')).toBe('');
+    expect(h).toContain('Bagikan via WhatsApp');
+    expect(tautanBagikan('')).toBe('');
   });
 });

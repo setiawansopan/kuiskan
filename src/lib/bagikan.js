@@ -12,6 +12,6 @@ export function urlWhatsApp(url) {
   return `https://wa.me/?text=${encodeURIComponent(pesanBagikan(url))}`;
 }
 
-export function tombolBagikan(url = urlSitus()) {
-  return url ? `<a class="btn wa sm" href="${esc(urlWhatsApp(url))}" target="_blank" rel="noopener noreferrer">Bagikan ke WhatsApp</a>` : '';
+export function tautanBagikan(url = urlSitus()) {
+  return url ? `<a class="wa" href="${esc(urlWhatsApp(url))}" target="_blank" rel="noopener noreferrer">Bagikan via WhatsApp</a>` : '';
 }
