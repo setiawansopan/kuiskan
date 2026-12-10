@@ -1,6 +1,6 @@
 import { app, $ } from '../lib/dom.js';
 import { navigate } from '../router.js';
-import { masukGoogle, masukEmail, daftarEmail, resetSandi, pesanError, state } from '../lib/session.js';
+import { masukGoogle, masukAkun, daftarEmail, resetSandi, emailDariUsername, pesanError, state } from '../lib/session.js';
 
 export function halamanLogin() {
   let mode = 'masuk';
@@ -14,7 +14,7 @@ export function halamanLogin() {
       <div class="divider">atau dengan email</div>
       <form id="f" novalidate>
         ${daftar ? '<label for="nama">Nama</label><input id="nama" autocomplete="name" maxlength="60" required>' : ''}
-        <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
+        <label for="email">${daftar ? 'Email' : 'Email atau username'}</label><input id="email" type="${daftar ? 'email' : 'text'}" autocomplete="${daftar ? 'email' : 'username'}" autocapitalize="none" required>
         <label for="pw">Kata sandi</label><input id="pw" type="password" autocomplete="${daftar ? 'new-password' : 'current-password'}" minlength="6" required>
         <button class="btn" type="submit">${daftar ? 'Daftar' : 'Masuk'}</button>
         <p class="err" id="er" role="alert"></p><p class="note" id="ok"></p>
@@ -29,20 +29,22 @@ export function halamanLogin() {
     const er = m => { $('#er').textContent = m || ''; };
     $('#g').onclick = async () => { er(); try { await masukGoogle(); } catch (e) { er(pesanError(e)); } };
     if ($('#rs')) $('#rs').onclick = async () => {
-      er(); const email = $('#email').value.trim();
-      if (!email) return er('Isi email dulu, lalu klik "Lupa kata sandi".');
-      try { await resetSandi(email); $('#ok').textContent = 'Tautan pengaturan ulang sudah dikirim ke email Anda.'; } catch (e) { er(pesanError(e)); }
+      er(); let email = $('#email').value.trim();
+      if (!email) return er('Isi email atau username dulu, lalu klik "Lupa kata sandi".');
+      try {
+        if (!email.includes('@')) { email = await emailDariUsername(email); if (!email) return er('Username tidak ditemukan.'); }
+        await resetSandi(email); $('#ok').textContent = 'Tautan pengaturan ulang sudah dikirim ke email Anda.'; } catch (e) { er(pesanError(e)); }
     };
     $('#f').onsubmit = async e => {
       e.preventDefault(); er();
       const email = $('#email').value.trim(), pw = $('#pw').value;
-      if (!email || !pw) return er('Email dan kata sandi wajib diisi.');
+      if (!email || !pw) return er(daftar ? 'Email dan kata sandi wajib diisi.' : 'Email/username dan kata sandi wajib diisi.');
       try {
         if (daftar) {
           const nama = $('#nama').value.trim();
           if (!nama) return er('Nama wajib diisi.');
           await daftarEmail(nama, email, pw);
-        } else await masukEmail(email, pw);
+        } else await masukAkun(email, pw);
       } catch (x) { er(pesanError(x)); }
     };
   };

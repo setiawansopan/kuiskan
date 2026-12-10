@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth';
 import { ref, get, set, onValue } from 'firebase/database';
 import { auth, db } from '../firebase.js';
+import { adalahEmail, normalUsername, usernameValid } from './akun.js';
 
 export const state = { ready: false, user: null, profile: null, isAdmin: false, blocked: false };
 const listeners = new Set();
@@ -14,9 +15,13 @@ const emit = () => listeners.forEach(fn => fn(state));
 export function pesanError(e) {
   const c = (e && e.code) || '';
   const m = {
-    'auth/invalid-credential': 'Email atau kata sandi salah.',
-    'auth/wrong-password': 'Email atau kata sandi salah.',
-    'auth/user-not-found': 'Email atau kata sandi salah.',
+    'auth/invalid-credential': 'Email/username atau kata sandi salah.',
+    'auth/wrong-password': 'Email/username atau kata sandi salah.',
+    'auth/user-not-found': 'Email/username atau kata sandi salah.',
+    'akun/username-dipakai': 'Username itu sudah dipakai. Pilih yang lain.',
+    'akun/username-tidak-valid': 'Username 3-20 karakter: huruf kecil, angka, garis bawah (_), atau strip (-).',
+    'permission_denied': 'Ditolak oleh aturan database. Pastikan Anda admin dan aturan terbaru sudah dipasang.',
+    'PERMISSION_DENIED': 'Ditolak oleh aturan database. Pastikan Anda admin dan aturan terbaru sudah dipasang.',
     'auth/email-already-in-use': 'Email ini sudah terdaftar. Silakan masuk.',
     'auth/weak-password': 'Kata sandi minimal 6 karakter.',
     'auth/invalid-email': 'Format email tidak valid.',
@@ -70,6 +75,24 @@ onAuthStateChanged(auth, async user => {
 
 export const masukGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const masukEmail = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
+
+// Email milik sebuah username (null bila tidak ada). Boleh dibaca tanpa login; hanya satu username per pembacaan.
+export async function emailDariUsername(username) {
+  const u = normalUsername(username);
+  if (!usernameValid(u)) return null;
+  const v = (await get(ref(db, `usernames/${u}`))).val();
+  return v && v.email ? v.email : null;
+}
+// Masuk dengan email atau username.
+export async function masukAkun(idAtauEmail, pw) {
+  const id = String(idAtauEmail || '').trim();
+  let email = id;
+  if (!adalahEmail(id)) {
+    email = await emailDariUsername(id);
+    if (!email) throw { code: 'auth/invalid-credential' };
+  }
+  return masukEmail(email, pw);
+}
 export async function daftarEmail(nama, email, pw) {
   namaPendaftar = nama;
   try {
