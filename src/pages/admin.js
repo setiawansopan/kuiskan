@@ -3,51 +3,75 @@ import { db } from '../firebase.js';
 import { $, esc } from '../lib/dom.js';
 import { kerangka } from './dasbor.js';
 import { buatAkunGuru, kirimResetSandi } from '../lib/akunStore.js';
+import { pantauStat } from '../lib/statStore.js';
 import { pesanError } from '../lib/session.js';
 
 export function halamanAdmin() {
-  kerangka('admin', `<h1>Pengguna</h1>
-    <form id="tambah" class="card" novalidate style="margin-bottom:16px">
-      <h2 style="margin-top:0">Tambah pengguna</h2>
-      <label for="tNama">Nama</label><input id="tNama" maxlength="60" autocomplete="off" required>
-      <label for="tUser">Username</label><input id="tUser" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="mis. bu_sari" required>
-      <label for="tEmail">Email</label><input id="tEmail" type="email" autocomplete="off" required>
-      <label for="tPw">Kata sandi awal</label><input id="tPw" type="text" minlength="6" autocomplete="off" placeholder="minimal 6 karakter" required>
-      <button class="btn" type="submit">Tambah</button>
-      <p class="err" id="tEr" role="alert"></p><p class="note" id="tOk" role="status"></p>
-    </form>
+  kerangka('admin', `<div class="admin-head"><h1>Pengguna</h1>
+      <button class="btn sun sm" id="buka" type="button">+ Tambah pengguna</button></div>
+    <p class="note" id="info" role="status"></p>
+    <dialog id="dlg" class="modal" aria-labelledby="dlgJudul">
+      <form id="tambah" novalidate>
+        <div class="modal-head"><h2 id="dlgJudul">Tambah pengguna</h2>
+          <button class="link" id="tutup" type="button" aria-label="Tutup">✕</button></div>
+        <label for="tNama">Nama</label><input id="tNama" maxlength="60" autocomplete="off" required>
+        <label for="tUser">Username</label><input id="tUser" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="mis. bu_sari" required>
+        <label for="tEmail">Email</label><input id="tEmail" type="email" autocomplete="off" required>
+        <label for="tPw">Kata sandi awal</label><input id="tPw" type="text" minlength="6" autocomplete="off" placeholder="minimal 6 karakter" required>
+        <p class="err" id="tEr" role="alert"></p>
+        <div class="modal-aksi"><button class="btn ghost" id="batal" type="button">Batal</button>
+          <button class="btn" type="submit">Tambah</button></div>
+      </form>
+    </dialog>
     <div id="daftar"><p class="muted">Memuat…</p></div>`);
+
+  const dlg = $('#dlg'), info = $('#info');
+  const tutup = () => dlg.close();
+  $('#buka').onclick = () => { $('#tambah').reset(); $('#tEr').textContent = ''; dlg.showModal(); $('#tNama').focus(); };
+  $('#tutup').onclick = tutup;
+  $('#batal').onclick = tutup;
+  dlg.addEventListener('click', e => { if (e.target === dlg) tutup(); });   // klik di luar kotak menutup
+
   $('#tambah').onsubmit = async e => {
     e.preventDefault();
-    const er = $('#tEr'), ok = $('#tOk'); er.textContent = ''; ok.textContent = '';
+    const er = $('#tEr'); er.textContent = '';
     const nama = $('#tNama').value.trim(), username = $('#tUser').value, email = $('#tEmail').value.trim(), pw = $('#tPw').value;
     if (!nama || !email || !pw) return void (er.textContent = 'Nama, username, email, dan kata sandi wajib diisi.');
     const btn = e.submitter; if (btn) btn.disabled = true;
     try {
       await buatAkunGuru({ nama, username, email, pw });
-      ok.textContent = `Akun ${nama} dibuat. Berikan username/email dan kata sandi awal itu kepadanya.`;
-      $('#tambah').reset();
+      info.textContent = `Akun ${nama} dibuat. Berikan username/email dan kata sandi awal itu kepadanya.`;
+      tutup();
     } catch (x) { er.textContent = pesanError(x); }
     if (btn) btn.disabled = false;
   };
-  const off = onValue(ref(db, 'users'), snap => {
-    const u = snap.val() || {};
-    const rows = Object.entries(u).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-    $('#daftar').innerHTML = `<p class="muted">${rows.length} akun terdaftar. Akun yang dinonaktifkan tidak bisa masuk.</p>
-      <table><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Status</th><th></th></tr></thead><tbody>
+
+  let users = null, stat = {};
+  const jml = (uid, k) => { const n = stat[uid] && stat[uid][k]; return typeof n === 'number' ? n : '–'; };
+  const gambar = () => {
+    if (users === null) return;
+    const rows = Object.entries(users).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    $('#daftar').innerHTML = `<p class="muted">${rows.length} akun terdaftar. Akun yang dinonaktifkan tidak bisa masuk.
+        Jumlah kuis, polling, dan roda diperbarui saat pengguna membuka dasbor; "–" berarti belum tercatat.</p>
+      <div class="tabel-gulung"><table class="tabel-admin"><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Status</th>
+        <th class="num">Kuis</th><th class="num">Polling</th><th class="num">Roda</th><th></th></tr></thead><tbody>
       ${rows.map(([id, v]) => `<tr><td>${esc(v.nama)}</td><td>${esc(v.username || '–')}</td><td>${esc(v.email)}</td>
         <td><span class="badge-pill ${v.disabled ? 'off' : ''}">${v.disabled ? 'Nonaktif' : 'Aktif'}</span></td>
-        <td><button class="btn ghost sm" data-id="${esc(id)}" data-d="${v.disabled ? 0 : 1}">${v.disabled ? 'Aktifkan' : 'Nonaktifkan'}</button>
+        <td class="num" data-k="kuis">${jml(id, 'kuis')}</td><td class="num" data-k="polling">${jml(id, 'polling')}</td><td class="num" data-k="roda">${jml(id, 'roda')}</td>
+        <td class="aksi-sel"><button class="btn ghost sm" data-id="${esc(id)}" data-d="${v.disabled ? 0 : 1}">${v.disabled ? 'Aktifkan' : 'Nonaktifkan'}</button>
         <button class="btn ghost sm" data-reset="${esc(v.email)}">Reset sandi</button></td></tr>`).join('')}
-      </tbody></table><p class="note" id="rOk" role="status"></p>`;
+      </tbody></table></div>`;
     document.querySelectorAll('button[data-id]').forEach(b => {
       b.onclick = () => update(ref(db, `users/${b.dataset.id}`), { disabled: b.dataset.d === '1' });
     });
     document.querySelectorAll('button[data-reset]').forEach(b => {
       b.onclick = async () => {
-        try { await kirimResetSandi(b.dataset.reset); $('#rOk').textContent = `Tautan atur ulang kata sandi dikirim ke ${b.dataset.reset}.`; } catch (x) { $('#rOk').textContent = pesanError(x); }
+        try { await kirimResetSandi(b.dataset.reset); info.textContent = `Tautan atur ulang kata sandi dikirim ke ${b.dataset.reset}.`; } catch (x) { info.textContent = pesanError(x); }
       };
     });
-  }, () => { $('#daftar').innerHTML = '<p class="err">Anda tidak punya akses admin.</p>'; });
-  return { cleanup: off };
+  };
+  const off = onValue(ref(db, 'users'), snap => { users = snap.val() || {}; gambar(); },
+    () => { $('#daftar').innerHTML = '<p class="err">Anda tidak punya akses admin.</p>'; });
+  const offStat = pantauStat(s => { stat = s; gambar(); }, () => { /* jumlah tak tersedia: kolom tampil "–" */ });
+  return { cleanup: () => { off(); offStat(); if (dlg.open) dlg.close(); } };
 }

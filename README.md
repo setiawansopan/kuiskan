@@ -205,7 +205,7 @@ Dengan emulator, caranya sama lewat tab *Realtime Database* di http://localhost:
 
 Login Google butuh domain yang sudah didaftarkan di Firebase. Selama belum ada, admin bisa membuatkan akun guru:
 
-1. Masuk sebagai admin, buka menu **Admin**, isi **Tambah pengguna**: nama, username, email, dan kata sandi awal.
+1. Masuk sebagai admin, buka menu **Admin**, klik **+ Tambah pengguna** (formulir muncul dalam modal), lalu isi nama, username, email, dan kata sandi awal.
 2. Berikan username (atau email) dan kata sandi awal itu kepada guru. Guru masuk di halaman login dengan **email atau username**.
 3. **Reset sandi** di daftar pengguna mengirim tautan atur ulang ke email guru. **Nonaktifkan** menutup akses akun.
 
@@ -306,6 +306,7 @@ sessions/<pin>/reveal/<i>  kunci dan sebaran jawaban, diisi saat soal ditutup
 sessions/<pin>/players/<uid>  nama, no? (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
 sessions/<pin>/kelas       daftar nama kelas (maks 200), bila sesi memakai daftar kelas
 sessions/<pin>/kursi/<no>  uid peserta yang memegang nama ke-<no>; klaim pertama menang
+stat/<uid>/<jenis>         jumlah kuis, polling, roda milik guru (angka bulat), dicatat guru saat membuka dasbor, dibaca admin
 sesiGuru/<uid>/<pin>       indeks sesi, polling, dan roda langsung milik guru: {jenis: sesi|polling|roda, dibuat}, dipakai untuk pembersihan
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
 polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
@@ -337,7 +338,7 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
 
-Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`), pasang ulang aturannya.
+Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`), pasang ulang aturannya.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -370,6 +371,7 @@ Aturan sesi langsung (`sessions`):
   memberi atau mengubah `username` di profilnya sendiri.
 - Roda langsung (`rodaLive`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai sesi kuis atau polling (dan sebaliknya).
   Peserta hanya bisa menulis namanya sendiri (sekali; boleh keluar sendiri), tidak bisa membaca peserta lain, dan tidak bisa menulis `terpilih`.
+- `stat/<uid>/<jenis>` (`kuis`, `polling`, `roda`) hanya bisa ditulis guru pemilik (non-anonim, tidak dinonaktifkan) berupa angka bulat 0 sampai 100000; dibaca admin (semua) atau guru itu sendiri. Admin memakainya untuk kolom jumlah di tabel pengguna tanpa perlu membaca isi kuis siapa pun.
 - `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
   agar keduanya tidak menyimpang.

@@ -796,6 +796,16 @@
         }
       }
     },
+    "stat": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$jenis": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "($jenis === 'kuis' || $jenis === 'polling' || $jenis === 'roda') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+        }
+      }
+    },
     "sesiGuru": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

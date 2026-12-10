@@ -264,3 +264,18 @@ textarea{resize:vertical}
 .baris .info .tanya{overflow-wrap:anywhere}
 .baris .aksi{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:560px){.baris .aksi{justify-content:flex-start}}
+
+/* halaman admin */
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.admin-head h1{margin:0}
+.modal{border:0;border-radius:var(--r-lg);padding:26px 24px 22px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
+  background:var(--card);color:var(--ink);border-top:8px solid var(--sun);box-shadow:0 24px 60px -12px rgba(13,49,43,.55)}
+.modal::backdrop{background:rgba(13,49,43,.55)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.modal-head h2{margin:0}
+.modal-head .link{font-size:1.2rem;padding:4px 8px;color:var(--muted);text-decoration:none}
+.modal-aksi{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.modal-aksi .btn{width:auto;min-width:110px;margin-top:0}
+.tabel-gulung{overflow-x:auto;border-radius:var(--r-md)}
+.tabel-admin th.num,.tabel-admin td.num{text-align:center;width:1%;white-space:nowrap}
+.tabel-admin .aksi-sel{white-space:nowrap}
