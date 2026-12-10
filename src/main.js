@@ -47,13 +47,13 @@ route('/polling/:pin/sesi', guru(({ pin }) => halamanPollingHost({ pin })));
 route('/roda/:id', guru(halamanRoda));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
-let started = false, last = null, lastBlocked = false;
+let started = false, last = null, lastBlocked = false, lastMenunggu = false;
 onSession(s => {
   const uid = s.user ? s.user.uid : null;
   if (!started) { started = true; startRouter(); } else if (uid !== last) {
     // login atau logout: tentukan halaman tujuan
     if (uid) navigate('/dasbor', true); else if (location.pathname !== '/') navigate('/login', true); else render();
-  } else if (!uid && s.blocked && !lastBlocked) render(); // akun nonaktif ditolak: tampilkan pesannya di halaman login
-  last = uid; lastBlocked = s.blocked;
+  } else if (!uid && ((s.blocked && !lastBlocked) || !!s.menunggu !== lastMenunggu)) render(); // akun nonaktif atau menunggu verifikasi email: tampilkan di halaman login
+  last = uid; lastBlocked = s.blocked; lastMenunggu = !!s.menunggu;
 });
 pantauKoneksi();

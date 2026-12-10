@@ -222,6 +222,20 @@ Admin pertama tetap dibuat manual (bagian di atas).
 Admin bisa membaca daftar pengguna dan menonaktifkan akun. Akun nonaktif langsung dikeluarkan saat masuk dan tidak bisa
 menulis data.
 
+## Verifikasi email pendaftar baru
+
+Pendaftar baru lewat formulir **Daftar** (email dan kata sandi) menerima email berisi tautan aktivasi dan baru bisa masuk
+setelah mengklik tautan itu. Selama belum aktif, mereka melihat layar "Cek email Anda" dengan tombol *Saya sudah mengaktifkan,
+lanjut*, *Kirim ulang email aktivasi*, dan kembali ke halaman masuk. Profil pendaftar baru bertanda `perluVerifikasi: true`;
+tanda ini tidak bisa dihapus atau ditambahkan oleh pemilik profil, dan profil baru tanpa email terverifikasi wajib
+membawanya. **Tidak terkena:** akun lama (tanpa tanda), akun buatan admin, dan login Google.
+
+Penegakannya ada di aplikasi (gerbang di halaman login), bukan di semua aturan database: orang yang memanggil API Firebase
+langsung masih bisa memakai akun yang belum terverifikasi. Bila nanti perlu lebih ketat, aturan tulis tiap simpul bisa
+ditambah syarat `auth.token.email_verified === true`. Aturan database harus dipasang ulang sebelum atau bersamaan dengan
+deploy fitur ini, karena profil pendaftar baru memuat bidang `perluVerifikasi`. Email aktivasi memakai templat bawaan
+Firebase dalam bahasa Indonesia.
+
 ## Pengujian
 
 | Perintah | Isi |
@@ -285,7 +299,7 @@ database.rules.json    aturan keamanan Realtime Database
 Kunci jawaban sengaja dipisah dari data kuis agar peserta bisa membaca soal tanpa melihat kuncinya.
 
 ```
-users/<uid>              profil guru: nama, email, role ("guru"), createdAt, username?, disabled?
+users/<uid>              profil guru: nama, email, role ("guru"), createdAt, username?, disabled?, perluVerifikasi? (true bagi pendaftar baru lewat formulir)
 usernames/<username>     {uid, email}; hanya admin yang menulis, bisa dibaca per username tanpa login
 admins/<uid>             true bila admin (hanya bisa ditulis lewat Console)
 quizzes/<uid>/<id>       judul, deskripsi, mode, tampilNama, streak, questions, kesimpulan?, createdAt, updatedAt

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { POLA_USERNAME, normalUsername, usernameValid, adalahEmail, pesanError } from '../../src/lib/akun.js';
+import { POLA_USERNAME, normalUsername, usernameValid, adalahEmail, pesanError, butuhVerifikasi } from '../../src/lib/akun.js';
 
 describe('username', () => {
   it('menormalkan spasi dan huruf besar', () => {
@@ -40,5 +40,16 @@ describe('pesanError', () => {
     expect(pesanError({ code: 'auth/aneh' })).toBe('Terjadi kesalahan (auth/aneh). Coba lagi.');
     expect(pesanError(null)).toBe('Terjadi kesalahan. Coba lagi.');
     expect(pesanError(new Error('x'))).toBe('Terjadi kesalahan. Coba lagi.');
+  });
+});
+
+describe('butuhVerifikasi', () => {
+  it('hanya akun bertanda perluVerifikasi yang emailnya belum terverifikasi', () => {
+    expect(butuhVerifikasi({ perluVerifikasi: true }, false)).toBe(true);
+    expect(butuhVerifikasi({ perluVerifikasi: true }, undefined)).toBe(true);
+    expect(butuhVerifikasi({ perluVerifikasi: true }, true)).toBe(false);   // sudah klik tautan
+    expect(butuhVerifikasi({ nama: 'Lama' }, false)).toBe(false);            // akun lama / buatan admin
+    expect(butuhVerifikasi({ perluVerifikasi: false }, false)).toBe(false);
+    expect(butuhVerifikasi(null, false)).toBe(false);
   });
 });
