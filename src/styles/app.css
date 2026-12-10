@@ -70,14 +70,15 @@ th{background:#e5f1ec;font-size:.85rem}
 .qtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .grip{cursor:grab;font-size:1.4rem;color:var(--muted);padding:0 6px;user-select:none}
 .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.opsi{margin-top:14px;display:grid;gap:8px}
+.opsi-edit{margin-top:14px;display:grid;gap:10px}   /* satu opsi per baris, ke bawah */
+.opsi-edit > .btn{justify-self:start}
 .orow{display:flex;align-items:center;gap:10px}
 .orow input[data-f=o]{flex:1}
 .orow .badge{flex:none;width:2.2em;height:2.2em;border-radius:var(--r-sm);color:#fff;display:grid;place-items:center;font-weight:800}
 .c0 .badge{background:var(--c0)}.c1 .badge{background:var(--c1)}.c2 .badge{background:var(--c2)}
 .c3 .badge{background:var(--c3)}.c4 .badge{background:var(--c4)}.c5 .badge{background:var(--c5)}
 label.kunci{display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap;font-weight:700}
-label.kunci input{width:auto}
+label.kunci input{width:auto;padding:0;margin:0}
 textarea{resize:vertical}
 
 /* ===== sesi langsung ===== */
