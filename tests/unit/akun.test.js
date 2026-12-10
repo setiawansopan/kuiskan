@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { POLA_USERNAME, normalUsername, usernameValid, adalahEmail } from '../../src/lib/akun.js';
+import { POLA_USERNAME, normalUsername, usernameValid, adalahEmail, pesanError } from '../../src/lib/akun.js';
 
 describe('username', () => {
   it('menormalkan spasi dan huruf besar', () => {
@@ -22,5 +22,23 @@ describe('username', () => {
     const dariAturan = x => x.match(/matches\(\/(.+?)\/\)/)[1];
     expect(dariAturan(r.usernames.$username['.validate'])).toBe(POLA_USERNAME.source);
     expect(dariAturan(r.users.$uid.username['.validate'])).toBe(POLA_USERNAME.source);
+  });
+});
+
+describe('pesanError', () => {
+  it('menjelaskan penyebab yang umum saat Firebase belum disiapkan', () => {
+    expect(pesanError({ code: 'auth/operation-not-allowed' })).toMatch(/Email\/Password/);
+    expect(pesanError({ code: 'auth/configuration-not-found' })).toMatch(/Get started/);
+    expect(pesanError({ code: 'auth/unauthorized-domain' })).toMatch(/Authorized domains/);
+    expect(pesanError({ code: 'auth/invalid-api-key' })).toMatch(/VITE_FIREBASE_API_KEY/);
+  });
+  it('pesan untuk kesalahan pengguna biasa tetap ramah dan tidak membocorkan apakah akun ada', () => {
+    expect(pesanError({ code: 'auth/user-not-found' })).toBe(pesanError({ code: 'auth/wrong-password' }));
+    expect(pesanError({ code: 'auth/email-already-in-use' })).toMatch(/sudah terdaftar/);
+  });
+  it('kode yang tidak dikenal ikut ditampilkan; tanpa kode tetap ada pesan', () => {
+    expect(pesanError({ code: 'auth/aneh' })).toBe('Terjadi kesalahan (auth/aneh). Coba lagi.');
+    expect(pesanError(null)).toBe('Terjadi kesalahan. Coba lagi.');
+    expect(pesanError(new Error('x'))).toBe('Terjadi kesalahan. Coba lagi.');
   });
 });
