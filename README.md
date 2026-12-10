@@ -381,6 +381,11 @@ Situs dibangun dengan `npm run build` dan dipublikasikan dari `dist/`. Konfigura
 lingkungan Netlify, dan tambahkan domain situs ke *Authentication*, *Settings*, *Authorized domains* di Firebase Console
 supaya login Google berfungsi.
 
+**Tombol donasi (opsional):** isi `VITE_DONASI_URL` dengan tautan Trakteer/Saweria/Ko-fi (wajib `https`), misalnya
+`https://trakteer.id/nama-anda`. Tombol "Dukung" muncul di header dasbor, lalu kotak ajakan di dasbor dan di halaman PIN.
+Kosongkan variabel ini bila tidak ingin menampilkan tombol. Nilainya dibaca saat build, jadi di Netlify perlu *Deploy project
+without cache* setelah mengubahnya.
+
 ## Pembersihan dan batas
 
 - **Pembersihan sesi lama:** tidak ada Cloud Functions, jadi pembersihan berjalan di browser guru. Saat guru membuka dasbor,
