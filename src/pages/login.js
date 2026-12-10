@@ -1,11 +1,33 @@
-import { app, $ } from '../lib/dom.js';
+import { app, $, esc } from '../lib/dom.js';
 import { navigate } from '../router.js';
 import { medanSandi, pasangMataSandi } from '../lib/sandi.js';
-import { masukGoogle, masukAkun, daftarEmail, resetSandi, emailDariUsername, pesanError, state } from '../lib/session.js';
+import { masukGoogle, masukAkun, daftarEmail, resetSandi, emailDariUsername, pesanError, state, keluar, kirimUlangVerifikasi, lanjutSetelahVerifikasi } from '../lib/session.js';
 
 export function halamanLogin() {
   let mode = 'masuk';
+  // Akun baru yang emailnya belum diverifikasi: minta klik tautan aktivasi di email dulu.
+  const drawMenunggu = () => {
+    app().innerHTML = `<div class="center"><div class="card center-text" id="verifikasi">
+      <div class="school">Kuiskan: kuis interaktif untuk guru</div>
+      <h1>Cek email Anda</h1>
+      <p>Kami mengirim tautan aktivasi ke <b>${esc(state.menunggu.email)}</b>. Klik tautan itu untuk mengaktifkan akun, lalu kembali ke sini.</p>
+      <p class="muted">Tidak ketemu? Periksa folder Spam atau Promosi.</p>
+      <button class="btn" id="lanjut" type="button">Saya sudah mengaktifkan, lanjut</button>
+      <button class="btn ghost" id="kirim" type="button">Kirim ulang email aktivasi</button>
+      <p class="err" id="er" role="alert"></p><p class="note" id="ok" role="status"></p>
+      <p style="margin:8px 0 0"><button class="link" id="kembali" type="button">← Kembali ke halaman masuk</button></p>
+    </div></div>`;
+    const er = m => { $('#er').textContent = m || ''; $('#ok').textContent = ''; };
+    $('#lanjut').onclick = async () => { er(); try { await lanjutSetelahVerifikasi(); } catch (e) { er(pesanError(e)); } };
+    $('#kirim').onclick = async () => {
+      er(); const b = $('#kirim'); b.disabled = true;
+      try { await kirimUlangVerifikasi(); $('#ok').textContent = 'Email aktivasi dikirim ulang. Periksa kotak masuk dan folder Spam.'; } catch (e) { er(pesanError(e)); }
+      b.disabled = false;
+    };
+    $('#kembali').onclick = () => keluar();
+  };
   const draw = () => {
+    if (state.menunggu) return drawMenunggu();
     const daftar = mode === 'daftar';
     app().innerHTML = `<div class="center"><div class="card">
       <div class="school">Kuiskan: kuis interaktif untuk guru</div>

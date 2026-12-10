@@ -6,6 +6,7 @@ import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
 let env;
 const profil = (nama = 'Bu Sari') => ({ nama, email: 'sari@x.id', role: 'guru', createdAt: 1 });
 const guru = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'password' } }).database();
+const guruTerverifikasi = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com' }, email_verified: true }).database();
 const anon = uid => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).database();
 
 beforeAll(async () => {
@@ -25,7 +26,7 @@ beforeEach(async () => {
 
 describe('profil pengguna', () => {
   it('guru membuat dan membaca profil sendiri', async () => {
-    await assertSucceeds(set(ref(guru('g1'), 'users/g1'), profil()));
+    await assertSucceeds(set(ref(guru('g1'), 'users/g1'), { ...profil(), perluVerifikasi: true }));
     await assertSucceeds(get(ref(guru('g1'), 'users/g1')));
   });
   it('guru tidak bisa membaca profil guru lain atau daftar pengguna', async () => {
@@ -50,6 +51,35 @@ describe('profil pengguna', () => {
   });
   it('nama terlalu panjang ditolak', async () => {
     await assertFails(set(ref(guru('g1'), 'users/g1'), profil('x'.repeat(61))));
+  });
+});
+
+describe('verifikasi email pendaftar baru', () => {
+  it('pendaftar email/sandi yang belum terverifikasi harus membuat profil bertanda perluVerifikasi', async () => {
+    await assertFails(set(ref(guru('g1'), 'users/g1'), profil()));
+    await assertSucceeds(set(ref(guru('g1'), 'users/g1'), { ...profil(), perluVerifikasi: true }));
+  });
+  it('akun dengan email terverifikasi (mis. Google) membuat profil tanpa tanda', async () => {
+    await assertSucceeds(set(ref(guruTerverifikasi('g2'), 'users/g2'), profil()));
+  });
+  it('tanda hanya boleh bernilai true', async () => {
+    await assertFails(set(ref(guru('g1'), 'users/g1'), { ...profil(), perluVerifikasi: false }));
+    await assertFails(set(ref(guru('g1'), 'users/g1'), { ...profil(), perluVerifikasi: 'ya' }));
+  });
+  it('pemilik tidak bisa menghapus atau menambahkan tanda pada profil yang sudah ada', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await set(ref(ctx.database(), 'users/g1'), { ...profil(), perluVerifikasi: true });
+      await set(ref(ctx.database(), 'users/g3'), profil('Lama'));
+    });
+    await assertFails(set(ref(guru('g1'), 'users/g1'), profil()));                                    // menghapus tanda
+    await assertFails(update(ref(guru('g1'), 'users/g1'), { perluVerifikasi: null }));
+    await assertFails(update(ref(guru('g3'), 'users/g3'), { perluVerifikasi: true }));                 // menambah tanda
+    await assertSucceeds(update(ref(guru('g1'), 'users/g1'), { nama: 'Bu Sari Baru' }));               // ubah nama tetap bisa
+    await assertSucceeds(update(ref(guru('g3'), 'users/g3'), { nama: 'Lama Baru' }));
+  });
+  it('akun lama dan akun buatan admin tanpa tanda tetap bisa memperbarui profilnya', async () => {
+    await assertSucceeds(update(ref(guru('guru2'), 'users/guru2'), { nama: 'Pak Budi Baru' }));
+    await assertSucceeds(set(ref(guru('admin1'), 'users/baru1'), { ...profil('Dibuat Admin'), username: 'bu_sari' }));   // admin tidak terkena
   });
 });
 

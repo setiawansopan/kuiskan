@@ -1,13 +1,14 @@
 // Status login guru: profil, admin, akun nonaktif, dan status koneksi.
 import {
   onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, updateProfile, signOut, sendPasswordResetEmail
+  createUserWithEmailAndPassword, updateProfile, signOut, sendPasswordResetEmail, sendEmailVerification
 } from 'firebase/auth';
 import { ref, get, set, onValue } from 'firebase/database';
 import { auth, db } from '../firebase.js';
-import { adalahEmail, normalUsername, usernameValid, pesanError } from './akun.js';
+import { adalahEmail, normalUsername, usernameValid, pesanError, butuhVerifikasi } from './akun.js';
 
-export const state = { ready: false, user: null, profile: null, isAdmin: false, blocked: false };
+// menunggu: akun yang sudah masuk di Firebase tetapi belum memverifikasi emailnya ({ email, user }); belum dianggap login.
+export const state = { ready: false, user: null, profile: null, isAdmin: false, blocked: false, menunggu: null };
 const listeners = new Set();
 export const onSession = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach(fn => fn(state));
@@ -26,6 +27,8 @@ async function loadProfile(user) {
       nama: (namaPendaftar || user.displayName || user.email.split('@')[0]).slice(0, 60),
       email: user.email.slice(0, 120), role: 'guru', createdAt: Date.now()
     };
+    // Pendaftar baru lewat email/sandi wajib memverifikasi email dulu (lihat butuhVerifikasi).
+    if (!user.emailVerified && user.providerData.some(p => p.providerId === 'password')) profile.perluVerifikasi = true;
     await set(pRef, profile);
     snap = await get(pRef);
   }
@@ -35,12 +38,9 @@ async function loadProfile(user) {
   return { profile, isAdmin };
 }
 
-onAuthStateChanged(auth, async user => {
-  if (user && !user.isAnonymous) state.blocked = false;
-  if (!user || user.isAnonymous) {
-    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false });
-    return emit();
-  }
+// Menetapkan status sesi untuk pengguna Firebase yang sudah masuk: profil, admin, akun nonaktif, atau
+// menunggu verifikasi email.
+async function terapkan(user) {
   try {
     const { profile, isAdmin } = await loadProfile(user);
     if (profile.disabled === true) {
@@ -48,12 +48,37 @@ onAuthStateChanged(auth, async user => {
       await signOut(auth);
       return;
     }
-    Object.assign(state, { ready: true, user, profile, isAdmin });
+    if (butuhVerifikasi(profile, user.emailVerified)) {
+      Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: { email: user.email, user } });
+    } else Object.assign(state, { ready: true, user, profile, isAdmin, menunggu: null });
   } catch (e) {
-    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false });
+    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
   }
   emit();
+}
+
+onAuthStateChanged(auth, async user => {
+  if (user && !user.isAnonymous) state.blocked = false;
+  if (!user || user.isAnonymous) {
+    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
+    return emit();
+  }
+  await terapkan(user);
 });
+
+// Layar "Cek email Anda": kirim ulang tautan aktivasi, atau lanjut setelah tautannya diklik.
+export function kirimUlangVerifikasi() {
+  if (!state.menunggu) return Promise.reject({ code: 'akun/belum-verifikasi' });
+  return sendEmailVerification(state.menunggu.user);
+}
+export async function lanjutSetelahVerifikasi() {
+  const u = state.menunggu && state.menunggu.user;
+  if (!u) return;
+  await u.reload();
+  if (!u.emailVerified) throw { code: 'akun/belum-verifikasi' };
+  await u.getIdToken(true);
+  await terapkan(u);
+}
 
 export const masukGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const masukEmail = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
@@ -80,6 +105,8 @@ export async function daftarEmail(nama, email, pw) {
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, pw);
     await updateProfile(cred.user, { displayName: nama });
+    // Tautan aktivasi dikirim saat daftar; akun baru bisa masuk setelah tautannya diklik.
+    try { await sendEmailVerification(cred.user); } catch (e) { /* bisa dikirim ulang dari layar "Cek email Anda" */ }
     return cred;
   } finally { namaPendaftar = null; }
 }

@@ -5,15 +5,44 @@ import { writeFileSync } from 'node:fs';
 let nomor = 0;
 export const unik = () => `${Date.now()}${++nomor}`;
 
-// Mendaftarkan guru baru lewat formulir dan menunggu dasbor.
-export async function daftarGuru(page, nama = 'Guru Uji') {
+const EMULATOR_AUTH = 'http://127.0.0.1:9099/emulator/v1/projects/demo-kuis';
+
+// Membuka tautan aktivasi email terbaru untuk `email` (di emulator Auth tersedia lewat daftar oobCodes).
+export async function aktifkanEmail(email) {
+  for (let i = 0; i < 40; i++) {
+    const { oobCodes = [] } = await (await fetch(`${EMULATOR_AUTH}/oobCodes`)).json();
+    const kode = oobCodes.filter(c => c.email === email && c.requestType === 'VERIFY_EMAIL').pop();
+    if (kode) { await fetch(kode.oobLink); return; }
+    await new Promise(r => setTimeout(r, 150));
+  }
+  throw new Error(`Email aktivasi untuk ${email} tidak ditemukan`);
+}
+
+// Jumlah email aktivasi yang sudah dikirim ke `email`.
+export async function jumlahEmailAktivasi(email) {
+  const { oobCodes = [] } = await (await fetch(`${EMULATOR_AUTH}/oobCodes`)).json();
+  return oobCodes.filter(c => c.email === email && c.requestType === 'VERIFY_EMAIL').length;
+}
+
+// Mengisi formulir Daftar lalu menunggu layar "Cek email Anda". Mengembalikan email yang dipakai.
+export async function daftarTanpaAktivasi(page, nama = 'Guru Uji', email = `guru${unik()}@uji.id`) {
   await page.goto('/login');
   await page.click('#sw');
   await page.fill('#nama', nama);
-  await page.fill('#email', `guru${unik()}@uji.id`);
+  await page.fill('#email', email);
   await page.fill('#pw', 'rahasia1');
   await page.click('form#f button[type=submit]');
+  await page.waitForSelector('#verifikasi');
+  return email;
+}
+
+// Mendaftarkan guru baru lewat formulir, mengaktifkan emailnya lewat tautan aktivasi, dan menunggu dasbor.
+export async function daftarGuru(page, nama = 'Guru Uji') {
+  const email = await daftarTanpaAktivasi(page, nama);
+  await aktifkanEmail(email);
+  await page.click('#lanjut');
   await page.waitForURL('**/dasbor');
+  return email;
 }
 
 // Konteks baru (seperti perangkat peserta lain) berukuran ponsel. Mengembalikan { context, page }.

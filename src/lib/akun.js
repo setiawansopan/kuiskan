@@ -3,6 +3,10 @@ export const POLA_USERNAME = /^[a-z0-9_-]{3,20}$/;
 export const normalUsername = s => String(s == null ? '' : s).trim().toLowerCase();
 export const usernameValid = s => POLA_USERNAME.test(s);
 export const adalahEmail = s => String(s || '').includes('@');
+// Akun yang mendaftar sendiri lewat formulir (bertanda perluVerifikasi di profil) baru boleh masuk setelah
+// emailnya diverifikasi lewat tautan aktivasi. Akun lama, buatan admin, dan login Google tidak terkena.
+export const butuhVerifikasi = (profil, emailTerverifikasi) =>
+  !!profil && profil.perluVerifikasi === true && emailTerverifikasi !== true;
 
 // Pesan galat untuk pengguna dari kode galat Firebase Auth/Database. Kode yang tidak dikenal ikut ditampilkan
 // supaya penyebabnya bisa dilacak tanpa membuka konsol.
@@ -16,6 +20,7 @@ const PESAN = {
   'auth/popup-closed-by-user': 'Jendela Google ditutup sebelum selesai.',
   'auth/network-request-failed': 'Koneksi bermasalah. Coba lagi.',
   'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar.',
+  'akun/belum-verifikasi': 'Email belum diaktifkan. Klik tautan di email aktivasi dulu, lalu coba lagi.',
   'auth/operation-not-allowed': 'Metode masuk ini belum diaktifkan di Firebase (Authentication, Sign-in method, aktifkan Email/Password dan Anonymous).',
   'auth/admin-restricted-operation': 'Metode masuk ini belum diaktifkan di Firebase (Authentication, Sign-in method).',
   'auth/configuration-not-found': 'Firebase Authentication belum diaktifkan. Buka Authentication di Firebase Console lalu klik Get started.',
