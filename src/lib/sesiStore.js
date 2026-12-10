@@ -99,6 +99,9 @@ export const pantauRiwayat = (uid, cb, onErr) => onValue(ref(db, `riwayat/${uid}
   const v = s.val() || {};
   cb(Object.entries(v).map(([pin, m]) => ({ pin, ...m })).sort((a, b) => b.selesai - a.selesai));
 }, onErr);
+// Sekali baca daftar riwayat sesi (terbaru dulu), tanpa memasang pemantau.
+export const muatRiwayat = async uid => Object.entries((await get(ref(db, `riwayat/${uid}`))).val() || {})
+  .map(([pin, m]) => ({ pin, ...m })).sort((a, b) => b.selesai - a.selesai);
 export const muatRincian = async (uid, pin) => (await get(ref(db, `riwayatRinci/${uid}/${pin}`))).val();
 export const hapusRiwayat = (uid, pin) => update(ref(db), { [`riwayat/${uid}/${pin}`]: null, [`riwayatRinci/${uid}/${pin}`]: null });
 

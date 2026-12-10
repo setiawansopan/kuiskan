@@ -103,9 +103,11 @@ test('dasbor: daftar roda bisa diduplikasi dan dihapus', async ({ page }) => {
   await page.click('a:has-text("← Dasbor")');
   await page.click('.tab[data-t=roda]');
   await expect(page.locator('#tabisi')).toContainText('2 nama');
+  await page.click('.item summary');
   await page.click('[data-r=dup]');
   await expect(page.locator('[data-r=del]')).toHaveCount(2);
   page.once('dialog', d => d.accept());
+  await page.locator('.item summary').first().click();
   await page.locator('[data-r=del]').first().click();
   await expect(page.locator('[data-r=del]')).toHaveCount(1);
 });
