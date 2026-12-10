@@ -21,6 +21,7 @@ export function kerangka(aktif, isi) {
     <nav style="display:flex;gap:4px;flex-wrap:wrap">
       <a href="/dasbor" data-link ${aktif === 'dasbor' ? 'aria-current="page"' : ''}>Dasbor</a>
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
+      <a href="/panduan" data-link>Panduan</a>
       ${state.isAdmin ? `<a href="/admin" data-link ${aktif === 'admin' ? 'aria-current="page"' : ''}>Admin</a>` : ''}
     </nav><span class="sp"></span>${tautanDonasiHeader()}<span class="who">${nama}</span>
     <button class="link" id="out" type="button" style="color:var(--chalk)">Keluar</button></div></header>

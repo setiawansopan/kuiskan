@@ -172,3 +172,19 @@ test('editor kuis: opsi jawaban tersusun ke bawah, satu opsi per baris, dan teks
   await expect(page.locator('.opsi-edit')).toHaveCSS('display', 'grid');
   await expect(page.locator('.opsi-edit label.kunci').first()).not.toHaveCSS('color', 'rgb(255, 255, 255)');
 });
+
+test('editor kuis: mengisi opsi lalu menambah soal tidak merusak daftar opsi', async ({ page }) => {
+  await daftarGuru(page);
+  await page.click('#baru');
+  await page.waitForURL('**/kuis/*/edit');
+  const galat = [];
+  page.on('pageerror', e => galat.push(e.message));
+  const soal1 = page.locator('#daftar .qcard').first();
+  await soal1.locator('textarea[data-f=t]').fill('Apa ibu kota Indonesia?');
+  await soal1.locator('input[data-f=o]').nth(0).fill('Bandung');
+  await soal1.locator('input[data-f=o]').nth(1).fill('Jakarta');   // fill lalu pindah fokus memicu peristiwa change
+  await page.click('#tambah');
+  await expect(page.locator('#daftar .qcard')).toHaveCount(2);
+  await expect(soal1.locator('input[data-f=o]').nth(1)).toHaveValue('Jakarta');
+  expect(galat).toEqual([]);
+});

@@ -293,3 +293,30 @@ textarea{resize:vertical}
   background:none;border:0;border-radius:var(--r-sm);color:var(--muted);cursor:pointer;padding:0}
 .pw-mata:hover{color:var(--board);background:rgba(18,63,55,.07)}
 .pw-mata:focus-visible{outline:3px solid var(--sun);outline-offset:0}
+
+/* halaman panduan (publik) */
+.shell-top nav{display:flex;gap:4px;flex-wrap:wrap}
+a.mark{text-decoration:none}
+.bantuan{margin:14px 0 0;font-size:.9rem}
+.bantuan a{color:var(--muted)}
+.panduan{max-width:900px}
+.panduan h1{font-size:2rem}
+.panduan section{margin-top:40px;scroll-margin-top:72px}
+.panduan h2{font-size:1.4rem;padding-bottom:6px;border-bottom:3px solid var(--sun);display:inline-block;margin-bottom:12px}
+.panduan ol,.panduan ul{padding-left:1.3em;line-height:1.6}
+.panduan li{margin:.35em 0}
+.daftar-isi{background:var(--card);border-radius:var(--r-md);border-left:8px solid var(--sun);padding:14px 20px;margin:20px 0;box-shadow:0 3px 0 var(--line)}
+.daftar-isi ol{margin:8px 0 0}
+.daftar-isi a{color:var(--board);font-weight:700}
+.tip{background:#fff8dc;border-left:6px solid var(--sun);padding:10px 14px;border-radius:var(--r-sm)}
+.gbr{margin:18px 0;flex:1 1 280px;min-width:0}
+.gbr img{display:block;width:100%;height:auto;border-radius:var(--r-md);border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line)}
+.gbr figcaption{font-size:.88rem;color:var(--muted);margin-top:8px;text-align:center}
+.gbr-baris{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center}
+.gbr-baris .gbr{margin:10px 0}
+.gbr-hp{flex:0 1 220px}
+.gbr-kartu{flex:0 1 270px}
+.gbr-hp img{border-radius:22px}
+.panduan>.gbr,.panduan section>.gbr{max-width:100%}
+.penutup{margin:44px 0 20px;padding:18px;background:var(--card);border-radius:var(--r-md);text-align:center;font-weight:700}
+@media (max-width:560px){.gbr-baris .gbr{flex-basis:100%}.gbr-hp{flex-basis:220px;margin-left:auto;margin-right:auto}.gbr-kartu{flex-basis:270px;margin-left:auto;margin-right:auto}}

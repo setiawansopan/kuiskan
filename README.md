@@ -236,6 +236,24 @@ ditambah syarat `auth.token.email_verified === true`. Aturan database harus dipa
 deploy fitur ini, karena profil pendaftar baru memuat bidang `perluVerifikasi`. Email aktivasi memakai templat bawaan
 Firebase dalam bahasa Indonesia.
 
+## Halaman panduan
+
+`/panduan` adalah halaman petunjuk pemakaian yang **terbuka tanpa login** (daftar akun manual, membuat dan memainkan kuis,
+polling, Roda Putar, Roda Langsung, dan cara bergabung sebagai peserta), lengkap dengan tangkapan layar. Tautannya ada di
+halaman PIN, halaman masuk, dan menu dasbor, dan ikut terkirim di pesan ajakan **Bagikan via WhatsApp**
+(`pesanBagikan` di `src/lib/bagikan.js`). Teks halamannya ada di `src/pages/panduan.js`.
+
+Gambarnya (`public/img/panduan/*.webp`) dibuat otomatis dari aplikasi yang berjalan di emulator, dengan data contoh fiktif:
+
+```
+npm run panduan:gambar
+```
+
+Perintah ini menyalakan emulator Auth + Database dan server Vite sendiri, lalu memainkan alurnya dengan Playwright
+(butuh Java dan Python dengan Pillow; isi `PW_CHROMIUM` bila Chromium bawaan Playwright tidak terpasang). Jalankan lagi setelah
+tampilan aplikasi berubah, dan bila ukuran sebuah gambar berubah, sesuaikan angkanya di `GAMBAR` pada `src/pages/panduan.js`
+(tes e2e memeriksanya). Berkas gambar sengaja tidak berada di folder `panduan/` karena nama itu dipakai rute `/panduan`.
+
 ## Pengujian
 
 | Perintah | Isi |
@@ -282,10 +300,11 @@ src/
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
-  pages/               masuk (PIN), login, dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
+  pages/               masuk (PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
                        polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
+scripts/panduan-gambar.mjs  pembuat tangkapan layar untuk halaman panduan (public/img/panduan)
 tests/
   unit/                tes unit (Vitest)
   rules/               tes aturan database (emulator)

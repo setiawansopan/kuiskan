@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pesanBagikan, urlWhatsApp, tautanBagikan } from '../../src/lib/bagikan.js';
+import { pesanBagikan, urlWhatsApp, tautanBagikan, urlPanduan } from '../../src/lib/bagikan.js';
 
 describe('bagikan ke WhatsApp', () => {
   const situs = 'https://kuiskan.netlify.app/';
@@ -7,7 +7,14 @@ describe('bagikan ke WhatsApp', () => {
     const m = pesanBagikan(situs);
     expect(m).toContain('Kuiskan');
     expect(m).toContain('Coba juga yuk');
-    expect(m.endsWith(situs)).toBe(true);
+    expect(m).toContain(`Coba juga yuk: ${situs}`);
+  });
+  it('pesan juga memuat tautan halaman panduan', () => {
+    expect(urlPanduan(situs)).toBe('https://kuiskan.netlify.app/panduan');
+    expect(pesanBagikan(situs)).toContain('Panduan lengkap pemakaian');
+    expect(pesanBagikan(situs).endsWith('https://kuiskan.netlify.app/panduan')).toBe(true);
+    expect(urlPanduan('https://x.id/?a=1&b=2')).toBe('https://x.id/panduan');
+    expect(urlPanduan('bukan alamat')).toBe('bukan alamat/panduan');
   });
   it('tautan wa.me berisi pesan yang ter-encode dan bisa dibaca kembali utuh', () => {
     const u = new URL(urlWhatsApp(situs));

@@ -1,0 +1,174 @@
+// Panduan pemakaian Kuiskan. Halaman publik: bisa dibuka tanpa login (alamat: /panduan).
+import { app, esc } from '../lib/dom.js';
+import { state } from '../lib/session.js';
+
+const DIR = '/img/panduan/';
+
+// Gambar dibuat oleh `npm run panduan:gambar` (scripts/panduan-gambar.mjs): [lebar, tinggi] berkas aslinya.
+export const GAMBAR = {
+  '01-halaman-awal': [630, 693], '02-daftar': [630, 1043], '03-cek-email': [630, 693], '04-dasbor-kosong': [1650, 780],
+  '05-editor-atas': [1650, 840], '06-editor-soal': [1590, 1071], '07-dasbor-kuis': [1650, 780],
+  '08-hp-gabung': [780, 1560], '09-lobi': [1650, 1050], '10-hp-menunggu': [780, 1560], '11-host-soal': [1650, 1050],
+  '12-hp-soal': [780, 1560], '13-host-hasil-soal': [1650, 1050], '14-hp-benar': [780, 1560], '15-peringkat': [1650, 1050],
+  '16-polling-editor': [1650, 1050], '17-hp-polling': [780, 1560], '18-polling-hasil': [1650, 1050],
+  '19-roda': [1650, 1050], '20-roda-hasil': [1650, 1500], '21-roda-langsung': [1650, 1950],
+  '22-hp-roda-menunggu': [780, 1560], '23-hp-terpilih': [780, 1560]
+};
+
+// jenis: 'hp' (layar ponsel, sempit), 'kartu' (satu kartu, agak sempit), atau kosong (layar lebar).
+// Gambar bisa diketuk untuk dibuka dalam ukuran penuh di tab baru.
+const gbr = (nama, alt, teks, jenis = '') => {
+  const [w, h] = GAMBAR[nama];
+  const url = `${DIR}${nama}.webp`;
+  return `<figure class="gbr ${jenis ? 'gbr-' + jenis : ''}"><a href="${url}" target="_blank" rel="noopener" title="Buka gambar ukuran penuh">
+    <img src="${url}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async"></a>
+    <figcaption>${teks}</figcaption></figure>`;
+};
+const baris = (...f) => `<div class="gbr-baris">${f.join('')}</div>`;
+
+export const BAGIAN = [
+  { id: 'mendaftar', judul: '1. Membuat akun (daftar manual)', isi: () => `
+    <p>Anda perlu akun hanya untuk <b>membuat</b> kuis, polling, dan roda. Peserta tidak perlu akun: mereka cukup memasukkan PIN.</p>
+    <ol>
+      <li>Buka halaman awal Kuiskan, lalu pilih <b>Masuk sebagai pemateri</b>.</li>
+      <li>Pilih <b>Belum punya akun? Daftar</b>.</li>
+      <li>Isi <b>Nama</b>, <b>Email</b>, dan <b>Kata sandi</b> (minimal 6 karakter). Klik ikon mata di kolom kata sandi untuk melihat apa yang Anda ketik, lalu klik <b>Daftar</b>.</li>
+      <li>Kuiskan mengirim <b>email aktivasi</b> ke alamat tadi. Buka email itu dan klik tautannya. Bila tidak ada, periksa folder Spam atau Promosi.</li>
+      <li>Kembali ke Kuiskan, klik <b>Saya sudah mengaktifkan, lanjut</b>. Anda langsung masuk ke dasbor.</li>
+    </ol>
+    ${baris(
+      gbr('01-halaman-awal', 'Halaman awal Kuiskan dengan kolom PIN dan tombol Masuk sebagai pemateri', 'Halaman awal. Pilih “Masuk sebagai pemateri”.', 'kartu'),
+      gbr('02-daftar', 'Formulir pembuatan akun pemateri', 'Isi nama, email, dan kata sandi.', 'kartu'),
+      gbr('03-cek-email', 'Layar Cek email Anda setelah mendaftar', 'Setelah mendaftar, aktifkan akun lewat email.', 'kartu')
+    )}
+    <p class="tip"><b>Tips:</b> lupa kata sandi? Di halaman masuk pilih <b>Lupa kata sandi</b>, lalu ikuti tautan yang dikirim ke email Anda. Anda juga bisa memakai tombol <b>Lanjut dengan Google</b> tanpa langkah aktivasi.</p>
+    ${gbr('04-dasbor-kosong', 'Dasbor pemateri yang masih kosong dengan tombol Buat kuis', 'Dasbor Anda: tiga tab untuk Kuis, Polling, dan Roda Putar.')}` },
+
+  { id: 'kuis', judul: '2. Membuat kuis', isi: () => `
+    <ol>
+      <li>Di dasbor, buka tab <b>Kuis</b>, lalu klik <b>+ Buat kuis</b>. Editor terbuka.</li>
+      <li>Isi <b>Judul</b> dan (bila perlu) <b>Deskripsi</b>.</li>
+      <li>Pilih <b>Mode kuis</b>:
+        <ul><li><b>Kompetisi</b>: ada jawaban benar, skor, dan peringkat.</li>
+        <li><b>Survei</b>: tanpa benar atau salah, cocok untuk mengumpulkan pendapat atau refleksi.</li></ul></li>
+      <li>Tulis pertanyaan di bawah <b>Soal 1</b>. Tiap opsi jawaban ditulis satu per baris. Klik <b>+ Tambah opsi</b> untuk menambah, atau tanda × untuk menghapusnya.</li>
+      <li>Pada mode Kompetisi, centang <b>benar</b> di samping jawaban yang tepat. Atur <b>Jenis soal</b> (satu jawaban, boleh lebih dari satu, atau Benar/Salah), <b>Waktu</b>, dan <b>Poin</b>.</li>
+      <li>Klik <b>+ Tambah soal</b> untuk soal berikutnya. Soal bisa diduplikasi, dihapus, atau diurutkan ulang dengan menyeretnya.</li>
+      <li>Klik <b>Simpan</b>. Kuis muncul di dasbor.</li>
+    </ol>
+    ${baris(
+      gbr('05-editor-atas', 'Bagian atas editor kuis: judul, deskripsi, dan mode kuis', 'Bagian atas editor: judul, deskripsi, dan mode kuis.'),
+      gbr('06-editor-soal', 'Satu soal di editor dengan empat opsi jawaban tersusun ke bawah', 'Satu soal: pertanyaan, pengaturan, dan opsi satu per baris.')
+    )}
+    <p class="tip"><b>Sudah punya soal di Excel?</b> Di dasbor klik <b>Impor (Excel / JSON)</b>. Kuis yang sudah jadi juga bisa diekspor lewat tombol <b>Ekspor</b>, untuk cadangan atau untuk dibagikan ke rekan guru.</p>
+    ${gbr('07-dasbor-kuis', 'Dasbor berisi daftar kuis dengan tombol Mainkan, Duplikasi, Ekspor, dan Hapus', 'Kuis yang sudah tersimpan tampil di dasbor, kuis terbaru di atas.')}` },
+
+  { id: 'main', judul: '3. Memainkan kuis bersama peserta', isi: () => `
+    <ol>
+      <li>Di dasbor, klik <b>Mainkan</b> pada kuis yang diinginkan. Layar lobi menampilkan <b>PIN 6 angka</b> dan <b>kode QR</b>. Tampilkan layar ini lewat proyektor.</li>
+      <li>Peserta membuka Kuiskan di HP, memasukkan PIN (atau memindai kode QR), lalu mengetik nama mereka. Nama mereka muncul di lobi.</li>
+      <li>Klik <b>Mulai permainan</b>. Soal tampil di layar Anda dan pilihan jawaban tampil di HP peserta.</li>
+      <li>Soal ditutup otomatis saat waktu habis atau semua peserta sudah menjawab. Anda juga bisa menutupnya lebih awal dengan <b>Tutup soal</b>. Layar menampilkan jumlah jawaban dan kunci jawaban, sedangkan HP peserta menampilkan benar atau salah beserta poinnya.</li>
+      <li>Klik <b>Soal berikutnya</b> sampai soal habis, lalu <b>Lihat hasil akhir</b> untuk peringkat.</li>
+      <li>Klik <b>Unduh hasil (Excel)</b> bila perlu, lalu <b>Tutup sesi</b>. Hasil sesi tetap tersimpan di menu <b>Riwayat</b>.</li>
+    </ol>
+    ${baris(
+      gbr('08-hp-gabung', 'Layar HP peserta untuk memasukkan nama setelah memasukkan PIN', 'HP peserta: masukkan PIN, lalu nama.', 'hp'),
+      gbr('09-lobi', 'Layar lobi pemateri dengan PIN, kode QR, dan daftar peserta yang sudah masuk', 'Lobi pemateri: PIN, kode QR, dan peserta yang sudah masuk.'),
+      gbr('10-hp-menunggu', 'Layar HP peserta yang sedang menunggu permainan dimulai', 'HP peserta menunggu permainan dimulai.', 'hp')
+    )}
+    ${baris(
+      gbr('11-host-soal', 'Layar pemateri menampilkan soal dan empat pilihan jawaban berwarna', 'Layar pemateri saat soal ditampilkan.'),
+      gbr('12-hp-soal', 'Layar HP peserta menampilkan pilihan jawaban', 'Peserta memilih jawaban dari HP.', 'hp')
+    )}
+    ${baris(
+      gbr('13-host-hasil-soal', 'Layar pemateri menampilkan sebaran jawaban dan kunci jawaban', 'Setelah soal ditutup: sebaran jawaban dan kunci.'),
+      gbr('14-hp-benar', 'Layar HP peserta menampilkan jawaban benar, poin, dan peringkat', 'Peserta langsung melihat benar atau salah dan poinnya.', 'hp')
+    )}
+    ${gbr('15-peringkat', 'Layar peringkat akhir dengan tiga juara dan seluruh peringkat', 'Peringkat akhir.')}` },
+
+  { id: 'polling', judul: '4. Membuat dan menjalankan polling', isi: () => `
+    <p>Polling cocok untuk mengumpulkan pendapat tanpa timer dan tanpa skor.</p>
+    <ol>
+      <li>Di dasbor, buka tab <b>Polling</b> lalu klik <b>+ Buat polling</b>.</li>
+      <li>Pilih <b>Jenis</b>:
+        <ul><li><b>Pilihan ganda</b>: peserta memilih satu dari beberapa pilihan.</li>
+        <li><b>Awan kata</b>: peserta menulis satu sampai tiga kata; kata yang sering muncul tampil lebih besar.</li>
+        <li><b>Skala</b>: peserta memberi nilai dari 1 sampai angka tertinggi.</li></ul></li>
+      <li>Tulis <b>Pertanyaan untuk peserta</b> dan pilihannya, lalu klik <b>Simpan dan mainkan</b>.</li>
+      <li>Bagikan PIN atau kode QR yang tampil. Peserta masuk dengan cara yang sama seperti pada kuis, dan hasilnya bergerak langsung di layar Anda.</li>
+      <li>Klik <b>Tutup polling</b> untuk menghentikan jawaban baru (bisa <b>Buka lagi</b>), dan <b>Unduh hasil (Excel)</b> bila perlu.</li>
+    </ol>
+    ${baris(
+      gbr('16-polling-editor', 'Editor polling dengan pilihan jenis, pertanyaan, dan pilihan jawaban', 'Editor polling.'),
+      gbr('17-hp-polling', 'Layar HP peserta untuk memilih jawaban polling', 'Peserta memilih jawaban di HP.', 'hp')
+    )}
+    ${gbr('18-polling-hasil', 'Layar hasil polling dengan PIN, kode QR, dan batang jumlah suara tiap pilihan', 'Hasil polling tampil langsung di layar pemateri.')}
+    <p class="tip"><b>Tips:</b> tombol <b>← Dasbor</b> tidak menghentikan polling. Anda bisa kembali ke polling yang masih berjalan dari dasbor.</p>` },
+
+  { id: 'roda', judul: '5. Roda putar untuk mengundi nama', isi: () => `
+    <ol>
+      <li>Di dasbor, buka tab <b>Roda Putar</b> lalu klik <b>+ Buat daftar nama</b>.</li>
+      <li>Isi <b>Nama daftar</b> (misalnya nama kelas), lalu ketik atau tempel nama-nama siswa di kolom <b>Nama-nama</b>, satu nama per baris.</li>
+      <li>Klik <b>Simpan daftar</b> agar daftar bisa dipakai lagi lain kali.</li>
+      <li>Klik <b>Putar roda</b>. Nama yang terpilih ditampilkan besar dan masuk ke daftar <b>Terpilih</b>.</li>
+      <li>Centang <b>Keluarkan nama dari roda setelah terpilih</b> bila setiap siswa hanya boleh terpilih sekali. Klik <b>Kembalikan semua nama ke roda</b> untuk mengulang.</li>
+    </ol>
+    ${baris(
+      gbr('19-roda', 'Halaman roda putar dengan daftar nama dan roda berwarna', 'Daftar nama di kiri, roda di kanan.'),
+      gbr('20-roda-hasil', 'Roda putar menampilkan nama yang terpilih', 'Setelah diputar, nama terpilih ditampilkan.')
+    )}` },
+
+  { id: 'roda-langsung', judul: '6. Roda langsung: peserta masuk dari HP', isi: () => `
+    <p>Tidak punya daftar nama? Biarkan peserta memasukkan sendiri nama mereka.</p>
+    <ol>
+      <li>Di halaman roda, klik <b>Buka roda langsung</b>. Muncul PIN dan kode QR.</li>
+      <li>Peserta membuka Kuiskan di HP, memasukkan PIN (atau memindai QR), dan mengetik nama. Nama mereka langsung masuk ke roda.</li>
+      <li>Klik <b>Putar roda</b>. HP peserta yang terpilih <b>berkedip dan bergetar</b> dengan tulisan “Kamu terpilih!”.</li>
+      <li>Selesai? Klik <b>Akhiri roda langsung</b>.</li>
+    </ol>
+    ${baris(
+      gbr('21-roda-langsung', 'Roda berisi nama peserta yang masuk lewat PIN, dengan PIN dan kode QR di panel kiri', 'Peserta masuk lewat PIN atau QR dan namanya muncul di roda.'),
+      gbr('22-hp-roda-menunggu', 'Layar HP peserta menunggu roda diputar', 'HP peserta menunggu roda diputar.', 'hp'),
+      gbr('23-hp-terpilih', 'Layar HP peserta berwarna kuning bertuliskan Kamu terpilih', 'Yang terpilih langsung tahu.', 'hp')
+    )}` },
+
+  { id: 'peserta', judul: '7. Untuk peserta', isi: () => `
+    <p>Peserta <b>tidak perlu membuat akun</b>. Cukup:</p>
+    <ol>
+      <li>Buka alamat Kuiskan yang ditampilkan guru, atau pindai kode QR di layar.</li>
+      <li>Masukkan <b>PIN 6 angka</b> dari layar guru, lalu klik <b>Gabung</b>.</li>
+      <li>Ketik nama, lalu tunggu guru memulai.</li>
+    </ol>
+    <p>PIN yang sama dipakai untuk kuis, polling, dan roda langsung. Kuiskan mengenali sendiri jenis kegiatannya.</p>` }
+];
+
+export function halamanPanduan() {
+  const masuk = !!(state && state.user);
+  app().innerHTML = `<header class="shell-top"><div class="in">
+      <a class="mark" href="/" data-link aria-label="Kuiskan, ke halaman awal">K</a>
+      <nav><a href="/panduan" data-link aria-current="page">Panduan</a></nav><span class="sp"></span>
+      <a href="/" data-link>Gabung permainan</a>
+      <a href="${masuk ? '/dasbor' : '/login'}" data-link id="pdMasuk">${masuk ? 'Dasbor' : 'Masuk'}</a>
+    </div></header>
+    <main class="page panduan" id="isi">
+      <h1>Panduan pemakaian Kuiskan</h1>
+      <p class="muted">Kuiskan membantu guru membuat kuis, polling, dan roda putar interaktif untuk kelas. Gratis, dan peserta cukup memakai HP tanpa akun. Panduan ini terbuka untuk siapa saja, tanpa perlu masuk.</p>
+      <nav class="daftar-isi" aria-label="Daftar isi"><b>Isi panduan</b>
+        <ol>${BAGIAN.map(b => `<li><a href="#${b.id}" data-hal>${esc(b.judul.replace(/^\d+\.\s*/, ''))}</a></li>`).join('')}</ol></nav>
+      ${BAGIAN.map(b => `<section id="${b.id}" aria-labelledby="h-${b.id}"><h2 id="h-${b.id}">${esc(b.judul)}</h2>${b.isi()}</section>`).join('')}
+      <p class="penutup">Siap mencoba? <a href="${masuk ? '/dasbor' : '/login'}" data-link>${masuk ? 'Buka dasbor' : 'Buat akun atau masuk'}</a> · <a href="/" data-link>Gabung permainan dengan PIN</a></p>
+    </main>`;
+
+  // Tautan daftar isi menggulir di halaman ini saja; mengubah hash lewat replaceState tidak memicu render ulang.
+  document.querySelectorAll('a[data-hal]').forEach(a => {
+    a.onclick = e => {
+      e.preventDefault();
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); history.replaceState(null, '', '#' + id); }
+    };
+  });
+  const tujuan = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (tujuan) tujuan.scrollIntoView(); else window.scrollTo(0, 0);
+}
