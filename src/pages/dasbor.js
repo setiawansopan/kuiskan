@@ -6,13 +6,12 @@ import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu } from '../lib/ses
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
 import { pantauRoda, muatRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
 import { pollBaru, JENIS_POLL } from '../lib/polling.js';
-import { kuisBaru, normalKuis, MODE } from '../lib/quiz.js';
+import { kuisBaru, MODE } from '../lib/quiz.js';
 import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../lib/exchange.js';
 // excel.js (library .xlsx) dimuat saat dipakai saja, supaya halaman awal tidak ikut berat.
 const excel = () => import('../lib/excel.js');
-import { KAIH7 } from '../templates/kaih7.js';
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
-import { tautanDonasiHeader, kotakDonasi } from '../lib/donasi.js';
+import { tautanDonasiHeader, kotakDukungan } from '../lib/donasi.js';
 import { catatJumlah } from '../lib/statStore.js';
 
 export function kerangka(aktif, isi) {
@@ -26,7 +25,7 @@ export function kerangka(aktif, isi) {
     </nav><span class="sp"></span>${tautanDonasiHeader()}<span class="who">${nama}</span>
     <button class="link" id="out" type="button" style="color:var(--chalk)">Keluar</button></div></header>
     <main class="page" id="isi">${isi}</main>
-    <footer class="page-foot">${kotakDonasi()}</footer>`;
+    <footer class="page-foot">${kotakDukungan()}</footer>`;
   $('#out').onclick = () => keluar();
 }
 
@@ -57,7 +56,6 @@ export function halamanDasbor() {
   function drawKuis() {
     const head = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
       <button class="btn sun sm" id="baru" type="button">+ Buat kuis</button>
-      <button class="btn ghost sm" id="tpl" type="button">Pakai template 7 KAIH</button>
       <button class="btn ghost sm" id="imp" type="button">Impor (Excel / JSON)</button>
       <button class="link" id="contoh" type="button">Unduh contoh Excel</button>
       <input id="file" type="file" accept=".xlsx,.json" hidden></div>
@@ -66,7 +64,7 @@ export function halamanDasbor() {
       <p class="err" role="alert">${esc(pesan.startsWith('Gagal') ? pesan : '')}</p>
       <p class="note" role="status">${esc(pesan.startsWith('Gagal') ? '' : pesan)}</p>`;
     if (daftar === null) return head + '<p class="muted">Memuat…</p>';
-    if (!daftar.length) return head + `<div class="empty"><h3>Belum ada kuis</h3><p>Mulai dari nol, atau pakai template 7 KAIH sebagai contoh.</p></div>`;
+    if (!daftar.length) return head + `<div class="empty"><h3>Belum ada kuis</h3><p>Mulai dari nol dengan tombol "+ Buat kuis", atau impor dari Excel/JSON.</p></div>`;
     return head + `<div class="daftar">${daftar.map(k => `<div class="item baris">
       <div class="info"><h3>${esc(k.judul)}</h3>
       <p class="muted"><span class="badge-pill">${k.mode === 'kompetisi' ? 'Kompetisi' : 'Survei'}</span> ${k.jumlah} soal</p></div>
@@ -147,7 +145,6 @@ export function halamanDasbor() {
     if (tab === 'polling') return pasangPolling();
     if (tab === 'roda') return pasangRoda();
     $('#baru').onclick = () => buatDariKuis(kuisBaru());
-    $('#tpl').onclick = () => buatDariKuis(normalKuis(KAIH7));
     $('#contoh').onclick = () => aksiKuis(async () => { const x = await excel(); unduh('contoh-kuis.xlsx', await x.tulisExcel(contohBaris()), x.TIPE_XLSX); });
     $('#imp').onclick = () => $('#file').click();
     $('#file').onchange = e => {

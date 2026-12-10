@@ -11,7 +11,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | Tahap | Isi | Status |
 |---|---|---|
 | 1 | Fondasi: Vite, login guru (Google dan email), dasbor, rules awal, halaman admin | Selesai |
-| 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
+| 2 | Pembuat kuis, impor/ekspor JSON dan Excel (template 7 KAIH ada sebagai contoh data, tanpa tombol di dasbor) | Selesai |
 | 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
@@ -383,8 +383,10 @@ Situs dibangun dengan `npm run build` dan dipublikasikan dari `dist/`. Konfigura
 lingkungan Netlify, dan tambahkan domain situs ke *Authentication*, *Settings*, *Authorized domains* di Firebase Console
 supaya login Google berfungsi.
 
-**Tombol donasi:** bawaannya mengarah ke `https://trakteer.id/sopan_setiawan` (header dasbor, kotak ajakan di dasbor dan
-di halaman PIN). Untuk mengganti tautan, isi `VITE_DONASI_URL` (wajib `https`); untuk menyembunyikan tombol, isi variabel itu
+**Tombol bagikan:** di bagian bawah halaman setelah login (dasbor, riwayat, admin; tidak di halaman PIN peserta) ada footer tipis dengan tautan "Bagikan via WhatsApp" yang membuka `wa.me` dengan kalimat ajakan dan alamat situs yang sedang dibuka (tanpa konfigurasi tambahan).
+
+**Tombol donasi:** bawaannya mengarah ke `https://trakteer.id/sopan_setiawan` (pil di header dan tautan di footer tipis halaman
+setelah login, di samping tautan bagikan). Untuk mengganti tautan, isi `VITE_DONASI_URL` (wajib `https`); untuk menyembunyikan tombol, isi variabel itu
 dengan nilai kosong. Nilainya dibaca saat build, jadi di Netlify perlu *Deploy project without cache* setelah mengubahnya.
 
 ## Pembersihan dan batas

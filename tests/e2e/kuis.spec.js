@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 import { daftarGuru, perangkat, pinDariUrl, tulisKuisExcel, imporKuis } from './helpers.js';
+import { KAIH7 } from '../../src/templates/kaih7.js';
+import { keJSON } from '../../src/lib/exchange.js';
+import { normalKuis } from '../../src/lib/quiz.js';
 
 test('kuis kompetisi: impor Excel, dua peserta bermain sampai peringkat, Excel hasil, dan riwayat', async ({ page, browser }, info) => {
   const berkas = info.outputPath('kuis.xlsx');
@@ -76,11 +80,12 @@ test('PIN yang tidak ada dan PIN bukan angka memberi pesan', async ({ browser })
   await x.context.close();
 });
 
-test('survei 7 KAIH: kesimpulan tampil dan sesi dilanjutkan setelah pemandu memuat ulang', async ({ page, browser }) => {
+test('survei 7 KAIH: kesimpulan tampil dan sesi dilanjutkan setelah pemandu memuat ulang', async ({ page, browser }, info) => {
+  const berkas = info.outputPath('kaih7.json');
+  writeFileSync(berkas, keJSON(normalKuis(KAIH7)));   // template tidak lagi punya tombol; masuk lewat impor JSON
   await daftarGuru(page);
-  await page.click('#tpl');
-  await page.waitForURL('**/kuis/*/edit');
-  await page.goto('/dasbor');
+  await expect(page.locator('#tpl')).toHaveCount(0);
+  await imporKuis(page, berkas);
   await page.click('[data-a="main"]');
   await page.waitForURL('**/sesi/*');
   const pin = pinDariUrl(page);

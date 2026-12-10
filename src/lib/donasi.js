@@ -1,4 +1,5 @@
 import { esc } from './dom.js';
+import { tautanBagikan } from './bagikan.js';
 
 // Tautan donasi bawaan. Bisa diganti lewat VITE_DONASI_URL; diisi kosong ("") untuk menyembunyikan tombol.
 // Tautan kosong atau bukan https: tombol donasi tidak ditampilkan sama sekali.
@@ -20,9 +21,12 @@ export function tautanDonasiHeader(url = URL_DONASI) {
   return url ? `<a class="donasi-top" href="${esc(url)}" target="_blank" rel="noopener noreferrer">♥ Dukung</a>` : '';
 }
 
-// Kalimat ajakan + tombol di bagian bawah halaman.
-export function kotakDonasi(url = URL_DONASI) {
-  return url ? `<div class="donasi-box">
-    <p>Kuiskan gratis dipakai. Dukunganmu membantu biaya server saat pemakaian makin ramai.</p>
-    <a class="btn sun sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">♥ Dukung Kuiskan</a></div>` : '';
+// Footer tipis di bawah halaman setelah login: satu baris teks kecil dengan tautan bagikan ke WhatsApp
+// dan (bila ada tautan donasi) tautan dukung.
+export function kotakDukungan(url = URL_DONASI, situs) {
+  const label = url && new URL(url).hostname.includes('trakteer') ? '♥ Dukung di Trakteer' : '♥ Dukung Kuiskan';
+  const bagikan = tautanBagikan(situs);
+  const dukung = url ? `<a class="dukung" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
+  return `<div class="dukungan-foot"><span>Kuiskan bermanfaat?</span>
+    ${[bagikan, dukung].filter(Boolean).join('<span class="sep" aria-hidden="true">·</span>')}</div>`;
 }
