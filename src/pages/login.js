@@ -1,5 +1,6 @@
 import { app, $ } from '../lib/dom.js';
 import { navigate } from '../router.js';
+import { medanSandi, pasangMataSandi } from '../lib/sandi.js';
 import { masukGoogle, masukAkun, daftarEmail, resetSandi, emailDariUsername, pesanError, state } from '../lib/session.js';
 
 export function halamanLogin() {
@@ -15,7 +16,7 @@ export function halamanLogin() {
       <form id="f" novalidate>
         ${daftar ? '<label for="nama">Nama</label><input id="nama" autocomplete="name" maxlength="60" required>' : ''}
         <label for="email">${daftar ? 'Email' : 'Email atau username'}</label><input id="email" type="${daftar ? 'email' : 'text'}" autocomplete="${daftar ? 'email' : 'username'}" autocapitalize="none" required>
-        <label for="pw">Kata sandi</label><input id="pw" type="password" autocomplete="${daftar ? 'new-password' : 'current-password'}" minlength="6" required>
+        <label for="pw">Kata sandi</label>${medanSandi('pw', `autocomplete="${daftar ? 'new-password' : 'current-password'}" minlength="6" required`)}
         <button class="btn" type="submit">${daftar ? 'Daftar' : 'Masuk'}</button>
         <p class="err" id="er" role="alert"></p><p class="note" id="ok"></p>
       </form>
@@ -25,6 +26,7 @@ export function halamanLogin() {
       </p>
       <p style="text-align:center;margin:8px 0 0"><a href="/" data-link class="muted">← Kembali</a></p>
     </div></div>`;
+    pasangMataSandi('pw');
     $('#sw').onclick = () => { mode = daftar ? 'masuk' : 'daftar'; draw(); };
     const er = m => { $('#er').textContent = m || ''; };
     $('#g').onclick = async () => { er(); try { await masukGoogle(); } catch (e) { er(pesanError(e)); } };
