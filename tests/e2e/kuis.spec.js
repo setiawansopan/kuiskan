@@ -112,3 +112,35 @@ test('+ Buat kuis: draf baru tersimpan dan editor terbuka tanpa galat', async ({
   await expect(page.locator('.err')).toHaveCount(0);
   await expect(page.locator('[data-a="main"]').first()).toBeVisible();   // kuisnya ada di daftar
 });
+
+test('dasbor: kuis terbaru di atas, urutan tidak berubah saat kuis lama disunting, tiap kuis satu baris penuh', async ({ page }) => {
+  await daftarGuru(page);
+  for (const judul of ['Kuis Pertama', 'Kuis Kedua']) {
+    await page.click('#baru');
+    await page.waitForURL('**/kuis/*/edit');
+    await page.fill('#jd', judul);
+    await page.click('#sv');
+    await expect(page.locator('#status')).toHaveText('Tersimpan ✓');
+    await page.goto('/dasbor');
+  }
+  const judul = () => page.locator('.daftar .item h3').allTextContents();
+  await expect.poll(judul).toEqual(['Kuis Kedua', 'Kuis Pertama']);
+
+  // Menyunting kuis lama memperbarui updatedAt, tetapi urutan mengikuti waktu dibuat.
+  await page.locator('.daftar .item', { hasText: 'Kuis Pertama' }).getByRole('link', { name: 'Ubah' }).click();
+  await page.waitForURL('**/kuis/*/edit');
+  await page.fill('#jd', 'Kuis Pertama (revisi)');
+  await page.click('#sv');
+  await expect(page.locator('#status')).toHaveText('Tersimpan ✓');
+  await page.goto('/dasbor');
+  await expect.poll(judul).toEqual(['Kuis Kedua', 'Kuis Pertama (revisi)']);
+
+  // Satu baris penuh: kartu selebar daftar, tombol aksi di sisi kanan judul.
+  const kartu = page.locator('.daftar .item').first();
+  const kb = await kartu.boundingBox(), dasar = await page.locator('.daftar').boundingBox();
+  expect(kb.width).toBeGreaterThan(dasar.width - 2);
+  const ji = await kartu.locator('h3').boundingBox(), ak = await kartu.locator('.aksi').boundingBox();
+  expect(ak.x).toBeGreaterThan(ji.x + ji.width - 1);
+  // Navbar tidak lagi memuat tulisan "Kuiskan".
+  await expect(page.locator('.shell-top b')).toHaveCount(0);
+});

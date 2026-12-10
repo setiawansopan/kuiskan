@@ -17,7 +17,7 @@ import { tautanDonasiHeader, kotakDonasi } from '../lib/donasi.js';
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
   app().innerHTML = `<header class="shell-top"><div class="in">
-    <span class="mark">K</span><b>Kuiskan</b>
+    <span class="mark" aria-label="Kuiskan" role="img">K</span>
     <nav style="display:flex;gap:4px;flex-wrap:wrap">
       <a href="/dasbor" data-link ${aktif === 'dasbor' ? 'aria-current="page"' : ''}>Dasbor</a>
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
@@ -66,10 +66,10 @@ export function halamanDasbor() {
       <p class="note" role="status">${esc(pesan.startsWith('Gagal') ? '' : pesan)}</p>`;
     if (daftar === null) return head + '<p class="muted">Memuat…</p>';
     if (!daftar.length) return head + `<div class="empty"><h3>Belum ada kuis</h3><p>Mulai dari nol, atau pakai template 7 KAIH sebagai contoh.</p></div>`;
-    return head + `<div class="grid">${daftar.map(k => `<div class="item">
-      <h3 style="margin:0 0 4px">${esc(k.judul)}</h3>
-      <p class="muted" style="margin:0 0 12px"><span class="badge-pill">${k.mode === 'kompetisi' ? 'Kompetisi' : 'Survei'}</span> ${k.jumlah} soal</p>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+    return head + `<div class="daftar">${daftar.map(k => `<div class="item baris">
+      <div class="info"><h3>${esc(k.judul)}</h3>
+      <p class="muted"><span class="badge-pill">${k.mode === 'kompetisi' ? 'Kompetisi' : 'Survei'}</span> ${k.jumlah} soal</p></div>
+      <div class="aksi">
         <a class="btn sm" href="/kuis/${esc(k.id)}/edit" data-link>Ubah</a>
         <button class="btn sun sm" data-a="main" data-id="${esc(k.id)}">Mainkan</button>
         <button class="btn ghost sm" data-a="dup" data-id="${esc(k.id)}">Duplikasi</button>
@@ -90,11 +90,10 @@ export function halamanDasbor() {
       ${pollAktif ? `<div class="item sesi-aktif"><b>Ada polling yang sedang berjalan</b> <span class="badge-pill">PIN ${esc(pollAktif)}</span> <a class="btn sun sm" href="/polling/${esc(pollAktif)}/sesi" data-link>Lanjutkan polling</a></div>` : ''}`;
     if (daftarPoll === null) return head + '<p class="muted">Memuat…</p>';
     if (!daftarPoll.length) return head + `<div class="empty"><h3>${JENIS.polling.kosong}</h3><p>${JENIS.polling.info}</p></div>`;
-    return head + `<div class="grid">${daftarPoll.map(p => `<div class="item">
-      <h3 style="margin:0 0 4px">${esc(p.judul)}</h3>
-      <p class="muted" style="margin:0 0 4px"><span class="badge-pill">${esc((JENIS_POLL[p.jenis] || JENIS_POLL.pilihan).judul)}</span></p>
-      <p class="muted" style="margin:0 0 12px">${esc(p.tanya)}</p>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+    return head + `<div class="daftar">${daftarPoll.map(p => `<div class="item baris">
+      <div class="info"><h3>${esc(p.judul)}</h3>
+      <p class="muted"><span class="badge-pill">${esc((JENIS_POLL[p.jenis] || JENIS_POLL.pilihan).judul)}</span> <span class="tanya">${esc(p.tanya)}</span></p></div>
+      <div class="aksi">
         <a class="btn sm" href="/polling/${esc(p.id)}/edit" data-link>Ubah</a>
         <button class="btn sun sm" data-p="main" data-id="${esc(p.id)}">Mainkan</button>
         <button class="btn ghost sm" data-p="dup" data-id="${esc(p.id)}">Duplikasi</button>
@@ -108,10 +107,10 @@ export function halamanDasbor() {
       <button class="btn sun sm" id="baruRoda" type="button">+ Buat daftar nama</button></div>${pesanHtml}`;
     if (daftarRoda === null) return head + '<p class="muted">Memuat…</p>';
     if (!daftarRoda.length) return head + `<div class="empty"><h3>${JENIS.roda.kosong}</h3><p>${JENIS.roda.info}</p></div>`;
-    return head + `<div class="grid">${daftarRoda.map(r => `<div class="item">
-      <h3 style="margin:0 0 4px">${esc(r.judul)}</h3>
-      <p class="muted" style="margin:0 0 12px">${r.jumlah} nama</p>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+    return head + `<div class="daftar">${daftarRoda.map(r => `<div class="item baris">
+      <div class="info"><h3>${esc(r.judul)}</h3>
+      <p class="muted">${r.jumlah} nama</p></div>
+      <div class="aksi">
         <a class="btn sun sm" href="/roda/${esc(r.id)}" data-link>Buka roda</a>
         <button class="btn ghost sm" data-r="dup" data-id="${esc(r.id)}">Duplikasi</button>
         <button class="btn ghost sm" data-r="del" data-id="${esc(r.id)}" data-j="${esc(r.judul)}">Hapus</button>

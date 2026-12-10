@@ -252,3 +252,13 @@ textarea{resize:vertical}
 .donasi-box p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
 .page-foot{max-width:1100px;margin:0 auto;padding:0 20px 40px}
 .page-foot:empty{display:none}
+
+/* daftar kuis / polling / roda: satu baris penuh per item */
+.daftar{display:flex;flex-direction:column;gap:10px}
+.item.baris{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.baris .info{flex:1 1 260px;min-width:0}
+.baris .info h3{margin:0 0 4px;overflow-wrap:anywhere}
+.baris .info p{margin:0}
+.baris .info .tanya{overflow-wrap:anywhere}
+.baris .aksi{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:560px){.baris .aksi{justify-content:flex-start}}
