@@ -3,7 +3,7 @@ import { navigate } from '../router.js';
 
 export function halamanMasuk() {
   app().innerHTML = `<div class="center"><div class="card center-text">
-    <div class="school">Kuis Interaktif untuk Guru</div>
+    <div class="school">Kuiskan: kuis interaktif untuk guru</div>
     <h1>Gabung permainan</h1>
     <form id="f"><label for="pin">PIN permainan (6 angka)</label>
       <input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" required>
