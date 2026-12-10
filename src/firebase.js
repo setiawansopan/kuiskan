@@ -15,7 +15,11 @@ const konfigurasi = {
 };
 const app = initializeApp(konfigurasi);
 
+// Email dari Firebase (atur ulang kata sandi) dikirim dalam bahasa Indonesia memakai templat bawaannya,
+// tanpa perlu mengubah templat di Console.
+const BAHASA_EMAIL = 'id';
 export const auth = getAuth(app);
+auth.languageCode = BAHASA_EMAIL;
 export const db = getDatabase(app);
 
 if (useEmulator) {
@@ -29,6 +33,7 @@ export function authSekunder() {
   const ada = getApps().find(a => a.name === 'sekunder');
   const sekunder = ada || initializeApp(konfigurasi, 'sekunder');
   const a = getAuth(sekunder);
+  a.languageCode = BAHASA_EMAIL;
   if (!ada && useEmulator) connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true });
   return a;
 }
