@@ -248,8 +248,12 @@ textarea{resize:vertical}
 /* donasi */
 .shell-top a.donasi-top{background:var(--sun);color:var(--board-2);padding:6px 12px;border-radius:999px;font-size:.9rem}
 .shell-top a.donasi-top:hover{background:var(--sun);filter:brightness(1.05)}
-.donasi-box{margin-top:22px;padding:14px 16px;border:2px dashed var(--line);border-radius:var(--r-md);text-align:center}
-.donasi-box p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.dukungan-box{margin-top:22px;padding:16px;border:2px dashed var(--line);border-radius:var(--r-md);text-align:center}
+.dukungan-box p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.dukungan-box p b{color:var(--ink)}
+.dukungan-box hr{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
+.btn.wa{background:#128c7e;color:#fff;box-shadow:0 4px 0 #0b5f55}
+.btn.wa:hover{background:#0f7a6e}
 .page-foot{max-width:1100px;margin:0 auto;padding:0 20px 40px}
 .page-foot:empty{display:none}
 

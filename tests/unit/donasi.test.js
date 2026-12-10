@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { URL_DONASI, bersihkanUrlDonasi, tautanDonasiHeader, kotakDonasi } from '../../src/lib/donasi.js';
+import { URL_DONASI, bersihkanUrlDonasi, tautanDonasiHeader, kotakDukungan } from '../../src/lib/donasi.js';
 
 describe('donasi', () => {
   it('tautan bawaan mengarah ke Trakteer', () => {
@@ -13,12 +13,14 @@ describe('donasi', () => {
       expect(bersihkanUrlDonasi(v)).toBe('');
     }
   });
-  it('tanpa tautan: tidak ada HTML sama sekali', () => {
+  it('tanpa tautan donasi: header kosong, kotak hanya memuat ajakan bagikan', () => {
     expect(tautanDonasiHeader('')).toBe('');
-    expect(kotakDonasi('')).toBe('');
+    const h = kotakDukungan('', 'https://kuiskan.netlify.app/');
+    expect(h).toContain('wa.me');
+    expect(h).not.toContain('Dukung Kuiskan');
   });
   it('dengan tautan: membuka tab baru secara aman', () => {
-    const h = kotakDonasi('https://trakteer.id/kuiskan');
+    const h = kotakDukungan('https://trakteer.id/kuiskan', 'https://kuiskan.netlify.app/');
     expect(h).toContain('href="https://trakteer.id/kuiskan"');
     expect(h).toContain('rel="noopener noreferrer"');
     expect(tautanDonasiHeader('https://trakteer.id/kuiskan')).toContain('Dukung');

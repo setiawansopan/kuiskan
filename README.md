@@ -383,6 +383,8 @@ Situs dibangun dengan `npm run build` dan dipublikasikan dari `dist/`. Konfigura
 lingkungan Netlify, dan tambahkan domain situs ke *Authentication*, *Settings*, *Authorized domains* di Firebase Console
 supaya login Google berfungsi.
 
+**Tombol bagikan:** di bagian bawah dasbor dan halaman PIN ada tombol "Bagikan ke WhatsApp" yang membuka `wa.me` dengan kalimat ajakan dan alamat situs yang sedang dibuka (tanpa konfigurasi tambahan).
+
 **Tombol donasi:** bawaannya mengarah ke `https://trakteer.id/sopan_setiawan` (header dasbor, kotak ajakan di dasbor dan
 di halaman PIN). Untuk mengganti tautan, isi `VITE_DONASI_URL` (wajib `https`); untuk menyembunyikan tombol, isi variabel itu
 dengan nilai kosong. Nilainya dibaca saat build, jadi di Netlify perlu *Deploy project without cache* setelah mengubahnya.

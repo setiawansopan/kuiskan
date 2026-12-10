@@ -12,7 +12,7 @@ import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../li
 const excel = () => import('../lib/excel.js');
 import { KAIH7 } from '../templates/kaih7.js';
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
-import { tautanDonasiHeader, kotakDonasi } from '../lib/donasi.js';
+import { tautanDonasiHeader, kotakDukungan } from '../lib/donasi.js';
 import { catatJumlah } from '../lib/statStore.js';
 
 export function kerangka(aktif, isi) {
@@ -26,7 +26,7 @@ export function kerangka(aktif, isi) {
     </nav><span class="sp"></span>${tautanDonasiHeader()}<span class="who">${nama}</span>
     <button class="link" id="out" type="button" style="color:var(--chalk)">Keluar</button></div></header>
     <main class="page" id="isi">${isi}</main>
-    <footer class="page-foot">${kotakDonasi()}</footer>`;
+    <footer class="page-foot">${kotakDukungan()}</footer>`;
   $('#out').onclick = () => keluar();
 }
 
