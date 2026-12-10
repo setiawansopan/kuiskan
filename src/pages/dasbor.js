@@ -2,7 +2,8 @@ import { app, $, esc } from '../lib/dom.js';
 import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
-import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu } from '../lib/sesiStore.js';
+import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu, muatRiwayat, muatRincian } from '../lib/sesiStore.js';
+import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
 import { pantauRoda, muatRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
 import { pollBaru, JENIS_POLL } from '../lib/polling.js';
@@ -29,6 +30,12 @@ export function kerangka(aktif, isi) {
     <footer class="page-foot">${kotakDukungan()}</footer>`;
   $('#out').onclick = () => keluar();
 }
+
+// Menu aksi tiap baris: satu tombol "Kelola" yang membuka daftar tindakan (Ubah, Duplikasi, ...).
+const menuAksi = butir => `<details class="menu"><summary class="btn ghost sm">Kelola <span aria-hidden="true">▾</span></summary>
+  <div class="menu-isi" role="menu">${butir}</div></details>`;
+const butirMenu = (label, attr, { bahaya = false } = {}) => `<button class="menu-butir${bahaya ? ' bahaya' : ''}" role="menuitem" type="button" ${attr}>${label}</button>`;
+const tautanMenu = (label, href) => `<a class="menu-butir" role="menuitem" href="${esc(href)}" data-link>${label}</a>`;
 
 const JENIS = {
   kuis: { judul: 'Kuis' },
@@ -70,11 +77,13 @@ export function halamanDasbor() {
       <div class="info"><h3>${esc(k.judul)}</h3>
       <p class="muted"><span class="badge-pill">${k.mode === 'kompetisi' ? 'Kompetisi' : 'Survei'}</span> ${k.jumlah} soal</p></div>
       <div class="aksi">
-        <a class="btn sm" href="/kuis/${esc(k.id)}/edit" data-link>Ubah</a>
         <button class="btn sun sm" data-a="main" data-id="${esc(k.id)}">Mainkan</button>
-        <button class="btn ghost sm" data-a="dup" data-id="${esc(k.id)}">Duplikasi</button>
-        <button class="btn ghost sm" data-a="exp" data-id="${esc(k.id)}" data-j="${esc(k.judul)}">Ekspor</button>
-        <button class="btn ghost sm" data-a="del" data-id="${esc(k.id)}" data-j="${esc(k.judul)}">Hapus</button>
+        ${menuAksi(
+          tautanMenu('Ubah soal', `/kuis/${k.id}/edit`) +
+          butirMenu('Duplikasi', `data-a="dup" data-id="${esc(k.id)}"`) +
+          butirMenu('Ekspor kuis (JSON)', `data-a="exp" data-id="${esc(k.id)}" data-j="${esc(k.judul)}"`) +
+          butirMenu('Unduh hasil (Excel)', `data-a="hasil" data-id="${esc(k.id)}" data-j="${esc(k.judul)}"`) +
+          butirMenu('Hapus', `data-a="del" data-id="${esc(k.id)}" data-j="${esc(k.judul)}"`, { bahaya: true }))}
       </div></div>`).join('')}</div>`;
   }
 
@@ -94,10 +103,11 @@ export function halamanDasbor() {
       <div class="info"><h3>${esc(p.judul)}</h3>
       <p class="muted"><span class="badge-pill">${esc((JENIS_POLL[p.jenis] || JENIS_POLL.pilihan).judul)}</span> <span class="tanya">${esc(p.tanya)}</span></p></div>
       <div class="aksi">
-        <a class="btn sm" href="/polling/${esc(p.id)}/edit" data-link>Ubah</a>
         <button class="btn sun sm" data-p="main" data-id="${esc(p.id)}">Mainkan</button>
-        <button class="btn ghost sm" data-p="dup" data-id="${esc(p.id)}">Duplikasi</button>
-        <button class="btn ghost sm" data-p="del" data-id="${esc(p.id)}" data-j="${esc(p.judul)}">Hapus</button>
+        ${menuAksi(
+          tautanMenu('Ubah polling', `/polling/${p.id}/edit`) +
+          butirMenu('Duplikasi', `data-p="dup" data-id="${esc(p.id)}"`) +
+          butirMenu('Hapus', `data-p="del" data-id="${esc(p.id)}" data-j="${esc(p.judul)}"`, { bahaya: true }))}
       </div></div>`).join('')}</div>`;
   }
 
@@ -112,8 +122,9 @@ export function halamanDasbor() {
       <p class="muted">${r.jumlah} nama</p></div>
       <div class="aksi">
         <a class="btn sun sm" href="/roda/${esc(r.id)}" data-link>Buka roda</a>
-        <button class="btn ghost sm" data-r="dup" data-id="${esc(r.id)}">Duplikasi</button>
-        <button class="btn ghost sm" data-r="del" data-id="${esc(r.id)}" data-j="${esc(r.judul)}">Hapus</button>
+        ${menuAksi(
+          butirMenu('Duplikasi', `data-r="dup" data-id="${esc(r.id)}"`) +
+          butirMenu('Hapus', `data-r="del" data-id="${esc(r.id)}" data-j="${esc(r.judul)}"`, { bahaya: true }))}
       </div></div>`).join('')}</div>`;
   }
 
@@ -139,10 +150,18 @@ export function halamanDasbor() {
     });
   }
 
+  // Menu "Kelola" ditutup saat memilih butir, mengetuk di luar menu, atau menekan Esc.
+  const tutupMenu = kecuali => document.querySelectorAll('details.menu[open]').forEach(m => { if (m !== kecuali) m.removeAttribute('open'); });
+  const klikLuar = e => tutupMenu(e.target.closest && e.target.closest('details.menu'));
+  const escMenu = e => { if (e.key === 'Escape') { const m = document.querySelector('details.menu[open]'); if (m) { m.removeAttribute('open'); m.querySelector('summary').focus(); } } };
+  document.addEventListener('click', klikLuar);
+  document.addEventListener('keydown', escMenu);
+
   function drawIsi() {
     // Halaman bisa sudah berganti (mis. setelah membuat kuis lalu pindah ke editor).
     if (!$('#tabisi')) return;
     $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis() : tab === 'polling' ? drawPolling() : drawRoda();
+    document.querySelectorAll('.menu-isi').forEach(m => m.addEventListener('click', e => { if (e.target.closest('.menu-butir')) m.parentElement.removeAttribute('open'); }));
     if (tab === 'polling') return pasangPolling();
     if (tab === 'roda') return pasangRoda();
     $('#baru').onclick = () => buatDariKuis(kuisBaru());
@@ -179,6 +198,15 @@ export function halamanDasbor() {
           const k = await muatKuis(uid, id);
           unduh(`${namaBerkas(b.dataset.j)}.json`, keJSON(k), 'application/json');
         });
+        else if (a === 'hasil') aksiKuis(async () => {
+          // Hasil sesi terakhir yang selesai untuk kuis berjudul ini (riwayat dicocokkan lewat judul).
+          const meta = (await muatRiwayat(uid)).find(m => m.judul === b.dataset.j);
+          if (!meta) throw new Error('belum ada sesi yang selesai untuk kuis ini. Mainkan dulu sampai sesi diakhiri.');
+          const rinci = await muatRincian(uid, meta.pin);
+          if (!rinci) throw new Error('rincian hasil tidak ditemukan.');
+          const x = await excel();
+          unduh(`hasil-${namaBerkas(meta.judul)}-${meta.pin}.xlsx`, await x.tulisExcelSheets(hasilKeSheet(meta, rinci)), x.TIPE_XLSX);
+        }, 'Hasil sesi terakhir diunduh. Hasil semua sesi ada di menu Riwayat.');
         else if (a === 'del' && confirm(`Hapus kuis "${b.dataset.j}"? Tindakan ini tidak bisa dibatalkan.`)) aksiKuis(() => hapusKuis(uid, id), 'Kuis dihapus.');
       };
     });
@@ -203,5 +231,5 @@ export function halamanDasbor() {
   offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
+  return { cleanup: () => { document.removeEventListener('click', klikLuar); document.removeEventListener('keydown', escMenu); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }

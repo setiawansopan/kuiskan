@@ -132,7 +132,8 @@ test('dasbor: kuis terbaru di atas, urutan tidak berubah saat kuis lama disuntin
   await expect.poll(judul).toEqual(['Kuis Kedua', 'Kuis Pertama']);
 
   // Menyunting kuis lama memperbarui updatedAt, tetapi urutan mengikuti waktu dibuat.
-  await page.locator('.daftar .item', { hasText: 'Kuis Pertama' }).getByRole('link', { name: 'Ubah' }).click();
+  await page.locator('.daftar .item', { hasText: 'Kuis Pertama' }).locator('summary').click();
+  await page.locator('.daftar .item', { hasText: 'Kuis Pertama' }).getByRole('menuitem', { name: 'Ubah soal' }).click();
   await page.waitForURL('**/kuis/*/edit');
   await page.fill('#jd', 'Kuis Pertama (revisi)');
   await page.click('#sv');

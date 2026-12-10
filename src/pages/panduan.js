@@ -60,8 +60,9 @@ export const BAGIAN = [
       gbr('05-editor-atas', 'Bagian atas editor kuis: judul, deskripsi, dan mode kuis', 'Bagian atas editor: judul, deskripsi, dan mode kuis.'),
       gbr('06-editor-soal', 'Satu soal di editor dengan empat opsi jawaban tersusun ke bawah', 'Satu soal: pertanyaan, pengaturan, dan opsi satu per baris.')
     )}
-    <p class="tip"><b>Sudah punya soal di Excel?</b> Di dasbor klik <b>Impor (Excel / JSON)</b>. Kuis yang sudah jadi juga bisa diekspor lewat tombol <b>Ekspor</b>, untuk cadangan atau untuk dibagikan ke rekan guru.</p>
-    ${gbr('07-dasbor-kuis', 'Dasbor berisi daftar kuis dengan tombol Mainkan, Duplikasi, Ekspor, dan Hapus', 'Kuis yang sudah tersimpan tampil di dasbor, kuis terbaru di atas.')}` },
+    <p class="tip"><b>Sudah punya soal di Excel?</b> Di dasbor klik <b>Impor (Excel / JSON)</b>. Kuis yang sudah jadi juga bisa diekspor lewat menu <b>Kelola → Ekspor kuis (JSON)</b>, untuk cadangan atau untuk dibagikan ke rekan guru.</p>
+    <p class="tip"><b>Menu Kelola:</b> tiap kuis di dasbor hanya menampilkan tombol <b>Mainkan</b> dan <b>Kelola</b>. Menu Kelola berisi <b>Ubah soal</b>, <b>Duplikasi</b>, <b>Ekspor kuis (JSON)</b>, <b>Unduh hasil (Excel)</b> (hasil sesi terakhir kuis itu), dan <b>Hapus</b>. Polling dan daftar roda punya menu serupa.</p>
+    ${gbr('07-dasbor-kuis', 'Dasbor berisi daftar kuis dengan tombol Mainkan dan menu Kelola', 'Kuis yang sudah tersimpan tampil di dasbor, kuis terbaru di atas. Tombolnya hanya Mainkan dan Kelola.')}` },
 
   { id: 'main', judul: '3. Memainkan kuis bersama peserta', isi: () => `
     <ol>
