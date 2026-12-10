@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { bersihkanUrlDonasi, tautanDonasiHeader, kotakDonasi } from '../../src/lib/donasi.js';
+import { URL_DONASI, bersihkanUrlDonasi, tautanDonasiHeader, kotakDonasi } from '../../src/lib/donasi.js';
 
 describe('donasi', () => {
+  it('tautan bawaan mengarah ke Trakteer', () => {
+    expect(URL_DONASI).toBe('https://trakteer.id/sopan_setiawan');
+  });
   it('menerima tautan https', () => {
     expect(bersihkanUrlDonasi(' https://trakteer.id/kuiskan ')).toBe('https://trakteer.id/kuiskan');
   });

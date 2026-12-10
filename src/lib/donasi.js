@@ -1,7 +1,8 @@
 import { esc } from './dom.js';
 
-// Tautan donasi (mis. https://trakteer.id/nama-anda), diisi lewat VITE_DONASI_URL.
-// Kosong atau bukan https: tombol donasi tidak ditampilkan sama sekali.
+// Tautan donasi bawaan. Bisa diganti lewat VITE_DONASI_URL; diisi kosong ("") untuk menyembunyikan tombol.
+// Tautan kosong atau bukan https: tombol donasi tidak ditampilkan sama sekali.
+const BAWAAN = 'https://trakteer.id/sopan_setiawan';
 export function bersihkanUrlDonasi(nilai) {
   const s = String(nilai || '').trim();
   if (!s) return '';
@@ -11,7 +12,8 @@ export function bersihkanUrlDonasi(nilai) {
   } catch (e) { return ''; }
 }
 
-export const URL_DONASI = bersihkanUrlDonasi(import.meta.env && import.meta.env.VITE_DONASI_URL);
+export const URL_DONASI = bersihkanUrlDonasi(
+  import.meta.env && import.meta.env.VITE_DONASI_URL !== undefined ? import.meta.env.VITE_DONASI_URL : BAWAAN);
 
 // Tombol kecil di header dasbor.
 export function tautanDonasiHeader(url = URL_DONASI) {
