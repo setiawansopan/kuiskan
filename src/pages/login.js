@@ -7,7 +7,7 @@ export function halamanLogin() {
   const draw = () => {
     const daftar = mode === 'daftar';
     app().innerHTML = `<div class="center"><div class="card">
-      <div class="school">Kuis Interaktif untuk Guru</div>
+      <div class="school">Kuiskan: kuis interaktif untuk guru</div>
       <h1>${daftar ? 'Buat akun pemateri' : 'Masuk sebagai pemateri'}</h1>
       ${state.blocked ? '<p class="err" role="alert">Akun ini dinonaktifkan oleh admin.</p>' : ''}
       <button class="btn sun" id="g" type="button">Lanjut dengan Google</button>

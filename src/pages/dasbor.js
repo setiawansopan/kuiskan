@@ -16,7 +16,7 @@ import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
   app().innerHTML = `<header class="shell-top"><div class="in">
-    <span class="mark">7</span><b>Kuis Interaktif</b>
+    <span class="mark">K</span><b>Kuiskan</b>
     <nav style="display:flex;gap:4px;flex-wrap:wrap">
       <a href="/dasbor" data-link ${aktif === 'dasbor' ? 'aria-current="page"' : ''}>Dasbor</a>
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
