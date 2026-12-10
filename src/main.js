@@ -15,6 +15,8 @@ import { halamanPesertaPolling } from './pages/pesertaPolling.js';
 import { halamanRoda } from './pages/roda.js';
 import { pastikanMasuk } from './lib/sesiStore.js';
 import { pollingAda } from './lib/pollStore.js';
+import { rodaLiveAda } from './lib/rodaLiveStore.js';
+import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
 
 // Halaman guru wajib login; kalau belum, arahkan ke /login
@@ -24,13 +26,16 @@ const guru = fn => params => {
 };
 
 route('/', halamanMasuk);
-// PIN yang sama dipakai untuk sesi kuis dan polling; cek dulu mana yang berjalan.
+// PIN yang sama dipakai untuk sesi kuis, polling, dan roda langsung; cek dulu mana yang berjalan.
 route('/join/:pin', async ({ pin }) => {
   if (!/^\d{6}$/.test(pin)) return halamanPeserta(pin);
   app().innerHTML = '<div class="hp"><main class="hp-isi"><div class="hp-tengah"><p>Menghubungkan…</p></div></main></div>';
-  let polling = false;
-  try { await pastikanMasuk(); polling = await pollingAda(pin); } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
-  return polling ? halamanPesertaPolling(pin) : halamanPeserta(pin);
+  let jenis = 'kuis';
+  try {
+    await pastikanMasuk();
+    if (await pollingAda(pin)) jenis = 'polling'; else if (await rodaLiveAda(pin)) jenis = 'roda';
+  } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
+  return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : halamanPeserta(pin);
 });
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));

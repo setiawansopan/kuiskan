@@ -15,6 +15,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
+| 6 | Roda Langsung: peserta masuk lewat PIN/QR, nama mengisi roda, HP yang terpilih berkedip; admin menambah akun guru (username/email) | Selesai |
 
 ## Fitur saat ini
 
@@ -30,6 +31,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 - Impor dan ekspor: Excel (`.xlsx`, lihat [Format Excel](#format-excel)) dan JSON (lengkap).
 - **Sesi langsung** (Tahap 3), lihat [Memainkan kuis](#memainkan-kuis).
 - **Polling** dan **Roda Putar** (Tahap 4), lihat [Polling](#polling) dan [Roda Putar](#roda-putar).
+- **Roda Langsung** (Tahap 6): peserta masuk lewat QR dan HP yang terpilih memberi tanda, lihat [Roda Langsung](#roda-langsung).
 - **Daftar kelas** (Tahap 5): peserta memilih namanya dari daftar, lihat [Daftar kelas](#daftar-kelas).
 - Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
 
@@ -99,6 +101,25 @@ Tab **Roda Putar** di dasbor. Satu daftar nama (maksimal 200 nama, 40 huruf per 
 - **Keluarkan nama dari roda setelah terpilih** (bawaan: aktif) berguna untuk giliran maju yang tidak boleh berulang.
   **Kembalikan semua nama ke roda** mengisi ulang. Daftar yang tersimpan tidak berubah oleh undian.
 - Roda perlu minimal dua nama. Perubahan nama baru tersimpan setelah **Simpan daftar**.
+
+## Roda Langsung
+
+Roda Putar yang namanya diambil dari peserta, bukan diketik guru.
+
+1. Buka sebuah daftar di tab **Roda Putar**, lalu klik **Buka roda langsung** di panel kiri bawah. Muncul PIN 6 angka dan kode QR.
+2. Peserta memindai QR atau memasukkan PIN di halaman utama (`/join/<PIN>`), mengetik nama, lalu menunggu. Tanpa akun.
+3. Nama peserta langsung mengisi roda (kotak nama pada daftar dikunci selama roda langsung berjalan, dan daftar yang tersimpan
+   tidak berubah). Guru bisa mengeluarkan peserta dengan tombol **×** di samping namanya.
+4. Guru menekan **Putar roda**. Layar **HP peserta yang terpilih** berkedip kuning-merah, bergetar, dan berbunyi tiga nada
+   dengan tulisan "Kamu terpilih!" sampai ia menekan **Oke**. HP peserta lain hanya menampilkan "Terpilih terakhir: nama".
+5. **Keluarkan nama dari roda setelah terpilih** dan **Kembalikan semua nama ke roda** bekerja seperti biasa. Peserta yang
+   masuk di tengah jalan ikut undian berikutnya tanpa dikejutkan undian lama.
+6. **Akhiri roda langsung** menutupnya dan peserta diberi tahu. Memuat ulang halaman guru melanjutkan roda yang sama.
+
+Catatan: bunyi hanya terdengar bila peserta masuk lewat layar ini pada sesi itu (peramban hanya mengizinkan suara setelah
+disentuh); getar tidak didukung di semua perangkat (mis. iPhone), tetapi layar tetap berkedip. Bila pengguna mengaktifkan
+"kurangi gerakan" di perangkatnya, layar tidak berkedip tetapi tetap berwarna mencolok. Roda yang ditinggalkan dihapus
+otomatis setelah 24 jam, seperti sesi lain. PIN dipakai bersama sesi kuis dan polling, dan aturan database mencegah bentrok.
 
 ## Format Excel
 
@@ -241,10 +262,14 @@ src/
     pollStore.js       baca/tulis polling dan sesi polling yang berjalan
     roda.js            nama roda, pemilihan acak, dan geometri putaran
     rodaStore.js       baca/tulis daftar nama roda
+    rodaLive.js        model Roda Langsung (daftar peserta, kapan HP diberi tanda)
+    rodaLiveStore.js   baca/tulis roda langsung (rodaLive/<pin>)
+    akun.js, akunStore.js  username guru dan penambahan akun oleh admin
+    qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
   pages/               masuk (PIN), login, dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
-                       polling (editor, pemandu, peserta), roda putar
+                       polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 tests/
@@ -281,7 +306,7 @@ sessions/<pin>/reveal/<i>  kunci dan sebaran jawaban, diisi saat soal ditutup
 sessions/<pin>/players/<uid>  nama, no? (ditulis peserta); skor, benar, terakhir (ditulis pemandu)
 sessions/<pin>/kelas       daftar nama kelas (maks 200), bila sesi memakai daftar kelas
 sessions/<pin>/kursi/<no>  uid peserta yang memegang nama ke-<no>; klaim pertama menang
-sesiGuru/<uid>/<pin>       indeks sesi dan polling milik guru: {jenis: sesi|polling, dibuat}, dipakai untuk pembersihan
+sesiGuru/<uid>/<pin>       indeks sesi, polling, dan roda langsung milik guru: {jenis: sesi|polling|roda, dibuat}, dipakai untuk pembersihan
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
 polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
 roda/<uid>/<id>            judul, nama (daftar, maks 200), createdAt, updatedAt
@@ -289,6 +314,9 @@ polling/<pin>/host         uid pemandu
 polling/<pin>/poll         salinan polling yang dibaca peserta
 polling/<pin>/status       buka | tutup
 polling/<pin>/jawab/<uid>  {p} nomor pilihan | {k} kata (maks 3) | {n} nilai skala; hanya pemandu dan pemiliknya yang membaca
+rodaLive/<pin>/host        uid pemandu; juga judul, daftar?, createdAt
+rodaLive/<pin>/peserta/<uid>  {nama}; hanya pemandu dan pemiliknya yang membaca
+rodaLive/<pin>/terpilih    {uid, nama, no}: undian terakhir; no naik tiap undian; ditulis pemandu, dibaca semua
 riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan, tidakIkut?
 ```
 
@@ -309,7 +337,7 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
 
-Setelah menggabungkan Tahap 5, pasang ulang aturan, karena ada bagian baru (`kelas`, `kursi`, `sesiGuru`).
+Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`), pasang ulang aturannya.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -340,6 +368,8 @@ Aturan sesi langsung (`sessions`):
   `players/<uid>` pada sesi berdaftar harus bernama persis sama dengan `kelas[no]` dan `kursi[no]` harus milik uid itu.
 - `usernames/<username>`: hanya admin yang membuat atau menghapus, tidak bisa menimpa username yang sudah ada. Guru tidak bisa
   memberi atau mengubah `username` di profilnya sendiri.
+- Roda langsung (`rodaLive`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai sesi kuis atau polling (dan sebaliknya).
+  Peserta hanya bisa menulis namanya sendiri (sekali; boleh keluar sendiri), tidak bisa membaca peserta lain, dan tidak bisa menulis `terpilih`.
 - `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
   agar keduanya tidak menyimpang.
