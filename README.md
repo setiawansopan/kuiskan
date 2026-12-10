@@ -11,7 +11,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | Tahap | Isi | Status |
 |---|---|---|
 | 1 | Fondasi: Vite, login guru (Google dan email), dasbor, rules awal, halaman admin | Selesai |
-| 2 | Pembuat kuis, template 7 KAIH, impor/ekspor JSON dan Excel | Selesai |
+| 2 | Pembuat kuis, impor/ekspor JSON dan Excel (template 7 KAIH ada sebagai contoh data, tanpa tombol di dasbor) | Selesai |
 | 3 | Sesi langsung: layar pemandu (`/sesi/:pin`), halaman peserta (`/join/:pin`), skor, tombol "Mainkan", riwayat sesi (`/riwayat`) | Selesai |
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
