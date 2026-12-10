@@ -103,3 +103,12 @@ test('survei 7 KAIH: kesimpulan tampil dan sesi dilanjutkan setelah pemandu memu
   await expect(page.locator('.kesimpulan')).toContainText('SUDAH SIAP');
   await p.context.close();
 });
+
+test('+ Buat kuis: draf baru tersimpan dan editor terbuka tanpa galat', async ({ page }) => {
+  await daftarGuru(page);
+  await page.click('#baru');
+  await page.waitForURL('**/kuis/*/edit');
+  await page.goto('/dasbor');
+  await expect(page.locator('.err')).toHaveCount(0);
+  await expect(page.locator('[data-a="main"]').first()).toBeVisible();   // kuisnya ada di daftar
+});

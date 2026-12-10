@@ -5,32 +5,14 @@ import {
 } from 'firebase/auth';
 import { ref, get, set, onValue } from 'firebase/database';
 import { auth, db } from '../firebase.js';
-import { adalahEmail, normalUsername, usernameValid } from './akun.js';
+import { adalahEmail, normalUsername, usernameValid, pesanError } from './akun.js';
 
 export const state = { ready: false, user: null, profile: null, isAdmin: false, blocked: false };
 const listeners = new Set();
 export const onSession = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach(fn => fn(state));
 
-export function pesanError(e) {
-  const c = (e && e.code) || '';
-  const m = {
-    'auth/invalid-credential': 'Email/username atau kata sandi salah.',
-    'auth/wrong-password': 'Email/username atau kata sandi salah.',
-    'auth/user-not-found': 'Email/username atau kata sandi salah.',
-    'akun/username-dipakai': 'Username itu sudah dipakai. Pilih yang lain.',
-    'akun/username-tidak-valid': 'Username 3-20 karakter: huruf kecil, angka, garis bawah (_), atau strip (-).',
-    'permission_denied': 'Ditolak oleh aturan database. Pastikan Anda admin dan aturan terbaru sudah dipasang.',
-    'PERMISSION_DENIED': 'Ditolak oleh aturan database. Pastikan Anda admin dan aturan terbaru sudah dipasang.',
-    'auth/email-already-in-use': 'Email ini sudah terdaftar. Silakan masuk.',
-    'auth/weak-password': 'Kata sandi minimal 6 karakter.',
-    'auth/invalid-email': 'Format email tidak valid.',
-    'auth/popup-closed-by-user': 'Jendela Google ditutup sebelum selesai.',
-    'auth/network-request-failed': 'Koneksi bermasalah. Coba lagi.',
-    'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar.'
-  }[c];
-  return m || 'Terjadi kesalahan. Coba lagi.';
-}
+export { pesanError };
 
 // Nama yang diketik saat daftar. Disimpan di sini karena onAuthStateChanged berjalan segera setelah
 // akun dibuat, sedangkan updateProfile baru selesai belakangan; tanpa ini nama bisa jatuh ke awalan email.

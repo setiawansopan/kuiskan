@@ -1,7 +1,7 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
 import { ref, get, set, update } from 'firebase/database';
-import { normalKuis, pisahKunci } from '../../src/lib/quiz.js';
+import { normalKuis, pisahKunci, kuisBaru } from '../../src/lib/quiz.js';
 import { KAIH7 } from '../../src/templates/kaih7.js';
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
 
@@ -143,5 +143,21 @@ describe('kunci jawaban cocok dengan jumlah soal', () => {
     await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
     await assertSucceeds(simpan(db(), 'g1', 'k1', { ...dua(), mode: 'survei' }, null));
     await assertSucceeds(simpan(db(), 'g1', 'k1', dua(), ['A', 'B']));
+  });
+});
+
+describe('kuis baru dari tombol "+ Buat kuis"', () => {
+  // Draf kuis baru disimpan seketika, jadi isi awalnya harus lolos aturan (teks soal dan pilihan tidak boleh kosong).
+  it('draf kuis baru bisa disimpan seperti simpanKuis', async () => {
+    const { pub, keys } = pisahKunci(normalKuis(kuisBaru()));
+    await assertSucceeds(update(ref(guru('g1')), {
+      'quizzes/g1/baru': { ...pub, createdAt: 1, updatedAt: 1, kesimpulan: null },
+      'quizKeys/g1/baru': keys
+    }));
+  });
+  it('soal kosong (teks atau pilihan "") tetap ditolak', async () => {
+    const k = normalKuis(kuisBaru());
+    k.questions[0].t = '';
+    await assertFails(update(ref(guru('g1')), { 'quizzes/g1/baru': { ...pisahKunci(k).pub, createdAt: 1, updatedAt: 1 }, 'quizKeys/g1/baru': null }));
   });
 });
