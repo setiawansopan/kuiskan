@@ -114,6 +114,7 @@ export async function halamanKuisEditor({ id }) {
     if (el.dataset.c) { if (el.type === 'checkbox') k.kesimpulan[el.dataset.c] = el.checked; return tandai(); }
     if (!el.dataset.f) return;
     const i = idx(el), s = k.questions[i], f = el.dataset.f;
+    if (f === 'o') return;   // teks opsi sudah dicatat oleh peristiwa 'input'; jangan menimpa daftar opsi
     if (f === 'key') {
       const h = HURUF[Number(el.dataset.j)];
       s.key = s.type === 'multi' ? (el.checked ? [...new Set([...s.key, h])].sort() : s.key.filter(x => x !== h)) : [h];

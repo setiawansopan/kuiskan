@@ -11,6 +11,7 @@ async function periksaTombol(page) {
   const teks = u.searchParams.get('text');
   expect(teks).toContain('Coba juga yuk');
   expect(teks).toContain(new URL(page.url()).origin + '/');
+  expect(teks).toContain(new URL(page.url()).origin + '/panduan');   // tautan panduan ikut terkirim
   await expect(tombol).toHaveAttribute('target', '_blank');
 }
 

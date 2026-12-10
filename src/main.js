@@ -3,6 +3,7 @@ import { route, navigate, startRouter, render } from './router.js';
 import { state, onSession, pantauKoneksi } from './lib/session.js';
 import { halamanMasuk } from './pages/masuk.js';
 import { halamanLogin } from './pages/login.js';
+import { halamanPanduan } from './pages/panduan.js';
 import { halamanDasbor } from './pages/dasbor.js';
 import { halamanKuisEditor } from './pages/kuisEditor.js';
 import { halamanAdmin } from './pages/admin.js';
@@ -37,6 +38,7 @@ route('/join/:pin', async ({ pin }) => {
   } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
   return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : halamanPeserta(pin);
 });
+route('/panduan', halamanPanduan);   // terbuka untuk siapa saja, tanpa login
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
 route('/kuis/:id/edit', guru(halamanKuisEditor));

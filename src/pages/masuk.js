@@ -10,6 +10,7 @@ export function halamanMasuk() {
       <button class="btn" type="submit">Gabung</button><p class="err" id="er" role="alert"></p></form>
     <div class="divider">atau</div>
     <a class="btn ghost" href="/login" data-link>Masuk sebagai pemateri</a>
+    <p class="bantuan"><a href="/panduan" data-link>Panduan pemakaian aplikasi</a></p>
   </div></div>`;
   $('#f').onsubmit = e => {
     e.preventDefault();
