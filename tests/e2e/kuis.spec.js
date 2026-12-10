@@ -149,3 +149,26 @@ test('dasbor: kuis terbaru di atas, urutan tidak berubah saat kuis lama disuntin
   // Navbar tidak lagi memuat tulisan "Kuiskan".
   await expect(page.locator('.shell-top b')).toHaveCount(0);
 });
+
+test('editor kuis: opsi jawaban tersusun ke bawah, satu opsi per baris, dan teksnya terbaca', async ({ page }) => {
+  await daftarGuru(page);
+  await page.click('#baru');
+  await page.waitForURL('**/kuis/*/edit');
+  await page.selectOption('#md', 'kompetisi');              // mode kompetisi menampilkan pilihan "benar" di tiap opsi
+  for (let i = 0; i < 3; i++) await page.click('[data-act="addo"]');   // dari 2 menjadi 5 opsi
+  const baris = page.locator('.opsi-edit .orow');
+  const n = await baris.count();
+  expect(n).toBeGreaterThanOrEqual(5);
+  const kotak = [];
+  for (let i = 0; i < n; i++) kotak.push(await baris.nth(i).boundingBox());
+  for (let i = 1; i < n; i++) {
+    expect(kotak[i].y).toBeGreaterThan(kotak[i - 1].y + kotak[i - 1].height - 1);   // tiap opsi di bawah yang sebelumnya
+    expect(Math.abs(kotak[i].x - kotak[0].x)).toBeLessThan(2);                      // sejajar di sisi kiri
+  }
+  expect(kotak[0].width).toBeGreaterThan(300);                                      // kolom isian lebar, bukan kotak kecil
+  const input = await baris.first().locator('input[data-f=o]').boundingBox();
+  expect(input.width).toBeGreaterThan(200);
+  // gaya tombol jawaban peserta (.opsi, teks putih) tidak boleh bocor ke editor
+  await expect(page.locator('.opsi-edit')).toHaveCSS('display', 'grid');
+  await expect(page.locator('.opsi-edit label.kunci').first()).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+});

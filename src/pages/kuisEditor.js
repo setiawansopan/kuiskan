@@ -45,7 +45,7 @@ export async function halamanKuisEditor({ id }) {
         <div><label for="tm${i}">Waktu</label><select id="tm${i}" data-f="time">${WAKTU.map(w => `<option value="${w}" ${w === s.time ? 'selected' : ''}>${w} detik</option>`).join('')}</select></div>
         <div><label for="pn${i}">Poin</label><select id="pn${i}" data-f="points" ${k.mode === 'survei' ? 'disabled' : ''}>${opt(POIN, k.mode === 'survei' ? 'none' : s.points)}</select></div>
       </div>
-      <div class="opsi" role="group" aria-label="Opsi jawaban soal ${i + 1}">
+      <div class="opsi-edit" role="group" aria-label="Opsi jawaban soal ${i + 1}">
         ${s.o.map((txt, j) => `<div class="orow c${j}">
           <span class="badge">${HURUF[j]}</span>
           <input data-f="o" data-j="${j}" value="${esc(txt)}" maxlength="120" aria-label="Opsi ${HURUF[j]}" ${tf ? 'readonly' : ''}>
