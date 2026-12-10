@@ -6,6 +6,7 @@ import { setPenjaga } from '../router.js';
 import { kerangka } from './dasbor.js';
 import { muatRoda, simpanRoda } from '../lib/rodaStore.js';
 import { svgQr } from '../lib/qr.js';
+import { bukaQrLayar } from '../lib/qrLayar.js';
 import { daftarPeserta } from '../lib/rodaLive.js';
 import { bukaRodaLive, rodaLiveAktif, pantauRodaLiveGuru, umumkanTerpilih, keluarkanDariRoda, tutupRodaLive } from '../lib/rodaLiveStore.js';
 import { parseNama, normalRoda, periksaRoda, pilihIndeks, sudutAkhir, indeksDiPenunjuk, easeOut, warnaIrisan, acak, BATAS_RODA, DUA_PI } from '../lib/roda.js';
@@ -189,8 +190,10 @@ export async function halamanRoda({ id }) {
       <div class="live-kepala"><div><p class="muted">Buka <b>${esc(location.host)}</b> lalu masukkan PIN:</p>
         <div class="live-pin" aria-label="PIN ${esc(live.pin)}">${esc(live.pin.slice(0, 3))} ${esc(live.pin.slice(3))}</div></div>
         <div class="live-qr" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div></div>
+      <button class="btn sun sm" id="perbesar" type="button">Perbesar PIN dan QR (untuk proyektor)</button>
       <div id="livePeserta"></div>
       <button class="btn ghost sm" id="akhiri" type="button">Akhiri roda langsung</button><p class="err" id="erLive" role="alert"></p>`;
+    $('#perbesar').onclick = () => bukaQrLayar({ pin: live.pin, url });
     $('#akhiri').onclick = akhiriLive;
     $('#livePeserta').onclick = async e => {
       const b = e.target.closest('.chip-x'); if (!b) return;

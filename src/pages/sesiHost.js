@@ -1,6 +1,7 @@
 // Layar pemandu (guru) untuk sesi langsung: lobi, soal, kunci, dan hasil akhir.
 // Seluruh keadaan berasal dari database, jadi memuat ulang halaman ini tidak menghentikan sesi.
 import { svgQr } from '../lib/qr.js';
+import { bukaQrLayar } from '../lib/qrLayar.js';
 import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
@@ -86,6 +87,7 @@ export function halamanSesiHost({ pin }) {
           <p>Buka <b>${esc(location.host)}</b>, pilih <i>Gabung permainan</i>, lalu masukkan PIN:</p>
           <div class="pin" id="pin" aria-label="PIN permainan ${esc(pin)}">${pinTampil(pin)}</div>
           <p class="kecil">atau pindai kode QR di samping (${esc(url)})</p>
+          <button class="btn sun sm perbesar" id="perbesar" type="button">Perbesar PIN dan QR (untuk proyektor)</button>
         </div>
         <div class="qr" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div>
       </div>
@@ -101,6 +103,7 @@ export function halamanSesiHost({ pin }) {
       const no = x.dataset.no === '' ? undefined : Number(x.dataset.no);
       jalankan(() => keluarkanPeserta(pin, x.dataset.u, no));
     };
+    $('#perbesar').onclick = () => bukaQrLayar({ pin, url });
     $('#mulai').onclick = e => jalankan(() => mulaiSoal(0), e.currentTarget);
     $('#batal').onclick = () => { if (confirm('Batalkan sesi ini? Peserta yang sudah masuk akan dikeluarkan.')) jalankan(async () => { await tutupSesi(pin, uid); navigate('/dasbor'); }); };
   }

@@ -1,5 +1,6 @@
 // Layar pemandu untuk polling: PIN dan QR, hasil yang bergerak langsung, tutup/buka, dan unduh Excel.
 import { svgQr } from '../lib/qr.js';
+import { bukaQrLayar } from '../lib/qrLayar.js';
 import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
@@ -59,6 +60,7 @@ export function halamanPollingHost({ pin }) {
         <div class="pin-box">
           <p>Buka <b>${esc(location.host)}</b>, pilih <i>Gabung permainan</i>, lalu masukkan PIN:</p>
           <div class="pin pin-kecil" aria-label="PIN ${esc(pin)}">${pinTampil(pin)}</div>
+          <button class="btn sun sm perbesar" id="perbesar" type="button">Perbesar PIN dan QR (untuk proyektor)</button>
         </div>
         <div class="qr qr-kecil" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div>
       </div>
@@ -69,6 +71,7 @@ export function halamanPollingHost({ pin }) {
       <div class="p-aksi"><button class="btn sun" id="tutup" type="button"></button>
         <button class="btn ghost-terang" id="unduh" type="button">Unduh hasil (Excel)</button>
         <button class="link-terang" id="hapus" type="button">Hapus sesi</button></div>`);
+    $('#perbesar').onclick = () => bukaQrLayar({ pin, url });
     $('#tutup').onclick = e => jalankan(() => ubahStatusPolling(pin, S.status === STATUS_POLL.BUKA ? STATUS_POLL.TUTUP : STATUS_POLL.BUKA), e.currentTarget);
     $('#unduh').onclick = e => jalankan(async () => {
       const x = await excel(), r = rekapPoll(poll, S.jawab);
