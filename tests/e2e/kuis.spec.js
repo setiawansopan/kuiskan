@@ -188,3 +188,23 @@ test('editor kuis: mengisi opsi lalu menambah soal tidak merusak daftar opsi', a
   await expect(soal1.locator('input[data-f=o]').nth(1)).toHaveValue('Jakarta');
   expect(galat).toEqual([]);
 });
+
+test('kode QR di layar lobi besar supaya terbaca dari jauh, dan tetap muat di layar kecil', async ({ page }, info) => {
+  const berkas = info.outputPath('kuis.xlsx');
+  await tulisKuisExcel(berkas);
+  await daftarGuru(page);
+  await imporKuis(page, berkas);
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.click('[data-a="main"]');
+  await page.waitForURL('**/sesi/*');
+  const qr = page.locator('.qr');
+  await expect(qr.locator('svg')).toBeVisible();
+  const besar = await qr.boundingBox();
+  expect(besar.width).toBeGreaterThanOrEqual(340);          // sebelumnya paling besar 240 px
+  expect(Math.abs(besar.width - besar.height)).toBeLessThan(2);   // tetap persegi
+  await page.setViewportSize({ width: 360, height: 700 });
+  const kecil = await qr.boundingBox();
+  expect(kecil.x).toBeGreaterThanOrEqual(0);
+  expect(kecil.x + kecil.width).toBeLessThanOrEqual(360);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

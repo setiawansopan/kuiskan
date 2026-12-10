@@ -107,7 +107,7 @@ textarea{resize:vertical}
 .lobi{display:flex;align-items:center;justify-content:center;gap:clamp(20px,5vw,64px);flex-wrap:wrap;margin:18px 0}
 .pin-box{text-align:center}
 .pin{font-size:clamp(3rem,10vw,6.5rem);font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--sun);margin:10px 0}
-.qr{width:clamp(150px,22vw,240px);background:#fff;border-radius:var(--r-md);padding:10px}
+.qr{width:min(80vw,clamp(240px,34vw,400px));background:#fff;border-radius:var(--r-md);padding:14px}   /* besar agar terbaca dari belakang kelas */
 .qr svg{display:block;width:100%;height:auto}
 .chip-daftar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1000px;margin:10px auto}
 .chip-daftar.rata{justify-content:flex-start;margin:6px 0 0}
@@ -185,7 +185,7 @@ textarea{resize:vertical}
 /* ---------- Tahap 4: polling dan roda putar ---------- */
 .lobi.lobi-kecil{gap:22px;margin:6px auto 0}
 .pin.pin-kecil{font-size:clamp(2rem,6vw,3.4rem)}
-.qr.qr-kecil{width:clamp(96px,12vw,140px)}
+.qr.qr-kecil{width:clamp(130px,17vw,210px);padding:10px}
 .skala-rata{text-align:center;margin:6px 0 14px}
 .skala-rata b{font-size:clamp(3rem,9vw,5.5rem);line-height:1;color:var(--sun)}
 .skala-rata span{font-size:1.2rem;color:var(--chalk-dim)}
@@ -234,7 +234,7 @@ textarea{resize:vertical}
 .live-panel{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#d9e2de)}
 .live-kepala{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .live-pin{font-size:2.2rem;font-weight:800;letter-spacing:.08em;line-height:1.1}
-.live-qr{width:130px;background:#fff;border:1px solid var(--line,#d9e2de);border-radius:var(--r-md);padding:6px}
+.live-qr{width:190px;max-width:100%;background:#fff;border:1px solid var(--line,#d9e2de);border-radius:var(--r-md);padding:6px}
 .live-qr svg{display:block;width:100%;height:auto}
 .live-panel .chip{background:var(--chip,#e6ece9);color:inherit}
 .live-panel .chip-x{color:inherit}
