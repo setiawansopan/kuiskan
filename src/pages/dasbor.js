@@ -13,6 +13,7 @@ const excel = () => import('../lib/excel.js');
 import { KAIH7 } from '../templates/kaih7.js';
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
 import { tautanDonasiHeader, kotakDonasi } from '../lib/donasi.js';
+import { catatJumlah } from '../lib/statStore.js';
 
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
@@ -200,9 +201,9 @@ export function halamanDasbor() {
   sinkronWaktu();
   const bersih = bersihkanSesiLama(uid);
   bersih.then(() => pollingAktif(uid)).then(p => { pollAktif = p; if (p && tab === 'polling' && $('#tabisi')) drawIsi(); });
-  offPoll = pantauPoll(uid, l => { daftarPoll = l; if (tab === 'polling' && $('#tabisi')) drawIsi(); }, () => { daftarPoll = []; });
-  offRoda = pantauRoda(uid, l => { daftarRoda = l; if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
+  offPoll = pantauPoll(uid, l => { daftarPoll = l; catatJumlah(uid, 'polling', l.length); if (tab === 'polling' && $('#tabisi')) drawIsi(); }, () => { daftarPoll = []; });
+  offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
-  off = pantauKuis(uid, l => { daftar = l; if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
+  off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
   return { cleanup: () => { if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }
