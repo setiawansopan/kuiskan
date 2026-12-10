@@ -65,7 +65,7 @@ export const BAGIAN = [
 
   { id: 'main', judul: '3. Memainkan kuis bersama peserta', isi: () => `
     <ol>
-      <li>Di dasbor, klik <b>Mainkan</b> pada kuis yang diinginkan. Layar lobi menampilkan <b>PIN 6 angka</b> dan <b>kode QR</b>. Tampilkan layar ini lewat proyektor.</li>
+      <li>Di dasbor, klik <b>Mainkan</b> pada kuis yang diinginkan. Layar lobi menampilkan <b>PIN 6 angka</b> dan <b>kode QR</b>. Tampilkan layar ini lewat proyektor. Klik <b>Perbesar PIN dan QR (untuk proyektor)</b> supaya PIN dan kode QR memenuhi layar dan terbaca dari kursi paling belakang (tutup dengan <b>Esc</b> atau tombol <b>Tutup</b>).</li>
       <li>Peserta membuka Kuiskan di HP, memasukkan PIN (atau memindai kode QR), lalu mengetik nama mereka. Nama mereka muncul di lobi.</li>
       <li>Klik <b>Mulai permainan</b>. Soal tampil di layar Anda dan pilihan jawaban tampil di HP peserta.</li>
       <li>Soal ditutup otomatis saat waktu habis atau semua peserta sudah menjawab. Anda juga bisa menutupnya lebih awal dengan <b>Tutup soal</b>. Layar menampilkan jumlah jawaban dan kunci jawaban, sedangkan HP peserta menampilkan benar atau salah beserta poinnya.</li>
@@ -96,7 +96,7 @@ export const BAGIAN = [
         <li><b>Awan kata</b>: peserta menulis satu sampai tiga kata; kata yang sering muncul tampil lebih besar.</li>
         <li><b>Skala</b>: peserta memberi nilai dari 1 sampai angka tertinggi.</li></ul></li>
       <li>Tulis <b>Pertanyaan untuk peserta</b> dan pilihannya, lalu klik <b>Simpan dan mainkan</b>.</li>
-      <li>Bagikan PIN atau kode QR yang tampil. Peserta masuk dengan cara yang sama seperti pada kuis, dan hasilnya bergerak langsung di layar Anda.</li>
+      <li>Bagikan PIN atau kode QR yang tampil (tombol <b>Perbesar PIN dan QR</b> menampilkannya sebesar layar untuk proyektor). Peserta masuk dengan cara yang sama seperti pada kuis, dan hasilnya bergerak langsung di layar Anda.</li>
       <li>Klik <b>Tutup polling</b> untuk menghentikan jawaban baru (bisa <b>Buka lagi</b>), dan <b>Unduh hasil (Excel)</b> bila perlu.</li>
     </ol>
     ${baris(
@@ -122,7 +122,7 @@ export const BAGIAN = [
   { id: 'roda-langsung', judul: '6. Roda langsung: peserta masuk dari HP', isi: () => `
     <p>Tidak punya daftar nama? Biarkan peserta memasukkan sendiri nama mereka.</p>
     <ol>
-      <li>Di halaman roda, klik <b>Buka roda langsung</b>. Muncul PIN dan kode QR.</li>
+      <li>Di halaman roda, klik <b>Buka roda langsung</b>. Muncul PIN dan kode QR; klik <b>Perbesar PIN dan QR (untuk proyektor)</b> agar terbaca dari belakang kelas.</li>
       <li>Peserta membuka Kuiskan di HP, memasukkan PIN (atau memindai QR), dan mengetik nama. Nama mereka langsung masuk ke roda.</li>
       <li>Klik <b>Putar roda</b>. HP peserta yang terpilih <b>berkedip dan bergetar</b> dengan tulisan “Kamu terpilih!”.</li>
       <li>Selesai? Klik <b>Akhiri roda langsung</b>.</li>
