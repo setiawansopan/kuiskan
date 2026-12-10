@@ -8,8 +8,8 @@ const jalur = (uid, id) => ref(db, `roda/${uid}/${id}`);
 export const pantauRoda = (uid, cb, onErr) => onValue(ref(db, `roda/${uid}`), s => {
   const v = s.val() || {};
   cb(Object.entries(v).map(([id, r]) => ({
-    id, judul: r.judul, jumlah: Object.keys(r.nama || {}).length, updatedAt: r.updatedAt || 0
-  })).sort((a, b) => b.updatedAt - a.updatedAt));
+    id, judul: r.judul, jumlah: Object.keys(r.nama || {}).length, updatedAt: r.updatedAt || 0, createdAt: r.createdAt || r.updatedAt || 0
+  })).sort((a, b) => b.createdAt - a.createdAt));
 }, onErr);
 
 export async function muatRoda(uid, id) {

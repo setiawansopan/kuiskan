@@ -10,8 +10,8 @@ const jalurSesi = (pin, ...b) => ['polling', pin, ...b].join('/');
 /* ---------- definisi polling ---------- */
 export const pantauPoll = (uid, cb, onErr) => onValue(ref(db, `polls/${uid}`), s => {
   const v = s.val() || {};
-  cb(Object.entries(v).map(([id, p]) => ({ id, judul: p.judul, jenis: p.jenis, tanya: p.tanya, updatedAt: p.updatedAt || 0 }))
-    .sort((a, b) => b.updatedAt - a.updatedAt));
+  cb(Object.entries(v).map(([id, p]) => ({ id, judul: p.judul, jenis: p.jenis, tanya: p.tanya, updatedAt: p.updatedAt || 0, createdAt: p.createdAt || p.updatedAt || 0 }))
+    .sort((a, b) => b.createdAt - a.createdAt));
 }, onErr);
 
 export async function muatPoll(uid, id) {

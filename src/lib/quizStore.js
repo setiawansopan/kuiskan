@@ -8,8 +8,8 @@ export function pantauKuis(uid, cb, onErr) {
   return onValue(ref(db, `quizzes/${uid}`), s => {
     const v = s.val() || {};
     cb(Object.entries(v).map(([id, k]) => ({
-      id, judul: k.judul, mode: k.mode, jumlah: Object.keys(k.questions || {}).length, updatedAt: k.updatedAt || 0
-    })).sort((a, b) => b.updatedAt - a.updatedAt));
+      id, judul: k.judul, mode: k.mode, jumlah: Object.keys(k.questions || {}).length, updatedAt: k.updatedAt || 0, createdAt: k.createdAt || k.updatedAt || 0
+    })).sort((a, b) => b.createdAt - a.createdAt));
   }, onErr);
 }
 
