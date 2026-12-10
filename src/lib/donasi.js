@@ -21,12 +21,15 @@ export function tautanDonasiHeader(url = URL_DONASI) {
   return url ? `<a class="donasi-top" href="${esc(url)}" target="_blank" rel="noopener noreferrer">♥ Dukung</a>` : '';
 }
 
-// Kotak di bagian bawah halaman: ajakan membagikan ke WhatsApp, dan (bila ada tautan) ajakan donasi.
+// Kotak di bagian bawah halaman setelah login: ajakan membagikan ke WhatsApp, dan (bila ada tautan) ajakan donasi.
+// Di layar lebar keduanya berdampingan kiri-kanan; di HP bertumpuk.
 export function kotakDukungan(url = URL_DONASI, situs) {
-  const donasi = url ? `<p class="kecil">Kuiskan gratis dipakai. Dukunganmu membantu biaya server saat pemakaian makin ramai.</p>
-    <a class="btn sun sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">♥ Dukung Kuiskan</a>` : '';
-  return `<div class="dukungan-box">
-    <p><b>Kuiskan bermanfaat?</b> Yuk bagikan ke semua teman-temanmu.</p>
-    ${tombolBagikan(situs)}
-    ${donasi ? `<hr>${donasi}` : ''}</div>`;
+  const donasi = url ? `<div class="dukungan-kol">
+      <p>Kuiskan gratis dipakai. Dukunganmu membantu biaya server saat pemakaian makin ramai.</p>
+      <a class="btn sun sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">♥ Dukung Kuiskan</a></div>` : '';
+  return `<div class="dukungan-box ${url ? '' : 'tunggal'}">
+    <div class="dukungan-kol">
+      <p><b>Kuiskan bermanfaat?</b> Yuk bagikan ke semua teman-temanmu.</p>
+      ${tombolBagikan(situs)}</div>
+    ${donasi}</div>`;
 }

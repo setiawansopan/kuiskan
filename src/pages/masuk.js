@@ -1,6 +1,5 @@
 import { app, $ } from '../lib/dom.js';
 import { navigate } from '../router.js';
-import { kotakDukungan } from '../lib/donasi.js';
 
 export function halamanMasuk() {
   app().innerHTML = `<div class="center"><div class="card center-text">
@@ -11,7 +10,6 @@ export function halamanMasuk() {
       <button class="btn" type="submit">Gabung</button><p class="err" id="er" role="alert"></p></form>
     <div class="divider">atau</div>
     <a class="btn ghost" href="/login" data-link>Masuk sebagai pemateri</a>
-    ${kotakDukungan()}
   </div></div>`;
   $('#f').onsubmit = e => {
     e.preventDefault();

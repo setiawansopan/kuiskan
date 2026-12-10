@@ -18,6 +18,7 @@ describe('donasi', () => {
     const h = kotakDukungan('', 'https://kuiskan.netlify.app/');
     expect(h).toContain('wa.me');
     expect(h).not.toContain('Dukung Kuiskan');
+    expect(h).toContain('tunggal');
   });
   it('dengan tautan: membuka tab baru secara aman', () => {
     const h = kotakDukungan('https://trakteer.id/kuiskan', 'https://kuiskan.netlify.app/');
