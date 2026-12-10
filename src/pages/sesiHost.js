@@ -1,6 +1,6 @@
 // Layar pemandu (guru) untuk sesi langsung: lobi, soal, kunci, dan hasil akhir.
 // Seluruh keadaan berasal dari database, jadi memuat ulang halaman ini tidak menghentikan sesi.
-import qrcode from 'qrcode-generator';
+import { svgQr } from '../lib/qr.js';
 import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
@@ -18,10 +18,6 @@ const TUNGGU_TUTUP_MS = 1200; // beri waktu jawaban yang masih di jalan sebelum 
 
 const petunjuk = s => (s.type === 'multi' ? 'Pilih semua jawaban yang benar' : s.type === 'tf' ? 'Benar atau salah?' : 'Pilih satu jawaban');
 
-function svgQr(url) {
-  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-  return qr.createSvgTag({ cellSize: 1, margin: 2, scalable: true });
-}
 
 export function halamanSesiHost({ pin }) {
   sinkronWaktu();

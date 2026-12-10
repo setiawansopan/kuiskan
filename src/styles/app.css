@@ -228,3 +228,19 @@ textarea{resize:vertical}
 .kelas-nama small{font-weight:600;color:var(--muted)}
 .chip-x{background:none;border:0;color:inherit;margin-left:6px;padding:0 2px;font-size:1.1em;line-height:1;opacity:.7;cursor:pointer}
 .chip-x:hover{opacity:1}
+
+/* Roda Langsung */
+.live-panel{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#d9e2de)}
+.live-kepala{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.live-pin{font-size:2.2rem;font-weight:800;letter-spacing:.08em;line-height:1.1}
+.live-qr{width:130px;background:#fff;border:1px solid var(--line,#d9e2de);border-radius:var(--r-md);padding:6px}
+.live-qr svg{display:block;width:100%;height:auto}
+.live-panel .chip{background:var(--chip,#e6ece9);color:inherit}
+.live-panel .chip-x{color:inherit}
+.hp-terpilih{animation:kedip-terpilih .5s steps(1) infinite;color:#1b1b1b}
+.hp-terpilih .hp-kepala{background:transparent}
+.terpilih-emoji{font-size:4rem;margin:0}
+@keyframes kedip-terpilih{0%{background:#ffd23f}50%{background:#ff5d8f}100%{background:#ffd23f}}
+@media (prefers-reduced-motion: reduce){.hp-terpilih{animation:none;background:#ffd23f}}
+.live-panel #akhiri{margin-top:14px}
+.hp-terpilih .hp-kepala,.hp-terpilih .hp-pin{color:#1b1b1b}

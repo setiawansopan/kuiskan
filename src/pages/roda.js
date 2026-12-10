@@ -5,6 +5,9 @@ import { state } from '../lib/session.js';
 import { setPenjaga } from '../router.js';
 import { kerangka } from './dasbor.js';
 import { muatRoda, simpanRoda } from '../lib/rodaStore.js';
+import { svgQr } from '../lib/qr.js';
+import { daftarPeserta } from '../lib/rodaLive.js';
+import { bukaRodaLive, rodaLiveAktif, pantauRodaLiveGuru, umumkanTerpilih, keluarkanDariRoda, tutupRodaLive } from '../lib/rodaLiveStore.js';
 import { parseNama, normalRoda, periksaRoda, pilihIndeks, sudutAkhir, indeksDiPenunjuk, easeOut, warnaIrisan, acak, BATAS_RODA, DUA_PI } from '../lib/roda.js';
 
 const DURASI_MS = 4800;
@@ -17,7 +20,9 @@ export async function halamanRoda({ id }) {
   try { r = await muatRoda(uid, id); } catch (e) { r = null; }
   if (!r) { $('#isi').innerHTML = '<h1>Daftar tidak ditemukan</h1><a class="btn ghost sm" href="/dasbor" data-link>← Kembali ke dasbor</a>'; return; }
   const dibuat = r.createdAt;
-  let judul = r.judul, nama = r.nama.slice(), sisa = nama.slice();
+  let judul = r.judul, manual = r.nama.slice(), nama = manual.slice(), sisa = nama.slice();
+  // Roda Langsung: sisaUid sejajar dengan sisa (uid peserta pemilik nama); kosong pada roda biasa.
+  let sisaUid = [], live = null, sudah = new Set(), tunda = false;
   let sudut = 0, memutar = false, hapusSetelah = true, pemenang = [], terpilih = '', kotor = false, simpan = false, rafId = 0, mati = false;
 
   const tandai = () => { kotor = true; const s = $('#status'); if (s) s.textContent = 'Ada perubahan yang belum disimpan'; };
@@ -39,6 +44,7 @@ export async function halamanRoda({ id }) {
         <p class="muted" id="hitung"></p>
         <label class="cek"><input type="checkbox" id="buang" checked> Keluarkan nama dari roda setelah terpilih</label>
         <button class="btn ghost sm" id="reset" type="button" style="margin-top:10px">Kembalikan semua nama ke roda</button>
+        <div class="live-panel" id="live"></div>
       </section>
       <section class="roda-kanan">
         <div class="roda-wadah"><span class="roda-penunjuk" aria-hidden="true"></span><canvas id="kanvas" width="520" height="520" role="img" aria-label="Roda putar"></canvas></div>
@@ -85,12 +91,14 @@ export async function halamanRoda({ id }) {
 
   function segarkanInfo() {
     const t = $('#hitung');
-    t.textContent = `${nama.length} nama di daftar${nama.length !== sisa.length ? ` · ${sisa.length} masih di roda` : ''}`;
+    t.textContent = live ? `${nama.length} peserta${nama.length !== sisa.length ? ` · ${sisa.length} masih di roda` : ''} (nama dari peserta, bukan dari daftar)`
+      : `${nama.length} nama di daftar${nama.length !== sisa.length ? ` · ${sisa.length} masih di roda` : ''}`;
     const b = $('#putar');
     b.disabled = memutar || sisa.length < BATAS_RODA.minimalPutar;
     b.textContent = memutar ? 'Memutar…' : 'Putar roda';
     $('#reset').disabled = memutar || sisa.length === nama.length;
-    $('#nm').disabled = memutar;
+    $('#nm').disabled = memutar || !!live;
+    const bk = $('#buka'); if (bk) bk.disabled = memutar;
     $('#hasil').innerHTML = terpilih ? `<span class="roda-selamat">🎉</span><b>${esc(terpilih)}</b>`
       : sisa.length === 1 ? `<span class="muted">Tinggal satu nama: <b>${esc(sisa[0])}</b></span>`
         : !sisa.length ? '<span class="muted">Semua nama sudah terpilih. Kembalikan ke roda untuk mengundi lagi.</span>'
@@ -112,22 +120,35 @@ export async function halamanRoda({ id }) {
       if (t < 1) { rafId = requestAnimationFrame(langkah); return; }
       sudut = akhir % DUA_PI;
       const menang = sisa[indeksDiPenunjuk(akhir, n)];
+      const uidMenang = sisaUid[idx];
       terpilih = menang; pemenang.unshift(menang);
-      if (hapusSetelah) sisa.splice(idx, 1);
+      if (hapusSetelah) { sisa.splice(idx, 1); sisaUid.splice(idx, 1); if (uidMenang) sudah.add(uidMenang); }
       memutar = false; sudut = hapusSetelah ? 0 : sudut;
-      gambarRoda(); segarkanInfo();
+      if (live && uidMenang) {
+        live.nomor += 1;
+        umumkanTerpilih(live.pin, uidMenang, menang, live.nomor).catch(() => { $('#er').textContent = 'Pemenang belum terkirim ke HP peserta. Periksa koneksi.'; });
+      }
+      if (tunda) { tunda = false; terapkanLive(); sudut = 0; }
+      gambarRoda(); segarkanInfo(); panelPeserta();
     };
     rafId = requestAnimationFrame(langkah);
   }
 
   $('#putar').onclick = putar;
   $('#buang').onchange = e => { hapusSetelah = e.target.checked; };
-  $('#reset').onclick = () => { if (memutar) return; sisa = nama.slice(); terpilih = ''; sudut = 0; gambarRoda(); segarkanInfo(); };
+  $('#reset').onclick = () => {
+    if (memutar) return;
+    sudah.clear(); terpilih = ''; sudut = 0;
+    if (live) terapkanLive(); else { sisa = nama.slice(); sisaUid = []; }
+    gambarRoda(); segarkanInfo();
+  };
   $('#jd').oninput = e => { judul = e.target.value; tandai(); };
   $('#nm').oninput = e => {
     if (memutar) return;
     const h = parseNama(e.target.value);
-    nama = h.nama; sisa = nama.slice(); terpilih = ''; sudut = 0; tandai();
+    manual = h.nama; tandai();
+    if (live) return;
+    nama = manual.slice(); sisa = nama.slice(); terpilih = ''; sudut = 0;
     $('#er').textContent = h.kelebihan ? `Maksimal ${BATAS_RODA.jumlah} nama; ${h.kelebihan} nama terakhir tidak ikut.` : h.dipotong ? `Nama lebih dari ${BATAS_RODA.nama} huruf dipotong.` : '';
     gambarRoda(); segarkanInfo();
   };
@@ -135,14 +156,80 @@ export async function halamanRoda({ id }) {
     if (simpan) return; simpan = true;
     const er = $('#er'), sv = $('#sv'); er.textContent = ''; sv.disabled = true;
     try {
-      const bersih = normalRoda({ judul, nama });
+      const bersih = normalRoda({ judul, nama: manual });
       const masalah = periksaRoda(bersih);
       if (masalah) { er.textContent = masalah; return; }
       await simpanRoda(uid, id, bersih, dibuat);
       kotor = false; $('#status').textContent = 'Tersimpan ✓';
     } catch (x) { er.textContent = 'Gagal menyimpan. Periksa koneksi lalu coba lagi.'; } finally { simpan = false; sv.disabled = false; }
   };
-  gambarRoda(); segarkanInfo();
 
-  return { cleanup: () => { mati = true; cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
+  /* ---------- Roda Langsung ---------- */
+  function terapkanLive() {
+    const d = daftarPeserta(live.peserta), tersisa = d.filter(x => !sudah.has(x.uid));
+    nama = d.map(x => x.nama); sisa = tersisa.map(x => x.nama); sisaUid = tersisa.map(x => x.uid);
+  }
+  function panelPeserta() {
+    const el = $('#livePeserta'); if (!el || !live) return;
+    const d = daftarPeserta(live.peserta);
+    el.innerHTML = `<p role="status"><b>${d.length}</b> peserta sudah masuk</p>` + (d.length
+      ? `<div class="chip-daftar rata" id="chipLive">${d.map(x => `<span class="chip">${esc(x.nama)}<button type="button" class="chip-x" data-uid="${esc(x.uid)}" aria-label="Keluarkan ${esc(x.nama)}">×</button></span>`).join('')}</div>`
+      : '<p class="muted">Menunggu peserta. Minta mereka memindai kode QR atau memasukkan PIN.</p>');
+  }
+  function panelLive() {
+    const el = $('#live'); if (!el) return;
+    if (!live) {
+      el.innerHTML = `<h3>Roda langsung</h3>
+        <p class="muted">Peserta masuk sendiri lewat PIN atau QR dan namanya mengisi roda. HP peserta yang terpilih berkedip dan bergetar.</p>
+        <button class="btn ghost sm" id="buka" type="button">Buka roda langsung</button><p class="err" id="erLive" role="alert"></p>`;
+      $('#buka').onclick = bukaLive; segarkanInfo(); return;
+    }
+    const url = `${location.origin}/join/${live.pin}`;
+    el.innerHTML = `<h3>Roda langsung</h3>
+      <div class="live-kepala"><div><p class="muted">Buka <b>${esc(location.host)}</b> lalu masukkan PIN:</p>
+        <div class="live-pin" aria-label="PIN ${esc(live.pin)}">${esc(live.pin.slice(0, 3))} ${esc(live.pin.slice(3))}</div></div>
+        <div class="live-qr" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div></div>
+      <div id="livePeserta"></div>
+      <button class="btn ghost sm" id="akhiri" type="button">Akhiri roda langsung</button><p class="err" id="erLive" role="alert"></p>`;
+    $('#akhiri').onclick = akhiriLive;
+    $('#livePeserta').onclick = async e => {
+      const b = e.target.closest('.chip-x'); if (!b) return;
+      try { await keluarkanDariRoda(live.pin, b.dataset.uid); } catch (x) { $('#erLive').textContent = 'Gagal mengeluarkan peserta.'; }
+    };
+    panelPeserta(); segarkanInfo();
+  }
+  function mulaiLive(pin) {
+    live = { pin, peserta: {}, nomor: 0, off: null };
+    sudah = new Set(); terpilih = ''; sudut = 0;
+    live.off = pantauRodaLiveGuru(pin, v => {
+      if (!live || live.pin !== pin) return;
+      if (!v) { selesaiLokal(); return; }          // ditutup dari tempat lain
+      live.peserta = v.peserta || {}; live.nomor = v.terpilih ? v.terpilih.no : 0;
+      if (memutar) { tunda = true; return; }
+      terapkanLive(); sudut = 0; gambarRoda(); segarkanInfo(); panelPeserta();
+    }, () => { const e = $('#erLive'); if (e) e.textContent = 'Koneksi roda langsung terputus.'; });
+    terapkanLive(); gambarRoda(); panelLive();
+  }
+  function selesaiLokal() {
+    if (live && live.off) live.off();
+    live = null; sudah = new Set(); tunda = false; terpilih = ''; sudut = 0;
+    nama = manual.slice(); sisa = nama.slice(); sisaUid = [];
+    gambarRoda(); panelLive();
+  }
+  async function bukaLive() {
+    if (memutar) return;
+    const b = $('#buka'); b.disabled = true; $('#erLive').textContent = '';
+    try { mulaiLive(await bukaRodaLive(uid, id, judul)); } catch (x) { b.disabled = false; $('#erLive').textContent = 'Gagal membuka roda langsung. Periksa koneksi lalu coba lagi.'; }
+  }
+  async function akhiriLive() {
+    if (memutar || !live) return;
+    if (!confirm('Akhiri roda langsung? Peserta tidak bisa lagi menerima undian.')) return;
+    const pin = live.pin;
+    try { await tutupRodaLive(pin, uid); selesaiLokal(); } catch (x) { $('#erLive').textContent = 'Gagal mengakhiri. Coba lagi.'; }
+  }
+
+  gambarRoda(); segarkanInfo(); panelLive();
+  rodaLiveAktif(uid, id).then(pin => { if (pin && !mati && !live) mulaiLive(pin); }).catch(() => {});
+
+  return { cleanup: () => { mati = true; if (live && live.off) live.off(); cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
 }

@@ -1,5 +1,5 @@
 // Layar pemandu untuk polling: PIN dan QR, hasil yang bergerak langsung, tutup/buka, dan unduh Excel.
-import qrcode from 'qrcode-generator';
+import { svgQr } from '../lib/qr.js';
 import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
@@ -13,10 +13,6 @@ const excel = () => import('../lib/excel.js');
 const pinTampil = pin => `${pin.slice(0, 3)} ${pin.slice(3)}`;
 const MAKS_KATA = 60;
 
-function svgQr(url) {
-  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-  return qr.createSvgTag({ cellSize: 1, margin: 2, scalable: true });
-}
 const persen = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 
 export function halamanPollingHost({ pin }) {
