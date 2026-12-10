@@ -12,6 +12,7 @@ import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../li
 const excel = () => import('../lib/excel.js');
 import { KAIH7 } from '../templates/kaih7.js';
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
+import { tautanDonasiHeader, kotakDonasi } from '../lib/donasi.js';
 
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
@@ -21,9 +22,10 @@ export function kerangka(aktif, isi) {
       <a href="/dasbor" data-link ${aktif === 'dasbor' ? 'aria-current="page"' : ''}>Dasbor</a>
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
       ${state.isAdmin ? `<a href="/admin" data-link ${aktif === 'admin' ? 'aria-current="page"' : ''}>Admin</a>` : ''}
-    </nav><span class="sp"></span><span class="who">${nama}</span>
+    </nav><span class="sp"></span>${tautanDonasiHeader()}<span class="who">${nama}</span>
     <button class="link" id="out" type="button" style="color:var(--chalk)">Keluar</button></div></header>
-    <main class="page" id="isi">${isi}</main>`;
+    <main class="page" id="isi">${isi}</main>
+    <footer class="page-foot">${kotakDonasi()}</footer>`;
   $('#out').onclick = () => keluar();
 }
 
