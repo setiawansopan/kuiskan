@@ -10,9 +10,12 @@ export const soalBaru = (type = 'single') => ({
   o: type === 'tf' ? ['Benar', 'Salah'] : ['', '', '', '']
 });
 
+// Kuis baru langsung disimpan sebagai draf, dan aturan database menolak teks soal atau pilihan yang kosong.
+// Karena itu soal pertamanya diberi isi awal yang sah, yang tinggal diubah di editor.
 export const kuisBaru = () => ({
   judul: 'Kuis tanpa judul', deskripsi: '', mode: 'survei', tampilNama: true, streak: false,
-  kesimpulan: null, questions: [soalBaru()]
+  kesimpulan: null,
+  questions: [{ ...soalBaru(), t: 'Tulis pertanyaan di sini', o: ['Pilihan A', 'Pilihan B', '', ''] }]
 });
 
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
