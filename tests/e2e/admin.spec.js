@@ -40,12 +40,14 @@ test('admin menambah guru, guru masuk dengan username atau email', async ({ page
   await g.waitForURL('**/dasbor');
   await expect(g.locator('header')).toContainText('Bu Sari');
   await g.click('#out');
+  await g.waitForURL('**/login');            // tunggu keluar selesai sebelum membuka login lagi
   // ... dan dengan email
   await g.goto('/login');
   await g.fill('#email', email); await g.fill('#pw', 'sandi-awal1');
   await g.click('form#f button[type=submit]');
   await g.waitForURL('**/dasbor');
   await g.click('#out');
+  await g.waitForURL('**/login');            // tunggu keluar selesai sebelum membuka login lagi
   // sandi salah dan username tak dikenal sama-sama ditolak dengan pesan yang sama
   for (const [id, pw] of [[user, 'salah123'], ['tidak.ada', 'sandi-awal1']]) {
     await g.goto('/login');
