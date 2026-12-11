@@ -1,7 +1,7 @@
 import './styles/app.css';
 import { route, navigate, startRouter, render } from './router.js';
 import { state, onSession, pantauKoneksi } from './lib/session.js';
-import { halamanMasuk } from './pages/masuk.js';
+import { halamanLanding } from './pages/landing.js';
 import { halamanLogin } from './pages/login.js';
 import { halamanPanduan } from './pages/panduan.js';
 import { halamanDasbor } from './pages/dasbor.js';
@@ -26,7 +26,7 @@ const guru = fn => params => {
   return fn(params);
 };
 
-route('/', halamanMasuk);
+route('/', halamanLanding);   // halaman awal: kotak PIN untuk siswa, tombol Masuk untuk guru
 // PIN yang sama dipakai untuk sesi kuis, polling, dan roda langsung; cek dulu mana yang berjalan.
 route('/join/:pin', async ({ pin }) => {
   if (!/^\d{6}$/.test(pin)) return halamanPeserta(pin);

@@ -6,7 +6,7 @@ const DIR = '/img/panduan/';
 
 // Gambar dibuat oleh `npm run panduan:gambar` (scripts/panduan-gambar.mjs): [lebar, tinggi] berkas aslinya.
 export const GAMBAR = {
-  '01-halaman-awal': [630, 693], '02-daftar': [630, 1043], '03-cek-email': [630, 693], '04-dasbor-kosong': [1650, 780],
+  '01-halaman-awal': [1650, 960], '02-daftar': [630, 1043], '03-cek-email': [630, 693], '04-dasbor-kosong': [1650, 780],
   '05-editor-atas': [1650, 840], '06-editor-soal': [1590, 1071], '07-dasbor-kuis': [1650, 780],
   '08-hp-gabung': [780, 1560], '09-lobi': [1650, 1050], '10-hp-menunggu': [780, 1560], '11-host-soal': [1650, 1050],
   '12-hp-soal': [780, 1560], '13-host-hasil-soal': [1650, 1050], '14-hp-benar': [780, 1560], '15-peringkat': [1650, 1050],
@@ -30,14 +30,14 @@ export const BAGIAN = [
   { id: 'mendaftar', judul: '1. Membuat akun (daftar manual)', isi: () => `
     <p>Anda perlu akun hanya untuk <b>membuat</b> kuis, polling, dan roda. Peserta tidak perlu akun: mereka cukup memasukkan PIN.</p>
     <ol>
-      <li>Buka halaman awal Kuiskan, lalu pilih <b>Masuk sebagai pemateri</b>.</li>
+      <li>Buka halaman awal Kuiskan, lalu klik <b>Masuk</b> di kanan atas (atau tombol <b>Buat kuis gratis</b>).</li>
       <li>Pilih <b>Belum punya akun? Daftar</b>.</li>
       <li>Isi <b>Nama</b>, <b>Email</b>, dan <b>Kata sandi</b> (minimal 6 karakter). Klik ikon mata di kolom kata sandi untuk melihat apa yang Anda ketik, lalu klik <b>Daftar</b>.</li>
       <li>Kuiskan mengirim <b>email aktivasi</b> ke alamat tadi. Buka email itu dan klik tautannya. Bila tidak ada, periksa folder Spam atau Promosi.</li>
       <li>Kembali ke Kuiskan, klik <b>Saya sudah mengaktifkan, lanjut</b>. Anda langsung masuk ke dasbor.</li>
     </ol>
+    ${gbr('01-halaman-awal', 'Halaman awal Kuiskan: kotak PIN Gabung permainan untuk siswa dan tombol Masuk untuk guru', 'Halaman awal. Guru klik “Masuk”, siswa memasukkan PIN.')}
     ${baris(
-      gbr('01-halaman-awal', 'Halaman awal Kuiskan dengan kolom PIN dan tombol Masuk sebagai pemateri', 'Halaman awal. Pilih “Masuk sebagai pemateri”.', 'kartu'),
       gbr('02-daftar', 'Formulir pembuatan akun pemateri', 'Isi nama, email, dan kata sandi.', 'kartu'),
       gbr('03-cek-email', 'Layar Cek email Anda setelah mendaftar', 'Setelah mendaftar, aktifkan akun lewat email.', 'kartu')
     )}
@@ -138,7 +138,7 @@ export const BAGIAN = [
     <p>Peserta <b>tidak perlu membuat akun</b>. Cukup:</p>
     <ol>
       <li>Buka alamat Kuiskan yang ditampilkan guru, atau pindai kode QR di layar.</li>
-      <li>Masukkan <b>PIN 6 angka</b> dari layar guru, lalu klik <b>Gabung</b>.</li>
+      <li>Masukkan <b>PIN 6 angka</b> dari layar guru di kotak <b>Gabung permainan</b> pada halaman awal, lalu klik <b>Ayo main!</b></li>
       <li>Ketik nama, lalu tunggu guru memulai.</li>
     </ol>
     <p>PIN yang sama dipakai untuk kuis, polling, dan roda langsung. Kuiskan mengenali sendiri jenis kegiatannya.</p>` }
