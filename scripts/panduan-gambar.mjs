@@ -261,11 +261,17 @@ async function utama() {
     for (const x of pt) await x.c.close();
 
     console.log('Timer');
-    await page.click('nav a[href="/timer"]');
-    await page.waitForSelector('#angka');
+    await page.click('.tab[data-t=timer]');
+    await page.waitForSelector('#mulaiTimer');
     await page.click('[data-m="5"]');
     await page.evaluate(() => window.scrollTo(0, 0)); await tunda(300);
-    await foto(page, '26-timer', { fullPage: true, clip: { x: 0, y: 0, width: 1100, height: 1060 } });
+    await foto(page, '26-timer', { fullPage: true, clip: { x: 0, y: 0, width: 1100, height: 1000 } });
+    await page.goto(new URL('/timer', page.url()).href);   // dibuka langsung: menunggu dimulai, angkanya tetap 05:00
+    await page.waitForSelector('#angka');
+    await tunda(500);
+    await foto(page, '27-timer-layar');
+    await page.click('#keluar');
+    await page.waitForSelector('.tab[data-t=timer]');
     await desk.close();
     console.log('Selesai:', KELUAR);
   } catch (e) {

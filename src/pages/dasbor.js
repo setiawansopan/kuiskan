@@ -16,6 +16,11 @@ import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
 import { tautanDonasiHeader, kotakDukungan } from '../lib/donasi.js';
 import { catatJumlah } from '../lib/statStore.js';
 import { menuAksi, butirMenu, tautanMenu, pasangMenu } from '../lib/menu.js';
+import { drawTimerAtur, pasangTimerAtur } from './timerAtur.js';
+import { bacaPilihan } from '../lib/timerPref.js';
+
+// Tab yang dibuka saat dasbor muncul berikutnya (mis. kembali dari layar timer); dipakai sekali.
+export const awalDasbor = { tab: null };
 
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
@@ -23,7 +28,6 @@ export function kerangka(aktif, isi) {
     <span class="mark" aria-label="Kuiskan" role="img">K</span>
     <nav style="display:flex;gap:4px;flex-wrap:wrap">
       <a href="/dasbor" data-link ${aktif === 'dasbor' ? 'aria-current="page"' : ''}>Dasbor</a>
-      <a href="/timer" data-link ${aktif === 'timer' ? 'aria-current="page"' : ''}>Timer</a>
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
       <a href="/panduan" data-link>Panduan</a>
       ${state.isAdmin ? `<a href="/admin" data-link ${aktif === 'admin' ? 'aria-current="page"' : ''}>Admin</a>` : ''}
@@ -38,11 +42,14 @@ const JENIS = {
   kuis: { judul: 'Kuis' },
   polling: { judul: 'Polling', kosong: 'Belum ada polling', info: 'Kumpulkan pendapat peserta tanpa timer: pilihan ganda, awan kata, atau skala.' },
   roda: { judul: 'Roda Putar', kosong: 'Belum ada daftar nama', info: 'Undi nama dengan roda putar dan simpan daftar kelas.' },
-  tanya: { judul: 'Tanya Jawab' }
+  tanya: { judul: 'Tanya Jawab' },
+  timer: { judul: 'Timer' }
 };
 
 export function halamanDasbor() {
-  let tab = 'kuis', daftar = null, off = null, pesan = '', pinAktif = null;
+  let tab = awalDasbor.tab && JENIS[awalDasbor.tab] ? awalDasbor.tab : 'kuis', daftar = null, off = null, pesan = '', pinAktif = null;
+  awalDasbor.tab = null;
+  const pilTimer = bacaPilihan(); let hentiTimer = null;
   let daftarPoll = null, daftarRoda = null, offPoll = null, offRoda = null, pollAktif = null, tanyaPin = null, judulTanya = '';
   // Daftar nama (Roda Putar) yang dipakai sebagai daftar kelas saat memainkan kuis; '' = peserta mengetik nama sendiri.
   const KUNCI_KELAS = 'kuiskan-kelas-pilihan';
@@ -168,7 +175,9 @@ export function halamanDasbor() {
   function drawIsi() {
     // Halaman bisa sudah berganti (mis. setelah membuat kuis lalu pindah ke editor).
     if (!$('#tabisi')) return;
-    $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis() : tab === 'polling' ? drawPolling() : tab === 'tanya' ? drawTanya() : drawRoda();
+    if (hentiTimer) { hentiTimer(); hentiTimer = null; }
+    $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis() : tab === 'polling' ? drawPolling() : tab === 'tanya' ? drawTanya() : tab === 'timer' ? drawTimerAtur() : drawRoda();
+    if (tab === 'timer') { hentiTimer = pasangTimerAtur(pilTimer); return; }
     if (tab === 'tanya') return pasangTanya();
     if (tab === 'polling') return pasangPolling();
     if (tab === 'roda') return pasangRoda();
@@ -240,5 +249,5 @@ export function halamanDasbor() {
   offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { lepasMenu(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
+  return { cleanup: () => { lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }

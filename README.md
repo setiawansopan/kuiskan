@@ -16,7 +16,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
 | 6 | Roda Langsung: peserta masuk lewat PIN/QR, nama mengisi roda, HP yang terpilih berkedip; admin menambah akun guru (username/email) | Selesai |
-| 7 | Bagi kelompok acak, Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (`/timer`) | Selesai |
+| 7 | Bagi kelompok acak, Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (tab di dasbor + layar `/timer`) | Selesai |
 
 ## Fitur saat ini
 
@@ -147,16 +147,21 @@ Anonim di sini berarti guru dan teman tidak melihat siapa penanyanya di antarmuk
 
 ## Timer kelas
 
-Halaman `/timer` (menu **Timer** di bilah atas) berupa hitung mundur besar untuk kerja kelompok atau diskusi.
+Hitung mundur besar untuk kerja kelompok atau diskusi, dengan dua bagian:
 
-- Pilih cepat 1, 2, 3, 5, 10, 15, 20, 30 menit, atau isi waktu sendiri (1 detik sampai 3 jam). Tombol **Mulai**, **Jeda**,
-  **Lanjutkan**, **Atur ulang**, dan **Layar penuh** untuk proyektor.
-- Warna berubah saat waktu hampir habis (seperempat terakhir, paling lama semenit) dan genting (10 detik terakhir); layar
-  berkedip merah saat habis.
-- Bunyi alarm bisa dipilih: bel, lonceng, bip, fanfare, atau senyap. Ada pengatur volume, tombol **Coba suara**, dan opsi mengulang
-  alarm (berhenti sendiri setelah semenit atau saat dimatikan). Bunyi dibuat dengan Web Audio, tanpa berkas suara.
-- Hitungan memakai jam perangkat (bukan sekadar ketukan), sehingga tetap akurat bila tab sempat tidak aktif; layar dijaga tetap
-  menyala bila peramban mendukung. Pilihan terakhir disimpan di peramban (`kuiskan-timer`). Timer tidak memakai database.
+- **Tab Timer di dasbor** (`src/pages/timerAtur.js`): penjelasan dan pengaturan. Pilih cepat 1, 2, 3, 5, 10, 15, 20, 30 menit, atau isi waktu
+  sendiri (1 detik sampai 3 jam). Pilih bunyi alarm (bel, lonceng, bip, fanfare, atau senyap), volume, tombol **Coba suara**, dan opsi
+  mengulang alarm (berhenti sendiri setelah semenit atau saat dimatikan). Bunyi dibuat dengan Web Audio, tanpa berkas suara.
+  Pilihan disimpan di peramban (`kuiskan-timer`, lewat `src/lib/timerPref.js`).
+- **Layar timer** (`/timer`, `src/pages/timer.js`): halaman penuh tanpa bilah atas yang dibuka tombol **Mulai timer** dan langsung berjalan.
+  Tombol **Jeda/Lanjutkan**, **Atur ulang**, **Layar penuh**, dan **Keluar** (kembali ke tab Timer). Warna berubah saat waktu hampir habis
+  (seperempat terakhir, paling lama semenit) dan genting (10 detik terakhir); layar berkedip merah saat habis. Bila `/timer` dibuka langsung
+  (mis. dimuat ulang), timer menunggu tombol **Mulai**.
+
+Tombol **Mulai timer** meminta layar penuh peramban dalam klik yang sama (peramban hanya mengizinkannya setelah klik); iPhone tidak
+mendukung layar penuh untuk halaman web, tetapi layarnya tetap besar dan bersih. Hitungan memakai jam perangkat (bukan sekadar ketukan),
+sehingga tetap akurat bila tab sempat tidak aktif, dan layar dijaga tetap menyala bila peramban mendukung. Satu pemutar alarm
+dipakai bersama tab dan layar timer agar izin bunyi dari klik **Mulai timer** terbawa. Timer tidak memakai database.
 
 ## Format Excel
 
@@ -354,13 +359,14 @@ src/
     tanya.js           model tanya jawab: batas, urutan suara, pengelompokan, lembar Excel
     tanyaStore.js      baca/tulis tanya jawab (tanya/<pin>), pertanyaan, dan suara
     timer.js           hitungan timer: format waktu, tahap warna, kemajuan
+    timerPref.js       pilihan timer yang disimpan di peramban (lama waktu, alarm)
     alarm.js           bunyi alarm timer (Web Audio, tanpa berkas suara)
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
   pages/               landing (halaman awal + kotak PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
                        polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda,
-                       tanya jawab (tanyaHost, pesertaTanya), timer
+                       tanya jawab (tanyaHost, pesertaTanya), timer (timerAtur = tab di dasbor, timer = layar penuh)
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 scripts/panduan-gambar.mjs  pembuat tangkapan layar untuk halaman panduan (public/img/panduan)
