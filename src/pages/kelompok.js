@@ -6,6 +6,7 @@ import { navigate } from '../router.js';
 import { svgQr } from '../lib/qr.js';
 import { bukaQrLayar } from '../lib/qrLayar.js';
 import { sinkronWaktu } from '../lib/sesiStore.js';
+import { pelapor, catatAlat } from '../lib/analitikStore.js';
 import { kerangka } from './dasbor.js';
 import { pantauRoda, muatRoda } from '../lib/rodaStore.js';
 import { parseNama, BATAS_RODA } from '../lib/roda.js';
@@ -77,6 +78,7 @@ export function halamanKelompokKetik() {
     $('#kelEr').textContent = er;
     if (er) return;
     kelompok = bagiKelompok(daftarNama().map(nama => ({ nama })), a);
+    catatAlat('kelompok');
     gambar();
   }
   $('#kelNama').oninput = () => { hitung(); if (kelompok.length) { kelompok = []; gambar(); } };
@@ -107,6 +109,7 @@ export function halamanKelompokKetik() {
 /* ---------- 2) peserta masuk sendiri: /kelompok/:pin ---------- */
 export function halamanKelompokHost({ pin }) {
   sinkronWaktu();
+  const lapor = pelapor('kelompok', pin);
   let S = null, mati = false, sibuk = false, dibangun = false, off = null, nilaiDiisi = false;
   const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
   const pesan = (judul, isi) => panggung(`<div class="p-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p><a class="btn sun sm" href="/dasbor" data-link>← Kembali ke dasbor</a></div>`);
@@ -181,9 +184,10 @@ export function halamanKelompokHost({ pin }) {
     if (mati) return;
     if (!v || v.host !== login.user.uid) { dibangun = false; return pesan('Sesi tidak ditemukan', 'PIN ini sudah ditutup atau bukan milik akun ini.'); }
     S = v;
+    lapor.perbarui(Object.keys(v.peserta || {}).length);
     if (!dibangun) bangun();
     perbarui();
   }, () => { if (!mati) pesan('Tidak bisa terhubung', 'Periksa koneksi internet, lalu muat ulang halaman.'); });
 
-  return { cleanup: () => { mati = true; if (off) off(); } };
+  return { cleanup: () => { mati = true; if (off) off(); lapor.henti(); } };
 }

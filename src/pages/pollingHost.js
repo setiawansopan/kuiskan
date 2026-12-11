@@ -8,6 +8,7 @@ import { HURUF } from '../lib/quiz.js';
 import { normalPoll, rekapPoll, ukuranKata, hasilKeSheet, JENIS_POLL, STATUS_POLL } from '../lib/polling.js';
 import { pantauPollingGuru, ubahStatusPolling, hapusPolling, hapusKataPolling } from '../lib/pollStore.js';
 import { sinkronWaktu } from '../lib/sesiStore.js';
+import { pelapor } from '../lib/analitikStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
 
 const excel = () => import('../lib/excel.js');
@@ -17,6 +18,7 @@ const MAKS_KATA = 60;
 const persen = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 
 export function halamanPollingHost({ pin }) {
+  const lapor = pelapor('polling', pin);
   sinkronWaktu();
   let S = null, poll = null, mati = false, sibuk = false, dibangun = false, off = null;
   const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
@@ -101,9 +103,10 @@ export function halamanPollingHost({ pin }) {
     if (mati) return;
     if (!v) { S = null; dibangun = false; return pesan('Polling tidak ditemukan', 'PIN ini tidak punya polling, atau sudah dihapus.'); }
     S = v; poll = normalPoll(v.poll);
+    lapor.perbarui(Object.keys(v.jawab || {}).length);
     if (!dibangun) bangun();
     segarkan();
   }, () => { if (!mati) pesan('Tidak bisa membuka polling', 'Polling ini bukan milik akun Anda, atau koneksi bermasalah.'); });
 
-  return { cleanup: () => { mati = true; if (off) off(); } };
+  return { cleanup: () => { mati = true; if (off) off(); lapor.henti(); } };
 }

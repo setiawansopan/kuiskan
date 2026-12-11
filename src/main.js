@@ -19,6 +19,9 @@ import { halamanPesertaTanya } from './pages/pesertaTanya.js';
 import { halamanKelompokKetik, halamanKelompokHost } from './pages/kelompok.js';
 import { halamanPesertaKelompok } from './pages/pesertaKelompok.js';
 import { halamanTimer } from './pages/timer.js';
+import { halamanPrivasi } from './pages/privasi.js';
+import { halamanAdminAnalisis } from './pages/adminAnalisis.js';
+import { pasangCfAnalytics } from './lib/cfAnalytics.js';
 import { pastikanMasuk } from './lib/sesiStore.js';
 import { pollingAda } from './lib/pollStore.js';
 import { rodaLiveAda } from './lib/rodaLiveStore.js';
@@ -46,6 +49,7 @@ route('/join/:pin', async ({ pin }) => {
   } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
   return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : jenis === 'tanya' ? halamanPesertaTanya(pin) : jenis === 'kelompok' ? halamanPesertaKelompok(pin) : halamanPeserta(pin);
 });
+route('/privasi', halamanPrivasi);   // terbuka untuk siapa saja
 route('/panduan', halamanPanduan);   // terbuka untuk siapa saja, tanpa login
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
@@ -61,6 +65,8 @@ route('/tanya/:pin', guru(({ pin }) => halamanTanyaHost({ pin })));
 route('/timer', guru(halamanTimer));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
+route('/admin/analisis', guru(() => (state.isAdmin ? halamanAdminAnalisis() : navigate('/dasbor', true))));
+
 let started = false, last = null, lastBlocked = false, lastMenunggu = false;
 onSession(s => {
   const uid = s.user ? s.user.uid : null;
@@ -72,3 +78,4 @@ onSession(s => {
 });
 pantauKoneksi();
 pasangDukung();
+pasangCfAnalytics();

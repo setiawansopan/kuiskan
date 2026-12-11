@@ -2,6 +2,7 @@
 import { ref, get, set, update, remove, onValue, serverTimestamp } from 'firebase/database';
 import { signInAnonymously } from 'firebase/auth';
 import { auth, db } from '../firebase.js';
+import { catatSesi } from './analitikStore.js';
 import { muatKuis } from './quizStore.js';
 import { buatPin, dataSesi, STATUS } from './sesi.js';
 import { kodeJawaban } from './skor.js';
@@ -35,6 +36,7 @@ export async function buatSesi(uid, kuisId, kelas = null) {
     const ada = await Promise.all([get(ref(db, jalur(pin, 'host'))), ...['polling', 'rodaLive', 'tanya', 'kelompok'].map(k => get(ref(db, `${k}/${pin}/host`)))]);
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'sesi', dibuat: sekarang } });
+    catatSesi('kuis');
     simpanSesiAktif(pin);
     return pin;
   }

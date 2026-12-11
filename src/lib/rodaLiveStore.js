@@ -1,6 +1,7 @@
 // Operasi Firebase untuk Roda Langsung: rodaLive/<pin>.
 import { ref, get, set, update, onValue } from 'firebase/database';
 import { db } from '../firebase.js';
+import { catatSesi } from './analitikStore.js';
 import { buatPin } from './sesi.js';
 import { dataRodaLive, namaPeserta } from './rodaLive.js';
 import { waktuServer } from './sesiStore.js';
@@ -22,6 +23,7 @@ export async function bukaRodaLive(uid, daftarId, judul) {
     const ada = await Promise.all(['sessions', 'polling', 'rodaLive', 'tanya', 'kelompok'].map(k => get(ref(db, `${k}/${pin}/host`))));
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'roda', dibuat: data.createdAt } });
+    catatSesi('roda');
     simpanAktif({ pin, daftar: daftarId });
     return pin;
   }

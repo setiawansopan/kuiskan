@@ -2,6 +2,7 @@ import { app, $, esc } from '../lib/dom.js';
 import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
+import { catatGuruAktif } from '../lib/analitikStore.js';
 import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu, muatRiwayat, muatRincian } from '../lib/sesiStore.js';
 import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
@@ -265,6 +266,7 @@ export function halamanDasbor() {
   draw();
   // Sesi dan polling lama (lebih dari 24 jam) dibersihkan dulu, baru dicari yang masih berjalan.
   sinkronWaktu();
+  catatGuruAktif(uid);
   const bersih = bersihkanSesiLama(uid);
   bersih.then(() => pollingAktif(uid)).then(p => { pollAktif = p; if (p && tab === 'polling' && $('#tabisi')) drawIsi(); });
   bersih.then(() => kelompokAktif(uid)).then(p => { kelompokPin = p; if (p && tab === 'kelompok' && $('#tabisi')) drawIsi(); });

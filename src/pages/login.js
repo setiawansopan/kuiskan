@@ -46,7 +46,7 @@ export function halamanLogin() {
         <button class="link" id="sw" type="button">${daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}</button>
         ${daftar ? '' : '<br><button class="link" id="rs" type="button">Lupa kata sandi</button>'}
       </p>
-      <p style="text-align:center;margin:8px 0 0"><a href="/" data-link class="muted">← Kembali</a> <span class="muted" aria-hidden="true">·</span> <a href="/panduan" data-link class="muted">Panduan</a></p>
+      <p style="text-align:center;margin:8px 0 0"><a href="/" data-link class="muted">← Kembali</a> <span class="muted" aria-hidden="true">·</span> <a href="/panduan" data-link class="muted">Panduan</a> <span class="muted" aria-hidden="true">·</span> <a href="/privasi" data-link class="muted">Privasi</a></p>
     </div></div>`;
     pasangMataSandi('pw');
     $('#sw').onclick = () => { mode = daftar ? 'masuk' : 'daftar'; draw(); };
