@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth';
 import { ref, get, set, onValue } from 'firebase/database';
 import { auth, db } from '../firebase.js';
+import { catatLogin } from './statStore.js';
 import { adalahEmail, normalUsername, usernameValid, pesanError, butuhVerifikasi } from './akun.js';
 
 // menunggu: akun yang sudah masuk di Firebase tetapi belum memverifikasi emailnya ({ email, user }); belum dianggap login.
@@ -50,7 +51,10 @@ async function terapkan(user) {
     }
     if (butuhVerifikasi(profile, user.emailVerified)) {
       Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: { email: user.email, user } });
-    } else Object.assign(state, { ready: true, user, profile, isAdmin, menunggu: null });
+    } else {
+      Object.assign(state, { ready: true, user, profile, isAdmin, menunggu: null });
+      catatLogin(user.uid);
+    }
   } catch (e) {
     Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
   }

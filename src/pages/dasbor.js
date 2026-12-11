@@ -14,6 +14,7 @@ const excel = () => import('../lib/excel.js');
 import { unduh, bacaFile, namaBerkas } from '../lib/file.js';
 import { tautanDonasiHeader, kotakDukungan } from '../lib/donasi.js';
 import { catatJumlah } from '../lib/statStore.js';
+import { menuAksi, butirMenu, tautanMenu, pasangMenu } from '../lib/menu.js';
 
 export function kerangka(aktif, isi) {
   const nama = esc(state.profile ? state.profile.nama : '');
@@ -30,12 +31,6 @@ export function kerangka(aktif, isi) {
     <footer class="page-foot">${kotakDukungan()}</footer>`;
   $('#out').onclick = () => keluar();
 }
-
-// Menu aksi tiap baris: satu tombol "Kelola" yang membuka daftar tindakan (Ubah, Duplikasi, ...).
-const menuAksi = butir => `<details class="menu"><summary class="btn ghost sm">Kelola <span aria-hidden="true">▾</span></summary>
-  <div class="menu-isi" role="menu">${butir}</div></details>`;
-const butirMenu = (label, attr, { bahaya = false } = {}) => `<button class="menu-butir${bahaya ? ' bahaya' : ''}" role="menuitem" type="button" ${attr}>${label}</button>`;
-const tautanMenu = (label, href) => `<a class="menu-butir" role="menuitem" href="${esc(href)}" data-link>${label}</a>`;
 
 const JENIS = {
   kuis: { judul: 'Kuis' },
@@ -150,18 +145,12 @@ export function halamanDasbor() {
     });
   }
 
-  // Menu "Kelola" ditutup saat memilih butir, mengetuk di luar menu, atau menekan Esc.
-  const tutupMenu = kecuali => document.querySelectorAll('details.menu[open]').forEach(m => { if (m !== kecuali) m.removeAttribute('open'); });
-  const klikLuar = e => tutupMenu(e.target.closest && e.target.closest('details.menu'));
-  const escMenu = e => { if (e.key === 'Escape') { const m = document.querySelector('details.menu[open]'); if (m) { m.removeAttribute('open'); m.querySelector('summary').focus(); } } };
-  document.addEventListener('click', klikLuar);
-  document.addEventListener('keydown', escMenu);
+  const lepasMenu = pasangMenu();   // menu "Kelola": tutup saat memilih butir, klik di luar, atau Esc
 
   function drawIsi() {
     // Halaman bisa sudah berganti (mis. setelah membuat kuis lalu pindah ke editor).
     if (!$('#tabisi')) return;
     $('#tabisi').innerHTML = tab === 'kuis' ? drawKuis() : tab === 'polling' ? drawPolling() : drawRoda();
-    document.querySelectorAll('.menu-isi').forEach(m => m.addEventListener('click', e => { if (e.target.closest('.menu-butir')) m.parentElement.removeAttribute('open'); }));
     if (tab === 'polling') return pasangPolling();
     if (tab === 'roda') return pasangRoda();
     $('#baru').onclick = () => buatDariKuis(kuisBaru());
@@ -231,5 +220,5 @@ export function halamanDasbor() {
   offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { document.removeEventListener('click', klikLuar); document.removeEventListener('keydown', escMenu); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
+  return { cleanup: () => { lepasMenu(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }

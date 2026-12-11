@@ -67,7 +67,8 @@ test('admin menambah guru, guru masuk dengan username atau email', async ({ page
   await ctx.close();
 
   // akun yang dinonaktifkan admin tidak bisa masuk
-  await page.locator('tr', { hasText: user }).getByRole('button', { name: 'Nonaktifkan' }).click();
+  await page.locator('tr', { hasText: user }).getByText('Kelola').click();
+  await page.locator('tr', { hasText: user }).getByRole('menuitem', { name: 'Nonaktifkan' }).click();
   const ctx2 = await browser.newContext(); const h = await ctx2.newPage();
   await h.goto('/login');
   await h.fill('#email', user); await h.fill('#pw', 'sandi-awal1');
@@ -95,4 +96,57 @@ test('tabel pengguna menampilkan jumlah kuis, polling, dan roda tiap pengguna', 
   await expect(baris.locator('td[data-k=kuis]')).toHaveText('1');
   await expect(baris.locator('td[data-k=polling]')).toHaveText('1');
   await expect(baris.locator('td[data-k=roda]')).toHaveText('0');
+});
+
+test('aksi pengguna ada di menu Kelola yang tidak terpotong tabel', async ({ page }) => {
+  const nama = `Admin ${unik()}`;
+  await daftarGuru(page, nama);
+  await jadikanAdmin(page, nama);
+  const baris = page.locator('tr', { hasText: nama });
+  await expect(baris.getByRole('button', { name: 'Nonaktifkan' })).toHaveCount(0);   // tidak lagi deret tombol di baris
+  await baris.getByText('Kelola').click();
+  const reset = baris.getByRole('menuitem', { name: 'Reset sandi' }), off = baris.getByRole('menuitem', { name: 'Nonaktifkan' });
+  await expect(reset).toBeVisible();
+  await expect(off).toBeVisible();
+  // butir menu benar-benar bisa diklik (tidak tertutup/terpotong tabel)
+  const kotak = await off.boundingBox();
+  const atas = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest('.menu-butir')); }, [kotak.x + kotak.width / 2, kotak.y + kotak.height / 2]);
+  expect(atas).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(reset).toBeHidden();
+  await baris.getByText('Kelola').click();
+  await page.locator('h1').click();                       // klik di luar menutup
+  await expect(reset).toBeHidden();
+  await baris.getByText('Kelola').click();
+  await reset.click();                                    // memilih butir menutup menu
+  await expect(page.locator('#info')).toContainText('Tautan atur ulang');
+  await expect(reset).toBeHidden();
+});
+
+test('login guru dihitung per sesi browser dan tabel bisa diurutkan dari yang paling aktif', async ({ page, browser }) => {
+  const nama = `Admin ${unik()}`;
+  await daftarGuru(page, nama);
+  const users = await bacaDb('users');
+  const uid = Object.keys(users).find(k => users[k].nama === nama);
+  // daftar = login pertama (sesi browser ini); muat ulang tidak menambah
+  await expect.poll(async () => (await bacaDb(`stat/${uid}/login`))).toBe(1);
+  await page.reload();
+  await expect(page.locator('header')).toContainText(nama);
+  expect(await bacaDb(`stat/${uid}/login`)).toBe(1);
+  expect(typeof (await bacaDb(`stat/${uid}/terakhir`))).toBe('number');
+  // guru kedua yang lebih sering login: data disiapkan lewat emulator
+  const lain = `Guru Rajin ${unik()}`;
+  const ctx = await browser.newContext(); const q = await ctx.newPage();
+  await daftarGuru(q, lain);
+  const semua = await bacaDb('users');
+  const id2 = Object.keys(semua).find(k => semua[k].nama === lain);
+  await tulisDb(`stat/${id2}/login`, 9);
+  await ctx.close();
+  await tulisDb(`admins/${uid}`, true);
+  await page.goto('/admin');
+  const nm = () => page.locator('#daftar tbody tr td:first-child').allTextContents();
+  await page.selectOption('#urut', 'login');
+  await expect.poll(async () => (await nm()).indexOf(lain) < (await nm()).indexOf(nama)).toBe(true);
+  await expect(page.locator('tr', { hasText: lain }).locator('td[data-k=login]')).toHaveText('9');
+  await expect(page.locator('tr', { hasText: nama }).locator('td[data-k=login]')).toHaveText('1');   // membuka halaman lain di sesi browser yang sama tidak menambah
 });

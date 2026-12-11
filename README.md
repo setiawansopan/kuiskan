@@ -33,7 +33,8 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 - **Polling** dan **Roda Putar** (Tahap 4), lihat [Polling](#polling) dan [Roda Putar](#roda-putar).
 - **Roda Langsung** (Tahap 6): peserta masuk lewat QR dan HP yang terpilih memberi tanda, lihat [Roda Langsung](#roda-langsung).
 - **Daftar kelas** (Tahap 5): peserta memilih namanya dari daftar, lihat [Daftar kelas](#daftar-kelas).
-- Halaman admin: daftar pengguna dan tombol nonaktifkan atau aktifkan akun.
+- Halaman admin: daftar pengguna dengan jumlah kuis/polling/roda, jumlah login, dan waktu terakhir masuk; tabel bisa diurutkan
+  (terbaru mendaftar, paling sering login, terakhir masuk, nama). Tindakan per akun (Reset sandi, Nonaktifkan/Aktifkan) ada di menu **Kelola**.
 
 ## Memainkan kuis
 
@@ -222,6 +223,12 @@ Admin pertama tetap dibuat manual (bagian di atas).
 Admin bisa membaca daftar pengguna dan menonaktifkan akun. Akun nonaktif langsung dikeluarkan saat masuk dan tidak bisa
 menulis data.
 
+**Jumlah login:** `stat/<uid>/login` bertambah satu setiap guru membuka Kuiskan di sesi browser baru (dijaga lewat
+`sessionStorage`, jadi memuat ulang halaman atau berpindah halaman tidak menambah), dan `stat/<uid>/terakhir` menyimpan
+waktu server saat itu. Aturan database membatasi `login` hanya naik satu per tulis dan `terakhir` tidak boleh di masa depan.
+Angka ini hanya perkiraan keaktifan, bukan audit: guru bisa saja mengubahnya dari konsol browser.
+**Setelah memperbarui kode, publikasikan ulang `database.rules.json`** supaya pencatatan ini diizinkan.
+
 ## Verifikasi email pendaftar baru
 
 Pendaftar baru lewat formulir **Daftar** (email dan kata sandi) menerima email berisi tautan aktivasi dan baru bisa masuk
@@ -305,6 +312,8 @@ src/
     rodaLive.js        model Roda Langsung (daftar peserta, kapan HP diberi tanda)
     rodaLiveStore.js   baca/tulis roda langsung (rodaLive/<pin>)
     akun.js, akunStore.js  username guru dan penambahan akun oleh admin
+    statStore.js       jumlah kuis/polling/roda, jumlah login dan waktu terakhir masuk tiap guru
+    menu.js            menu aksi "Kelola" (dasbor dan admin)
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM

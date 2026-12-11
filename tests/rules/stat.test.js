@@ -1,6 +1,6 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { ref, get, set } from 'firebase/database';
+import { ref, get, set, update, increment, serverTimestamp } from 'firebase/database';
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
 
 let env;
@@ -55,5 +55,37 @@ describe('stat: jumlah kuis, polling, roda tiap guru', () => {
   });
   it('admin tidak otomatis boleh menulis jumlah milik guru', async () => {
     await assertFails(set(ref(guru('admin1'), 'stat/g1/kuis'), 7));
+  });
+});
+
+describe('stat: jumlah login dan waktu terakhir masuk', () => {
+  it('guru menambah login satu per satu dan mencatat waktu server', async () => {
+    const db = guru('g1');
+    await assertSucceeds(update(ref(db, 'stat/g1'), { login: increment(1), terakhir: serverTimestamp() }));
+    await assertSucceeds(update(ref(db, 'stat/g1'), { login: increment(1), terakhir: serverTimestamp() }));
+    const s = (await get(ref(db, 'stat/g1'))).val();
+    if (s.login !== 2 || typeof s.terakhir !== 'number') throw new Error(`login/terakhir salah: ${JSON.stringify(s)}`);
+  });
+  it('login tidak bisa dikurangi, dilompatkan, atau diisi bukan angka bulat', async () => {
+    const db = guru('g1');
+    await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'stat/g1/login'), 5));
+    await assertFails(set(ref(db, 'stat/g1/login'), 4));
+    await assertFails(set(ref(db, 'stat/g1/login'), 0));
+    await assertFails(set(ref(db, 'stat/g1/login'), 7));
+    await assertFails(set(ref(db, 'stat/g1/login'), 5.5));
+    await assertFails(set(ref(db, 'stat/g1/login'), '6'));
+    await assertSucceeds(set(ref(db, 'stat/g1/login'), 6));
+  });
+  it('waktu terakhir tidak boleh di masa depan', async () => {
+    const db = guru('g1');
+    await assertFails(set(ref(db, 'stat/g1/terakhir'), Date.now() + 3600e3));
+    await assertFails(set(ref(db, 'stat/g1/terakhir'), 'kemarin'));
+    await assertSucceeds(set(ref(db, 'stat/g1/terakhir'), Date.now() - 1000));
+  });
+  it('guru lain, anonim, tamu, dan akun nonaktif tidak bisa mencatat login', async () => {
+    await assertFails(update(ref(guru('g2'), 'stat/g1'), { login: increment(1) }));
+    await assertFails(update(ref(anon('g1'), 'stat/g1'), { login: increment(1) }));
+    await assertFails(update(ref(tamu(), 'stat/g1'), { login: increment(1) }));
+    await assertFails(update(ref(guru('off'), 'stat/off'), { login: increment(1), terakhir: serverTimestamp() }));
   });
 });
