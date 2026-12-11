@@ -247,14 +247,15 @@ textarea{resize:vertical}
 .hp-terpilih .hp-kepala,.hp-terpilih .hp-pin{color:#1b1b1b}
 
 /* donasi */
-.shell-top a.donasi-top{background:var(--sun);color:var(--board-2);padding:6px 12px;border-radius:999px;font-size:.9rem}
-.shell-top a.donasi-top:hover{background:var(--sun);filter:brightness(1.05)}
+.shell-top .donasi-top{background:var(--sun);color:var(--board-2);padding:6px 12px;border:0;border-radius:999px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+.shell-top .donasi-top:hover{filter:brightness(1.05)}
 .dukungan-foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
   gap:4px 10px;font-size:.85rem;color:var(--muted);text-align:center}
 .dukungan-foot a{font-weight:700;text-decoration:none;color:var(--board)}
 .dukungan-foot a:hover{text-decoration:underline}
 .dukungan-foot a.wa{color:#0f7a6e}
-.dukungan-foot a.dukung{color:#8a5a00}
+.dukungan-foot .dukung{background:none;border:0;padding:0;font:inherit;font-weight:700;color:#8a5a00;cursor:pointer}
+.dukungan-foot .dukung:hover{text-decoration:underline}
 .dukungan-foot .sep{color:var(--line)}
 .page-foot{max-width:1100px;margin:0 auto;padding:0 20px 40px}
 .page-foot:empty{display:none}
@@ -349,3 +350,12 @@ a.mark{text-decoration:none}
 .menu-butir.bahaya{color:var(--bad,#b3261e);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 var(--r-sm) var(--r-sm)}
 .menu-butir.bahaya:hover{background:#fdeceb}
 @media (max-width:560px){.menu-isi{right:auto;left:0}}
+
+/* jendela QRIS */
+.dukung-dlg{width:min(400px,calc(100vw - 32px));text-align:center}
+.dukung-dlg .modal-head{text-align:left}
+.qris-kotak{background:#fff;border:2px solid var(--line);border-radius:var(--r-md);padding:12px;margin:12px 0 8px}
+.qris-kotak img{display:block;width:100%;height:auto;max-height:55vh;object-fit:contain}
+.qris-ket{margin:4px 0 12px}
+.qris-kecil{font-size:.85rem;margin:10px 0 0}
+.qris-terima{margin:12px 0 0;font-weight:800;color:var(--board)}

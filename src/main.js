@@ -19,6 +19,7 @@ import { pollingAda } from './lib/pollStore.js';
 import { rodaLiveAda } from './lib/rodaLiveStore.js';
 import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
+import { pasangDukung } from './lib/donasi.js';
 
 // Halaman guru wajib login; kalau belum, arahkan ke /login
 const guru = fn => params => {
@@ -59,3 +60,4 @@ onSession(s => {
   last = uid; lastBlocked = s.blocked; lastMenunggu = !!s.menunggu;
 });
 pantauKoneksi();
+pasangDukung();

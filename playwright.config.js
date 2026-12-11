@@ -18,6 +18,7 @@ export default defineConfig({
   webServer: {
     command: 'npx vite --mode emulator --port 5173 --host 127.0.0.1',
     url: 'http://127.0.0.1:5173',
+    env: { VITE_QRIS_URL: '/img/panduan/09-lobi.webp' },   // gambar pengganti agar tombol Dukung tampil di tes
     reuseExistingServer: !process.env.CI,
     timeout: 60_000
   }
