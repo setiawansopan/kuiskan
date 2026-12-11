@@ -19,7 +19,7 @@ export async function bukaRodaLive(uid, daftarId, judul) {
   const data = dataRodaLive(uid, daftarId, judul, waktuServer());
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    const ada = await Promise.all(['sessions', 'polling', 'rodaLive'].map(k => get(ref(db, `${k}/${pin}/host`))));
+    const ada = await Promise.all(['sessions', 'polling', 'rodaLive', 'tanya'].map(k => get(ref(db, `${k}/${pin}/host`))));
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'roda', dibuat: data.createdAt } });
     simpanAktif({ pin, daftar: daftarId });

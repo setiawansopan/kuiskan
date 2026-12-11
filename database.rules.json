@@ -58,7 +58,7 @@
     "rodaLive": {
       "$pin": {
         ".read": "auth != null && root.child('rodaLive').child($pin).child('host').val() === auth.uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists() && !root.child('polling').child($pin).exists()) || data.child('host').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists() && !root.child('polling').child($pin).exists() && !root.child('tanya').child($pin).exists()) || data.child('host').val() === auth.uid)",
         ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'judul', 'createdAt'])",
         "host": {
           ".read": "auth != null",
@@ -100,6 +100,64 @@
             },
             "$other": {
               ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tanya": {
+      "$pin": {
+        ".read": "auth != null && root.child('tanya').child($pin).child('host').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists() && !root.child('polling').child($pin).exists() && !root.child('rodaLive').child($pin).exists()) || data.child('host').val() === auth.uid)",
+        ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'judul', 'status'])",
+        "host": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "judul": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+        },
+        "status": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === 'buka' || newData.val() === 'tutup'"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "q": {
+          ".read": "auth != null",
+          "$au": {
+            "$slot": {
+              ".write": "auth != null && root.child('tanya').child($pin).child('host').exists() && (root.child('tanya').child($pin).child('host').val() === auth.uid || (auth.uid === $au && root.child('tanya').child($pin).child('status').val() === 'buka' && (!data.exists() || (!newData.exists() && !data.child('s').exists()))))",
+              ".validate": "$slot.matches(/^[0-4]$/) && newData.hasChildren(['t', 'at'])",
+              "t": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() <= now"
+              },
+              "s": {
+                ".validate": "(newData.val() === 'dijawab' || newData.val() === 'sembunyi') && root.child('tanya').child($pin).child('host').val() === auth.uid"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "suara": {
+          ".read": "auth != null",
+          "$au": {
+            "$slot": {
+              ".write": "auth != null && !newData.exists() && (auth.uid === $au || root.child('tanya').child($pin).child('host').val() === auth.uid)",
+              "$voter": {
+                ".write": "auth != null && auth.uid === $voter && root.child('tanya').child($pin).child('status').val() === 'buka' && root.child('tanya').child($pin).child('q').child($au).child($slot).exists()",
+                ".validate": "newData.val() === true"
+              }
             }
           }
         },
@@ -223,7 +281,7 @@
     "sessions": {
       "$pin": {
         ".read": "auth != null && root.child('sessions').child($pin).child('host').val() === auth.uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('polling').child($pin).exists() && !root.child('rodaLive').child($pin).exists()) || data.child('host').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('polling').child($pin).exists() && !root.child('rodaLive').child($pin).exists() && !root.child('tanya').child($pin).exists()) || data.child('host').val() === auth.uid)",
         ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'quiz', 'state'])",
         "host": {
           ".read": "auth != null",
@@ -722,7 +780,7 @@
     "polling": {
       "$pin": {
         ".read": "auth != null && root.child('polling').child($pin).child('host').val() === auth.uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists() && !root.child('rodaLive').child($pin).exists()) || data.child('host').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && ((!data.exists() && newData.child('host').val() === auth.uid && !root.child('sessions').child($pin).exists() && !root.child('rodaLive').child($pin).exists() && !root.child('tanya').child($pin).exists()) || data.child('host').val() === auth.uid)",
         ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['host', 'poll', 'status'])",
         "host": {
           ".read": "auth != null",
@@ -816,7 +874,7 @@
           ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && auth.uid === $uid",
           ".validate": "$pin.matches(/^[0-9]{6}$/) && newData.hasChildren(['jenis', 'dibuat'])",
           "jenis": {
-            ".validate": "newData.val() === 'sesi' || newData.val() === 'polling' || newData.val() === 'roda'"
+            ".validate": "newData.val() === 'sesi' || newData.val() === 'polling' || newData.val() === 'roda' || newData.val() === 'tanya'"
           },
           "dibuat": {
             ".validate": "newData.isNumber()"

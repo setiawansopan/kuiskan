@@ -39,7 +39,7 @@ export function halamanLanding() {
       <div class="ld-hero-teks">
         <p class="ld-pil">✏️ Gratis untuk semuaaa!</p>
         <h1 id="ldJudul">Belajar jadi seru, <span class="ld-stabilo">main bareng</span> sekelas!</h1>
-        <p class="ld-lead">Kuis berwaktu, polling, dan roda putar nama. Guru menampilkan PIN di layar, siswa ikut bermain dari HP masing-masing. Tanpa instal, tanpa akun untuk siswa.</p>
+        <p class="ld-lead">Kuis berwaktu, polling, roda putar, dan tanya jawab anonim. Guru menampilkan PIN di layar, siswa ikut bermain dari HP masing-masing. Tanpa instal, tanpa akun untuk siswa.</p>
         <div class="ld-cta">
           <a class="ld-btn sun" href="${ke}" data-link id="ldGuru">${masuk ? 'Buka dasbor →' : 'Buat kuis gratis →'}</a>
           <a class="ld-btn terang" href="/panduan" data-link>Lihat panduan</a>
@@ -68,7 +68,7 @@ export function halamanLanding() {
   <section class="ld-sek" id="fitur" aria-labelledby="hFitur">
     <div class="ld-wrap">
       <p class="ld-sub">Fitur</p>
-      <h2 id="hFitur" class="ld-h2">Tiga cara bikin kelas makin hidup</h2>
+      <h2 id="hFitur" class="ld-h2">Enam cara bikin kelas makin hidup</h2>
       <div class="ld-fitur">
         <article class="ld-f f-kuis">
           <div class="ld-ilus il-kuis" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><b class="detik">20</b></div>
@@ -83,7 +83,22 @@ export function halamanLanding() {
         <article class="ld-f f-roda">
           <div class="ld-ilus il-roda" aria-hidden="true"><span class="roda"></span><span class="penunjuk"></span></div>
           <h3>Roda putar nama</h3>
-          <p>Undi siapa yang maju berikutnya, atau bagi kelas jadi kelompok acak dalam sekali klik. Di Roda Langsung, HP siswa yang terpilih berkedip dan bergetar!</p>
+          <p>Undi siapa yang maju berikutnya, bagi tugas piket, atau tentukan urutan presentasi. Di Roda Langsung, HP siswa yang terpilih berkedip dan bergetar!</p>
+        </article>
+        <article class="ld-f f-kel">
+          <div class="ld-ilus il-kel" aria-hidden="true"><div><i></i><u></u><u></u><u></u></div><div><i></i><u></u><u></u></div><div><i></i><u></u><u></u><u></u></div></div>
+          <h3>Bagi kelompok acak</h3>
+          <p>Bagi kelas jadi kelompok yang adil dalam sekali klik, lengkap dengan nama kelompok dan tampilan besar untuk proyektor.</p>
+        </article>
+        <article class="ld-f f-tanya">
+          <div class="ld-ilus il-tanya" aria-hidden="true"><p><span>Kenapa begitu, Bu?</span><b>▲ 12</b></p><p><span>Boleh diulang?</span><b>▲ 7</b></p><p><span>Keluar di ulangan?</span><b>▲ 3</b></p></div>
+          <h3>Tanya jawab anonim</h3>
+          <p>Siswa yang malu bertanya bisa kirim pertanyaan tanpa nama. Teman memberi suara, dan yang paling dicari naik ke atas.</p>
+        </article>
+        <article class="ld-f f-timer">
+          <div class="ld-ilus il-timer" aria-hidden="true"><strong>05:00</strong><span class="bar"><i></i></span></div>
+          <h3>Timer kelas</h3>
+          <p>Hitung mundur besar untuk diskusi atau latihan soal, dengan pilihan suara alarm dan tampilan layar penuh.</p>
         </article>
       </div>
     </div>

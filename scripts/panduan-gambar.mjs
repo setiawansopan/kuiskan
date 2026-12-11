@@ -236,6 +236,36 @@ async function utama() {
     await tunda(250);
     await foto(juara.p, '23-hp-terpilih');
     for (const x of pr) await x.c.close();
+
+    console.log('Tanya jawab');
+    await page.goto(`${B}/dasbor`);
+    await page.click('.tab[data-t=tanya]');
+    await page.fill('#tjJudul', 'Pecahan Kelas 7A');
+    await page.click('#mulaiTanya');
+    await page.waitForURL('**/tanya/*');
+    await page.waitForSelector('.qr svg');
+    const pinT = new URL(page.url()).pathname.split('/').filter(Boolean)[1];
+    const pt = [await hp('t1'), await hp('t2'), await hp('t3')];
+    for (const x of pt) { await x.p.goto(`${B}/join/${pinT}`); await x.p.waitForSelector('#tt'); }
+    const tanyaKirim = async (x, teks) => { await x.p.fill('#tt', teks); await x.p.click('#kirim'); await x.p.waitForFunction(t => document.querySelector('#daftar')?.textContent.includes(t), teks); };
+    const t1 = 'Kenapa penyebut harus sama saat menjumlahkan pecahan?', t2 = 'Boleh diulang cara mengubah ke pecahan campuran?', t3 = 'Apakah materi ini keluar di ulangan?';
+    await tanyaKirim(pt[0], t1); await tanyaKirim(pt[1], t2); await tanyaKirim(pt[2], t3);
+    await foto(pt[2].p, '25-hp-tanya-kirim');
+    for (const [x, teks] of [[pt[1], t1], [pt[2], t1], [pt[0], t3], [pt[1], t3]]) await x.p.locator('.tj-p', { hasText: teks }).locator('.tj-vote').click();
+    await page.waitForFunction(() => document.querySelectorAll('.tj-kartu').length === 3 && document.querySelector('.tj-kartu .tj-suara b')?.textContent === '2');
+    await tunda(500);
+    await page.evaluate(() => window.scrollTo(0, 0)); await tunda(200);
+    await foto(page, '24-tanya-guru', { fullPage: true, clip: { x: 0, y: 0, width: 1100, height: 1100 } });
+    await page.click('#hapus');
+    await page.waitForURL('**/dasbor');
+    for (const x of pt) await x.c.close();
+
+    console.log('Timer');
+    await page.click('nav a[href="/timer"]');
+    await page.waitForSelector('#angka');
+    await page.click('[data-m="5"]');
+    await page.evaluate(() => window.scrollTo(0, 0)); await tunda(300);
+    await foto(page, '26-timer', { fullPage: true, clip: { x: 0, y: 0, width: 1100, height: 1060 } });
     await desk.close();
     console.log('Selesai:', KELUAR);
   } catch (e) {

@@ -46,8 +46,8 @@ export async function buatPolling(uid, pollId) {
   const data = dataPolling(uid, poll, waktuServer());
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    const [a, b] = await Promise.all([get(ref(db, `sessions/${pin}/host`)), get(ref(db, jalurSesi(pin, 'host')))]);
-    if (a.exists() || b.exists()) continue;
+    const ada = await Promise.all([get(ref(db, `sessions/${pin}/host`)), get(ref(db, jalurSesi(pin, 'host'))), get(ref(db, `rodaLive/${pin}/host`)), get(ref(db, `tanya/${pin}/host`))]);
+    if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalurSesi(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'polling', dibuat: data.createdAt } });
     simpanAktif(pin);
     return pin;

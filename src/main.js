@@ -14,9 +14,13 @@ import { halamanPollingEditor } from './pages/pollingEditor.js';
 import { halamanPollingHost } from './pages/pollingHost.js';
 import { halamanPesertaPolling } from './pages/pesertaPolling.js';
 import { halamanRoda } from './pages/roda.js';
+import { halamanTanyaHost } from './pages/tanyaHost.js';
+import { halamanPesertaTanya } from './pages/pesertaTanya.js';
+import { halamanTimer } from './pages/timer.js';
 import { pastikanMasuk } from './lib/sesiStore.js';
 import { pollingAda } from './lib/pollStore.js';
 import { rodaLiveAda } from './lib/rodaLiveStore.js';
+import { tanyaAda } from './lib/tanyaStore.js';
 import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
 import { pasangDukung } from './lib/donasi.js';
@@ -28,16 +32,16 @@ const guru = fn => params => {
 };
 
 route('/', halamanLanding);   // halaman awal: kotak PIN untuk siswa, tombol Masuk untuk guru
-// PIN yang sama dipakai untuk sesi kuis, polling, dan roda langsung; cek dulu mana yang berjalan.
+// PIN yang sama dipakai untuk sesi kuis, polling, roda langsung, dan tanya jawab; cek dulu mana yang berjalan.
 route('/join/:pin', async ({ pin }) => {
   if (!/^\d{6}$/.test(pin)) return halamanPeserta(pin);
   app().innerHTML = '<div class="hp"><main class="hp-isi"><div class="hp-tengah"><p>Menghubungkan…</p></div></main></div>';
   let jenis = 'kuis';
   try {
     await pastikanMasuk();
-    if (await pollingAda(pin)) jenis = 'polling'; else if (await rodaLiveAda(pin)) jenis = 'roda';
+    if (await pollingAda(pin)) jenis = 'polling'; else if (await rodaLiveAda(pin)) jenis = 'roda'; else if (await tanyaAda(pin)) jenis = 'tanya';
   } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
-  return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : halamanPeserta(pin);
+  return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : jenis === 'tanya' ? halamanPesertaTanya(pin) : halamanPeserta(pin);
 });
 route('/panduan', halamanPanduan);   // terbuka untuk siapa saja, tanpa login
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
@@ -48,6 +52,8 @@ route('/riwayat', guru(halamanRiwayat));
 route('/polling/:id/edit', guru(halamanPollingEditor));
 route('/polling/:pin/sesi', guru(({ pin }) => halamanPollingHost({ pin })));
 route('/roda/:id', guru(halamanRoda));
+route('/tanya/:pin', guru(({ pin }) => halamanTanyaHost({ pin })));
+route('/timer', guru(halamanTimer));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
 let started = false, last = null, lastBlocked = false, lastMenunggu = false;

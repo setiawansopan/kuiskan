@@ -12,7 +12,8 @@ export const GAMBAR = {
   '12-hp-soal': [780, 1560], '13-host-hasil-soal': [1650, 1050], '14-hp-benar': [780, 1560], '15-peringkat': [1650, 1050],
   '16-polling-editor': [1650, 1050], '17-hp-polling': [780, 1560], '18-polling-hasil': [1650, 1050],
   '19-roda': [1650, 1050], '20-roda-hasil': [1650, 1500], '21-roda-langsung': [1650, 1950],
-  '22-hp-roda-menunggu': [780, 1560], '23-hp-terpilih': [780, 1560]
+  '22-hp-roda-menunggu': [780, 1560], '23-hp-terpilih': [780, 1560],
+  '24-tanya-guru': [1650, 1458], '25-hp-tanya-kirim': [780, 1560], '26-timer': [1650, 1590]
 };
 
 // jenis: 'hp' (layar ponsel, sempit), 'kartu' (satu kartu, agak sempit), atau kosong (layar lebar).
@@ -145,14 +146,40 @@ export const BAGIAN = [
       gbr('23-hp-terpilih', 'Layar HP peserta berwarna kuning bertuliskan Kamu terpilih', 'Yang terpilih langsung tahu.', 'hp')
     )}` },
 
-  { id: 'peserta', judul: '7. Untuk peserta', isi: () => `
+  { id: 'tanya', judul: '7. Tanya jawab anonim', isi: () => `
+    <p>Siswa yang malu bertanya bisa mengirim pertanyaan <b>tanpa nama</b> dari HP. Siswa lain bisa memberi suara, sehingga pertanyaan yang paling banyak ingin diketahui naik ke atas layar guru. Cocok dipakai di akhir materi atau sebelum ulangan.</p>
+    <ol>
+      <li>Di dasbor, buka tab <b>Tanya Jawab</b>, isi <b>Topik</b> bila perlu (boleh dikosongkan), lalu klik <b>Mulai tanya jawab</b>. Tidak ada yang perlu disiapkan dulu.</li>
+      <li>Tampilkan layar guru di proyektor. Klik <b>Perbesar PIN dan QR (untuk proyektor)</b> agar siswa di belakang bisa memindai.</li>
+      <li>Siswa memasukkan PIN, menulis pertanyaan (paling banyak 200 huruf, lima pertanyaan per siswa), dan menekan <b>Kirim pertanyaan</b>. Mereka juga bisa menekan 👍 pada pertanyaan teman, atau <b>Tarik</b> pertanyaannya sendiri.</li>
+      <li>Di layar guru, pertanyaan tersusun menurut jumlah suara. Klik <b>✓ Sudah dijawab</b> setelah menjawab, <b>Sembunyikan</b> bila isinya tidak pantas, atau <b>Hapus</b>. Pertanyaan yang sudah dijawab dan yang disembunyikan ada di bagian lipat di bawahnya.</li>
+      <li>Klik <b>Tutup pertanyaan</b> bila ingin berhenti menerima pertanyaan baru (bisa <b>Buka lagi</b>), <b>Unduh daftar (Excel)</b> untuk menyimpannya, atau <b>Hapus sesi</b> bila selesai.</li>
+    </ol>
+    ${baris(
+      gbr('24-tanya-guru', 'Layar guru berisi PIN, kode QR, dan tiga pertanyaan dengan jumlah suara', 'Layar guru: pertanyaan tersusun menurut suara.'),
+      gbr('25-hp-tanya-kirim', 'Layar HP peserta berisi kolom menulis pertanyaan dan daftar pertanyaan teman dengan tombol suara', 'Layar HP peserta.', 'hp')
+    )}
+    <p class="tip"><b>Tips:</b> peserta tidak mengisi nama, dan guru hanya melihat teks pertanyaannya. Tanya jawab yang berjalan tetap tersimpan sampai Anda menghapusnya atau 24 jam berlalu; dari dasbor Anda bisa menekan <b>Lanjutkan tanya jawab</b>.</p>` },
+
+  { id: 'timer', judul: '8. Timer kelas', isi: () => `
+    <p>Hitung mundur besar untuk kegiatan diskusi atau mengerjakan soal. Buka dari menu <b>Timer</b> di bagian atas. Timer berjalan di browser Anda, jadi tidak memakai kuota dan tetap jalan walau sinyal putus.</p>
+    <ol>
+      <li>Pilih lama waktu dari tombol cepat (1 sampai 30 menit), atau isi <b>Menit</b> dan <b>Detik</b> lalu klik <b>Pasang waktu</b> (paling lama 180 menit).</li>
+      <li>Klik <b>Mulai</b>. Anda bisa <b>Jeda</b>, <b>Lanjutkan</b>, atau <b>Atur ulang</b>. Warna angka berubah di menit terakhir dan menjelang habis.</li>
+      <li>Pilih <b>Suara alarm</b> (bel sekolah, lonceng, bip-bip, fanfare, atau tanpa suara), atur <b>Volume</b>, dan tekan <b>Coba suara</b>. Centang <b>Bunyikan berulang</b> bila alarm perlu terus berbunyi sampai Anda mematikannya.</li>
+      <li>Klik <b>Layar penuh</b> untuk menampilkannya sebesar-besarnya di proyektor. Saat waktu habis, layar berubah merah bertuliskan <b>Waktu habis!</b>; klik <b>Matikan alarm</b>.</li>
+    </ol>
+    ${baris(gbr('26-timer', 'Halaman timer dengan angka besar 05:00, tombol Mulai, pilihan menit, dan pengaturan alarm', 'Timer kelas dan pengaturan alarm.'))}
+    <p class="tip"><b>Tips:</b> tekan <b>Coba suara</b> sebelum pelajaran dimulai untuk memastikan speaker kelas menyala. Browser baru mengizinkan bunyi setelah Anda menekan salah satu tombol di halaman ini.</p>` },
+
+  { id: 'peserta', judul: '9. Untuk peserta', isi: () => `
     <p>Peserta <b>tidak perlu membuat akun</b>. Cukup:</p>
     <ol>
       <li>Buka alamat Kuiskan yang ditampilkan guru, atau pindai kode QR di layar.</li>
       <li>Masukkan <b>PIN 6 angka</b> dari layar guru di kotak <b>Gabung permainan</b> pada halaman awal, lalu klik <b>Ayo main!</b></li>
       <li>Ketik nama, lalu tunggu guru memulai.</li>
     </ol>
-    <p>PIN yang sama dipakai untuk kuis, polling, dan roda langsung. Kuiskan mengenali sendiri jenis kegiatannya.</p>` }
+    <p>PIN yang sama dipakai untuk kuis, polling, roda langsung, dan tanya jawab. Kuiskan mengenali sendiri jenis kegiatannya. Pada tanya jawab, peserta tidak diminta mengisi nama.</p>` }
 ];
 
 export function halamanPanduan() {
@@ -165,7 +192,7 @@ export function halamanPanduan() {
     </div></header>
     <main class="page panduan" id="isi">
       <h1>Panduan pemakaian Kuiskan</h1>
-      <p class="muted">Kuiskan membantu guru membuat kuis, polling, dan roda putar interaktif untuk kelas. Gratis, dan peserta cukup memakai HP tanpa akun. Panduan ini terbuka untuk siapa saja, tanpa perlu masuk.</p>
+      <p class="muted">Kuiskan membantu guru membuat kuis, polling, roda putar, dan tanya jawab interaktif untuk kelas, lengkap dengan timer. Gratis, dan peserta cukup memakai HP tanpa akun. Panduan ini terbuka untuk siapa saja, tanpa perlu masuk.</p>
       <nav class="daftar-isi" aria-label="Daftar isi"><b>Isi panduan</b>
         <ol>${BAGIAN.map(b => `<li><a href="#${b.id}" data-hal>${esc(b.judul.replace(/^\d+\.\s*/, ''))}</a></li>`).join('')}</ol></nav>
       ${BAGIAN.map(b => `<section id="${b.id}" aria-labelledby="h-${b.id}"><h2 id="h-${b.id}">${esc(b.judul)}</h2>${b.isi()}</section>`).join('')}
