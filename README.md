@@ -428,10 +428,10 @@ supaya login Google berfungsi.
 
 **Tombol donasi (QRIS):** pil "♥ Dukung" di header dan tombol di footer tipis halaman setelah login membuka jendela berisi gambar
 QRIS (scan dengan e-wallet atau m-banking apa pun, atau unduh gambarnya lalu scan dari galeri di HP). Gambarnya diambil dari
-`src/assets/qris.png` (juga `.jpg`, `.jpeg`, `.webp`) dan terdeteksi saat build. Bisa ditimpa lewat `VITE_QRIS_URL`. **Tanpa gambar, tombol Dukung
+`src/assets/qris.webp` (juga `.png`, `.jpg`, `.jpeg`) dan terdeteksi saat build. Bisa ditimpa lewat `VITE_QRIS_URL`. **Tanpa gambar, tombol Dukung
 tidak ditampilkan sama sekali.** Gambar QRIS memang dibuat untuk dibagikan, jadi aman ada di repositori. Tes e2e memakai gambar pengganti
-lewat `VITE_QRIS_URL` di `playwright.config.js`. Setelah gambar QRIS ditambahkan, jalankan ulang `npm run panduan:gambar` agar tombol Dukung
-tampil di tangkapan layar panduan.
+lewat `VITE_QRIS_URL` di `playwright.config.js`. Tangkapan layar panduan sudah memuat tombol Dukung; kalau gambar QRIS diganti, tidak perlu membuat ulang
+gambar panduan.
 
 ## Pembersihan dan batas
 
