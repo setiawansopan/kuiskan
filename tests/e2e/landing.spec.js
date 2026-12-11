@@ -5,6 +5,7 @@ test('halaman awal: kotak PIN, tombol Masuk, Panduan, dan bagian fitur', async (
   await page.goto('/');
   await expect(page.locator('h1')).toContainText('Belajar jadi seru');
   await expect(page.locator('#pin')).toBeVisible();
+  await expect(page.locator('.ld-pil')).toContainText('Gratis untuk semuaaa');
   await expect(page.locator('#ldMasuk')).toHaveText('Masuk');
   await expect(page.locator('#ldMasuk')).toHaveAttribute('href', '/login');
   for (const id of ['fitur', 'cara']) await expect(page.locator(`section#${id}`)).toBeAttached();
