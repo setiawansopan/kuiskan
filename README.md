@@ -102,6 +102,11 @@ Tab **Roda Putar** di dasbor. Satu daftar nama (maksimal 200 nama, 40 huruf per 
 - **Keluarkan nama dari roda setelah terpilih** (bawaan: aktif) berguna untuk giliran maju yang tidak boleh berulang.
   **Kembalikan semua nama ke roda** mengisi ulang. Daftar yang tersimpan tidak berubah oleh undian.
 - Roda perlu minimal dua nama. Perubahan nama baru tersimpan setelah **Simpan daftar**.
+- **Bagi kelompok** (panel di bawah daftar nama): semua nama diacak (`crypto.getRandomValues`, Fisher-Yates) lalu dibagi
+  berdasarkan jumlah kelompok atau anggota per kelompok. Sisa disebar merata (selisih ukuran paling banyak satu), nama kelompok
+  berupa angka atau hewan, dan hasilnya tampil dalam kartu besar di jendela yang cocok untuk proyektor. **Acak ulang** mengocok lagi,
+  **Salin sebagai teks** menyalin hasil untuk WhatsApp. Yang dibagi adalah semua nama di daftar, termasuk yang sudah terpilih di roda;
+  pada roda langsung, semua peserta yang sudah masuk. Pembagian dihitung di browser guru dan tidak disimpan (tanpa perubahan rules).
 
 ## Roda Langsung
 
@@ -314,6 +319,7 @@ src/
     akun.js, akunStore.js  username guru dan penambahan akun oleh admin
     statStore.js       jumlah kuis/polling/roda, jumlah login dan waktu terakhir masuk tiap guru
     menu.js            menu aksi "Kelola" (dasbor dan admin)
+    kelompok.js        bagi kelompok acak (rata, tema nama, teks salin)
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM

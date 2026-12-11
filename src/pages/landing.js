@@ -83,7 +83,7 @@ export function halamanLanding() {
         <article class="ld-f f-roda">
           <div class="ld-ilus il-roda" aria-hidden="true"><span class="roda"></span><span class="penunjuk"></span></div>
           <h3>Roda putar nama</h3>
-          <p>Undi siapa yang maju berikutnya, bagi tugas piket, atau tentukan urutan presentasi. Di Roda Langsung, HP siswa yang terpilih berkedip dan bergetar!</p>
+          <p>Undi siapa yang maju berikutnya, atau bagi kelas jadi kelompok acak dalam sekali klik. Di Roda Langsung, HP siswa yang terpilih berkedip dan bergetar!</p>
         </article>
       </div>
     </div>

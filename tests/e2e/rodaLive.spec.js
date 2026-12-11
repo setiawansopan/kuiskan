@@ -54,6 +54,14 @@ test('roda langsung: peserta masuk lewat PIN, HP yang terpilih diberi tanda, kel
   await expect(c.page.locator('.terpilih-isi')).toHaveCount(0);
   await expect(page.locator('#livePeserta')).toContainText('3 peserta sudah masuk');
   await expect(page.locator('#hitung')).toContainText('2 masih di roda');
+  // bagi kelompok memakai SEMUA peserta yang masuk (termasuk yang sudah terpilih di roda)
+  await page.click('#bagi');
+  await expect(page.locator('#kelInfo')).toContainText('3 nama akan dibagi (semua peserta yang sudah masuk)');
+  await page.fill('#kelNilai', '2');
+  await page.click('#kelBagi');
+  expect((await page.locator('.kel-kartu li').allTextContents()).sort()).toEqual(['Andi', 'Budi', 'Citra']);
+  await page.click('#kelTutup2');
+  await expect(page.locator('#kelDlg')).toBeHidden();
   const tersisa = [a, b, c].filter(x => x !== menang1);
   const menang2 = await putarDanPeriksa(page, [a, b, c]);
   expect(tersisa).toContain(menang2);                                      // nama yang sudah terpilih tidak diundi lagi
