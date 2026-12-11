@@ -88,7 +88,7 @@ export function halamanLanding() {
         <article class="ld-f f-kel">
           <div class="ld-ilus il-kel" aria-hidden="true"><div><i></i><u></u><u></u><u></u></div><div><i></i><u></u><u></u></div><div><i></i><u></u><u></u><u></u></div></div>
           <h3>Bagi kelompok acak</h3>
-          <p>Bagi kelas jadi kelompok yang adil dalam sekali klik, lengkap dengan nama kelompok dan tampilan besar untuk proyektor.</p>
+          <p>Bagi kelas jadi kelompok yang adil dalam sekali klik. Ketik nama, atau siswa masuk sendiri lewat PIN dan melihat kelompoknya di HP masing-masing.</p>
         </article>
         <article class="ld-f f-tanya">
           <div class="ld-ilus il-tanya" aria-hidden="true"><p><span>Kenapa begitu, Bu?</span><b>▲ 12</b></p><p><span>Boleh diulang?</span><b>▲ 7</b></p><p><span>Keluar di ulangan?</span><b>▲ 3</b></p></div>

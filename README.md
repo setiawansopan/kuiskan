@@ -16,7 +16,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
 | 6 | Roda Langsung: peserta masuk lewat PIN/QR, nama mengisi roda, HP yang terpilih berkedip; admin menambah akun guru (username/email) | Selesai |
-| 7 | Bagi kelompok acak, Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (tab di dasbor + layar `/timer`) | Selesai |
+| 7 | Bagi Kelompok (tab sendiri: ketik nama atau siswa masuk sendiri), Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (tab di dasbor + layar `/timer`) | Selesai |
 
 ## Fitur saat ini
 
@@ -103,11 +103,7 @@ Tab **Roda Putar** di dasbor. Satu daftar nama (maksimal 200 nama, 40 huruf per 
 - **Keluarkan nama dari roda setelah terpilih** (bawaan: aktif) berguna untuk giliran maju yang tidak boleh berulang.
   **Kembalikan semua nama ke roda** mengisi ulang. Daftar yang tersimpan tidak berubah oleh undian.
 - Roda perlu minimal dua nama. Perubahan nama baru tersimpan setelah **Simpan daftar**.
-- **Bagi kelompok** (panel di bawah daftar nama): semua nama diacak (`crypto.getRandomValues`, Fisher-Yates) lalu dibagi
-  berdasarkan jumlah kelompok atau anggota per kelompok. Sisa disebar merata (selisih ukuran paling banyak satu), nama kelompok
-  berupa angka atau hewan, dan hasilnya tampil dalam kartu besar di jendela yang cocok untuk proyektor. **Acak ulang** mengocok lagi,
-  **Salin sebagai teks** menyalin hasil untuk WhatsApp. Yang dibagi adalah semua nama di daftar, termasuk yang sudah terpilih di roda;
-  pada roda langsung, semua peserta yang sudah masuk. Pembagian dihitung di browser guru dan tidak disimpan (tanpa perubahan rules).
+- Bagi kelompok tidak lagi ada di halaman ini; pakai tab **Kelompok** di dasbor (lihat [Bagi Kelompok](#bagi-kelompok)).
 
 ## Roda Langsung
 
@@ -127,6 +123,22 @@ Catatan: bunyi hanya terdengar bila peserta masuk lewat layar ini pada sesi itu 
 disentuh); getar tidak didukung di semua perangkat (mis. iPhone), tetapi layar tetap berkedip. Bila pengguna mengaktifkan
 "kurangi gerakan" di perangkatnya, layar tidak berkedip tetapi tetap berwarna mencolok. Roda yang ditinggalkan dihapus
 otomatis setelah 24 jam, seperti sesi lain. PIN dipakai bersama sesi kuis dan polling, dan aturan database mencegah bentrok.
+
+## Bagi Kelompok
+
+Tab **Kelompok** di dasbor punya dua cara, dengan pembagian yang sama (`src/lib/kelompok.js`): semua nama diacak (`crypto.getRandomValues`,
+Fisher-Yates) lalu dibagi berdasarkan jumlah kelompok atau anggota per kelompok. Sisa disebar merata (selisih ukuran paling banyak satu),
+nama kelompok berupa angka atau hewan, dan hasilnya tampil dalam kartu besar yang cocok untuk proyektor. **Acak ulang** mengocok lagi dan
+**Salin sebagai teks** menyalin hasil untuk WhatsApp.
+
+1. **Ketik nama** (`/kelompok`): ketik atau tempel nama (satu per baris, maks 200), atau isi dari daftar Roda Putar yang tersimpan.
+   Nama terakhir diingat di peramban. Pembagian dihitung di browser guru dan tidak disimpan (tanpa database).
+2. **Siswa masuk sendiri** (`/kelompok/:pin`): guru mengisi topik (boleh kosong) lalu **Buka PIN dan QR**. Siswa masuk lewat `/join/<PIN>`
+   tanpa akun, mengetik nama, dan namanya muncul di layar guru (guru bisa mengeluarkannya dengan **×**). Saat guru membagi, hasilnya
+   disimpan di `kelompok/<pin>/hasil` sehingga **HP tiap siswa menampilkan nama kelompok dan teman sekelompoknya**. Siswa yang masuk
+   setelah pembagian diminta menunggu sampai guru menekan **Acak ulang**. Memuat ulang halaman guru melanjutkan sesi yang sama (juga lewat
+   tombol **Lanjutkan** di dasbor); sesi yang ditinggalkan dihapus otomatis setelah 24 jam. PIN dipakai bersama jenis sesi lain dan aturan
+   database mencegah bentrok.
 
 ## Tanya Jawab anonim
 
@@ -295,7 +307,7 @@ CSS/SVG saja (tanpa berkas gambar) dan animasinya berhenti bila perangkat memint
 ## Halaman panduan
 
 `/panduan` adalah halaman petunjuk pemakaian yang **terbuka tanpa login** (daftar akun manual, membuat dan memainkan kuis,
-polling, Roda Putar, Roda Langsung, Tanya Jawab anonim, Timer, dan cara bergabung sebagai peserta), lengkap dengan tangkapan layar. Tautannya ada di
+polling, Roda Putar, Roda Langsung, Bagi Kelompok, Tanya Jawab anonim, Timer, dan cara bergabung sebagai peserta), lengkap dengan tangkapan layar. Tautannya ada di
 halaman PIN, halaman masuk, dan menu dasbor, dan ikut terkirim di pesan ajakan **Bagikan via WhatsApp**
 (`pesanBagikan` di `src/lib/bagikan.js`). Teks halamannya ada di `src/pages/panduan.js`.
 
@@ -356,6 +368,8 @@ src/
     statStore.js       jumlah kuis/polling/roda, jumlah login dan waktu terakhir masuk tiap guru
     menu.js            menu aksi "Kelola" (dasbor dan admin)
     kelompok.js        bagi kelompok acak (rata, tema nama, teks salin)
+    kelompokLive.js    model Bagi Kelompok dengan peserta masuk sendiri (hasil, kelompok saya, yang belum dapat)
+    kelompokStore.js   baca/tulis kelompok/<pin>
     tanya.js           model tanya jawab: batas, urutan suara, pengelompokan, lembar Excel
     tanyaStore.js      baca/tulis tanya jawab (tanya/<pin>), pertanyaan, dan suara
     timer.js           hitungan timer: format waktu, tahap warna, kemajuan
@@ -366,7 +380,7 @@ src/
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
   pages/               landing (halaman awal + kotak PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
                        polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda,
-                       tanya jawab (tanyaHost, pesertaTanya), timer (timerAtur = tab di dasbor, timer = layar penuh)
+                       bagi kelompok (kelompok, pesertaKelompok), tanya jawab (tanyaHost, pesertaTanya), timer (timerAtur = tab di dasbor, timer = layar penuh)
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 scripts/panduan-gambar.mjs  pembuat tangkapan layar untuk halaman panduan (public/img/panduan)
@@ -405,7 +419,7 @@ sessions/<pin>/players/<uid>  nama, no? (ditulis peserta); skor, benar, terakhir
 sessions/<pin>/kelas       daftar nama kelas (maks 200), bila sesi memakai daftar kelas
 sessions/<pin>/kursi/<no>  uid peserta yang memegang nama ke-<no>; klaim pertama menang
 stat/<uid>/<jenis>         jumlah kuis, polling, roda milik guru (angka bulat), dicatat guru saat membuka dasbor, dibaca admin
-sesiGuru/<uid>/<pin>       indeks sesi, polling, roda langsung, dan tanya jawab milik guru: {jenis: sesi|polling|roda|tanya, dibuat}, dipakai untuk pembersihan
+sesiGuru/<uid>/<pin>       indeks sesi, polling, roda langsung, tanya jawab, dan kelompok milik guru: {jenis: sesi|polling|roda|tanya|kelompok, dibuat}, dipakai untuk pembersihan
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
 polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
 roda/<uid>/<id>            judul, nama (daftar, maks 200), createdAt, updatedAt
@@ -416,6 +430,9 @@ polling/<pin>/jawab/<uid>  {p} nomor pilihan | {k} kata (maks 3) | {n} nilai ska
 rodaLive/<pin>/host        uid pemandu; juga judul, daftar?, createdAt
 rodaLive/<pin>/peserta/<uid>  {nama}; hanya pemandu dan pemiliknya yang membaca
 rodaLive/<pin>/terpilih    {uid, nama, no}: undian terakhir; no naik tiap undian; ditulis pemandu, dibaca semua
+kelompok/<pin>/host         uid pemandu; juga judul, createdAt
+kelompok/<pin>/peserta/<uid>  {nama}; hanya pemandu dan pemiliknya yang membaca
+kelompok/<pin>/hasil       {no, grup:[{nama, anggota:[{uid, nama}]}]}: pembagian terakhir; ditulis pemandu, dibaca semua yang masuk
 tanya/<pin>/host           uid pemandu; juga judul, status (buka | tutup), createdAt
 tanya/<pin>/q/<uid>/<0..4> pertanyaan {t, at, s?}; s (dijawab | sembunyi) hanya ditulis pemandu; maks 5 per peserta (kunci 0 sampai 4)
 tanya/<pin>/suara/<uidPenanya>/<slot>/<uidPemilih>  true; pemilih hanya menulis suaranya sendiri selama status buka
@@ -439,7 +456,7 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
 
-Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`, `tanya`), pasang ulang aturannya.
+Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`, `tanya`, `kelompok`), pasang ulang aturannya.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -472,6 +489,9 @@ Aturan sesi langsung (`sessions`):
   memberi atau mengubah `username` di profilnya sendiri.
 - Roda langsung (`rodaLive`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai sesi kuis atau polling (dan sebaliknya).
   Peserta hanya bisa menulis namanya sendiri (sekali; boleh keluar sendiri), tidak bisa membaca peserta lain, dan tidak bisa menulis `terpilih`.
+- Bagi kelompok (`kelompok`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai jenis sesi lain (dan sebaliknya). Peserta hanya bisa menulis
+  namanya sendiri (sekali; boleh keluar sendiri) dan tidak bisa membaca peserta lain. `hasil` hanya bisa ditulis pemandu dengan bentuk yang divalidasi
+  (nomor pembagian bilangan bulat, nama kelompok dan anggota 1–40 huruf) dan terbaca oleh peserta.
 - Tanya jawab (`tanya`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai jenis sesi lain (dan sebaliknya). Peserta hanya
   bisa menulis di slot `0`..`4` miliknya sendiri (maks 5 pertanyaan, 1–200 huruf, waktu server), dan hanya selama status `buka`;
   pertanyaan tidak bisa diubah, hanya dihapus (selama belum ditandai pemandu). Tanda `s` (`dijawab`/`sembunyi`) hanya bisa ditulis

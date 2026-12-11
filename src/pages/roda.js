@@ -9,7 +9,6 @@ import { svgQr } from '../lib/qr.js';
 import { bukaQrLayar } from '../lib/qrLayar.js';
 import { daftarPeserta } from '../lib/rodaLive.js';
 import { bukaRodaLive, rodaLiveAktif, pantauRodaLiveGuru, umumkanTerpilih, keluarkanDariRoda, tutupRodaLive } from '../lib/rodaLiveStore.js';
-import { bagiKelompok, teksKelompok } from '../lib/kelompok.js';
 import { parseNama, normalRoda, periksaRoda, pilihIndeks, sudutAkhir, indeksDiPenunjuk, easeOut, warnaIrisan, acak, BATAS_RODA, DUA_PI } from '../lib/roda.js';
 
 const DURASI_MS = 4800;
@@ -46,9 +45,6 @@ export async function halamanRoda({ id }) {
         <p class="muted" id="hitung"></p>
         <label class="cek"><input type="checkbox" id="buang" checked> Keluarkan nama dari roda setelah terpilih</label>
         <button class="btn ghost sm" id="reset" type="button" style="margin-top:10px">Kembalikan semua nama ke roda</button>
-        <div class="live-panel kel-panel"><h3>Bagi kelompok</h3>
-          <p class="muted">Bagi semua nama di atas menjadi kelompok acak. Hasilnya besar dan jelas di proyektor.</p>
-          <button class="btn ghost sm" id="bagi" type="button">Bagi kelompok…</button></div>
         <div class="live-panel" id="live"></div>
       </section>
       <section class="roda-kanan">
@@ -58,21 +54,7 @@ export async function halamanRoda({ id }) {
         <div id="riwayat"></div>
       </section>
     </div>
-    <dialog id="kelDlg" class="modal kel-dlg" aria-labelledby="kelJudul">
-      <div class="modal-head"><h2 id="kelJudul">Bagi kelompok</h2>
-        <button class="link" id="kelTutup" type="button" aria-label="Tutup">✕</button></div>
-      <div class="kel-atur">
-        <label>Bagi berdasarkan<select id="kelMode"><option value="jumlah">Jumlah kelompok</option><option value="anggota">Anggota per kelompok</option></select></label>
-        <label>Banyaknya<input id="kelNilai" type="number" min="1" step="1" inputmode="numeric"></label>
-        <label>Nama kelompok<select id="kelTema"><option value="angka">Angka (Kelompok 1, 2, 3…)</option><option value="hewan">Hewan (Elang, Harimau…)</option></select></label>
-        <button class="btn sun sm" id="kelBagi" type="button">Bagi kelompok</button>
-      </div>
-      <p class="muted" id="kelInfo" role="status"></p>
-      <p class="err" id="kelEr" role="alert"></p>
-      <div class="kel-grid" id="kelHasil"></div>
-      <div class="modal-aksi"><button class="btn ghost sm" id="kelSalin" type="button" hidden>Salin sebagai teks</button>
-        <button class="btn ghost sm" id="kelTutup2" type="button">Tutup</button></div>
-    </dialog>`;
+`;
 
   const kanvas = $('#kanvas'), ctx = kanvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -119,7 +101,6 @@ export async function halamanRoda({ id }) {
     $('#reset').disabled = memutar || sisa.length === nama.length;
     $('#nm').disabled = memutar || !!live;
     const bk = $('#buka'); if (bk) bk.disabled = memutar;
-    $('#bagi').disabled = memutar || nama.length < 2;
     $('#hasil').innerHTML = terpilih ? `<span class="roda-selamat">🎉</span><b>${esc(terpilih)}</b>`
       : sisa.length === 1 ? `<span class="muted">Tinggal satu nama: <b>${esc(sisa[0])}</b></span>`
         : !sisa.length ? '<span class="muted">Semua nama sudah terpilih. Kembalikan ke roda untuk mengundi lagi.</span>'
@@ -183,46 +164,6 @@ export async function halamanRoda({ id }) {
       await simpanRoda(uid, id, bersih, dibuat);
       kotor = false; $('#status').textContent = 'Tersimpan ✓';
     } catch (x) { er.textContent = 'Gagal menyimpan. Periksa koneksi lalu coba lagi.'; } finally { simpan = false; sv.disabled = false; }
-  };
-
-  /* ---------- Bagi kelompok ---------- */
-  // Memakai semua nama di daftar (atau semua peserta pada roda langsung), termasuk yang sudah terpilih di roda.
-  const dlg = $('#kelDlg');
-  let kelompok = [], kelNilai = null;
-  const kelAtur = () => ({ mode: $('#kelMode').value, nilai: Number($('#kelNilai').value), tema: $('#kelTema').value });
-  function kelGambar() {
-    $('#kelHasil').innerHTML = kelompok.map((g, i) => `<article class="kel-kartu c${i % 6}"><h3>${esc(g.nama)} <small>${g.anggota.length} orang</small></h3>
-      <ul>${g.anggota.map(x => `<li>${esc(x)}</li>`).join('')}</ul></article>`).join('');
-    $('#kelSalin').hidden = !kelompok.length;
-    $('#kelBagi').textContent = kelompok.length ? 'Acak ulang' : 'Bagi kelompok';
-  }
-  function kelBagi() {
-    const er = $('#kelEr'); er.textContent = ''; $('#kelSalin').textContent = 'Salin sebagai teks';
-    const a = kelAtur(), n = nama.length;
-    if (n < 2) { er.textContent = 'Isi minimal dua nama.'; return; }
-    if (!Number.isInteger(a.nilai) || a.nilai < 1) { er.textContent = 'Isi angka bulat minimal 1.'; return; }
-    if (a.mode === 'jumlah' && a.nilai > n) { er.textContent = `Hanya ada ${n} nama, jadi kelompok paling banyak ${n}.`; return; }
-    kelNilai = a.nilai;
-    kelompok = bagiKelompok(nama, a);
-    $('#kelInfo').textContent = `${n} nama dibagi menjadi ${kelompok.length} kelompok.`;
-    kelGambar();
-  }
-  $('#bagi').onclick = () => {
-    if (memutar || nama.length < 2) return;
-    if (kelNilai === null) { $('#kelNilai').value = String(Math.min(nama.length, Math.max(2, Math.round(nama.length / 4)))); }
-    kelompok = []; kelGambar(); $('#kelEr').textContent = '';
-    $('#kelInfo').textContent = `${nama.length} nama akan dibagi${live ? ' (semua peserta yang sudah masuk)' : ''}.`;
-    dlg.showModal();
-  };
-  $('#kelBagi').onclick = kelBagi;
-  $('#kelMode').onchange = () => { kelompok = []; kelGambar(); $('#kelInfo').textContent = ''; $('#kelEr').textContent = ''; };
-  $('#kelNilai').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); kelBagi(); } };
-  $('#kelTutup').onclick = $('#kelTutup2').onclick = () => dlg.close();
-  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-  $('#kelSalin').onclick = async () => {
-    const b = $('#kelSalin');
-    try { await navigator.clipboard.writeText(teksKelompok(kelompok, judul)); b.textContent = 'Tersalin ✓'; }
-    catch (x) { b.textContent = 'Gagal menyalin'; }
   };
 
   /* ---------- Roda Langsung ---------- */

@@ -13,7 +13,8 @@ export const GAMBAR = {
   '16-polling-editor': [1650, 1050], '17-hp-polling': [780, 1560], '18-polling-hasil': [1650, 1050],
   '19-roda': [1650, 1050], '20-roda-hasil': [1650, 1500], '21-roda-langsung': [1650, 1950],
   '22-hp-roda-menunggu': [780, 1560], '23-hp-terpilih': [780, 1560],
-  '24-tanya-guru': [1650, 1458], '25-hp-tanya-kirim': [780, 1560], '26-timer': [1650, 1500], '27-timer-layar': [1650, 1050]
+  '24-tanya-guru': [1650, 1458], '25-hp-tanya-kirim': [780, 1560], '26-timer': [1650, 1500], '27-timer-layar': [1650, 1050],
+  '28-kelompok-guru': [1650, 1509], '29-hp-kelompok': [780, 1560]
 };
 
 // jenis: 'hp' (layar ponsel, sempit), 'kartu' (satu kartu, agak sempit), atau kosong (layar lebar).
@@ -126,7 +127,7 @@ export const BAGIAN = [
       <li>Klik <b>Putar roda</b>. Nama yang terpilih ditampilkan besar dan masuk ke daftar <b>Terpilih</b>.</li>
       <li>Centang <b>Keluarkan nama dari roda setelah terpilih</b> bila setiap siswa hanya boleh terpilih sekali. Klik <b>Kembalikan semua nama ke roda</b> untuk mengulang.</li>
     </ol>
-    <p><b>Membagi kelompok.</b> Di panel <b>Bagi kelompok</b> (di bawah daftar nama), klik <b>Bagi kelompok…</b>. Pilih bagi berdasarkan <b>Jumlah kelompok</b> atau <b>Anggota per kelompok</b>, isi angkanya, pilih nama kelompok (angka atau hewan), lalu klik <b>Bagi kelompok</b>. Semua nama diacak dan dibagi rata; sisa pembagian disebar, jadi 31 siswa dalam 5 kelompok menjadi 7, 6, 6, 6, 6. Klik <b>Acak ulang</b> bila ingin susunan lain, atau <b>Salin sebagai teks</b> untuk menempelkannya ke grup WhatsApp kelas. Kartu kelompok berukuran besar sehingga terbaca dari belakang kelas lewat proyektor. Pada roda langsung, yang dibagi adalah semua peserta yang sudah masuk.</p>
+    <p>Untuk membagi siswa menjadi kelompok, pakai tab <b>Kelompok</b> di dasbor (lihat bagian 7).</p>
     ${baris(
       gbr('19-roda', 'Halaman roda putar dengan daftar nama dan roda berwarna', 'Daftar nama di kiri, roda di kanan.'),
       gbr('20-roda-hasil', 'Roda putar menampilkan nama yang terpilih', 'Setelah diputar, nama terpilih ditampilkan.')
@@ -146,7 +147,23 @@ export const BAGIAN = [
       gbr('23-hp-terpilih', 'Layar HP peserta berwarna kuning bertuliskan Kamu terpilih', 'Yang terpilih langsung tahu.', 'hp')
     )}` },
 
-  { id: 'tanya', judul: '7. Tanya jawab anonim', isi: () => `
+  { id: 'kelompok', judul: '7. Bagi kelompok', isi: () => `
+    <p>Tab <b>Kelompok</b> di dasbor membagi siswa menjadi kelompok acak yang adil. Ada dua cara:</p>
+    <p><b>Cara 1: ketik nama.</b> Klik <b>Bagi dari daftar nama</b>, lalu ketik atau tempel nama (satu per baris), atau pilih daftar yang sudah tersimpan di Roda Putar pada kotak <b>Isi dari daftar tersimpan</b>.</p>
+    <p><b>Cara 2: siswa masuk sendiri.</b> Isi topik bila perlu, lalu klik <b>Buka PIN dan QR</b>. Siswa memindai QR atau memasukkan PIN, mengetik nama di HP, dan namanya muncul di layar Anda. Anda bisa mengeluarkan nama yang salah dengan tombol <b>×</b>.</p>
+    <p>Pada kedua cara, pembagiannya sama:</p>
+    <ol>
+      <li>Pilih bagi berdasarkan <b>Jumlah kelompok</b> atau <b>Anggota per kelompok</b>, isi angkanya, dan pilih nama kelompok (angka atau hewan).</li>
+      <li>Klik <b>Bagi kelompok</b>. Semua nama diacak dan dibagi rata; sisa pembagian disebar, jadi 31 siswa dalam 5 kelompok menjadi 7, 6, 6, 6, 6. Kartu kelompok berukuran besar sehingga terbaca dari belakang kelas lewat proyektor.</li>
+      <li>Klik <b>Acak ulang</b> bila ingin susunan lain, atau <b>Salin sebagai teks</b> untuk menempelkannya ke grup WhatsApp kelas.</li>
+    </ol>
+    ${baris(
+      gbr('28-kelompok-guru', 'Layar guru berisi PIN, kode QR, pengaturan pembagian, daftar peserta yang masuk, dan kartu kelompok berwarna', 'Layar guru: peserta masuk lewat PIN, lalu dibagi menjadi kelompok.'),
+      gbr('29-hp-kelompok', 'Layar HP siswa menampilkan nama kelompoknya dan daftar teman sekelompok', 'HP siswa menampilkan kelompok dan teman sekelompoknya.', 'hp')
+    )}
+    <p class="tip"><b>Tips:</b> pada cara 2, hasil pembagian langsung tampil di HP tiap siswa lengkap dengan teman sekelompoknya, jadi siswa tidak perlu melihat proyektor. Siswa yang masuk setelah pembagian diberi tahu untuk menunggu; klik <b>Acak ulang</b> untuk menyertakan mereka. Sesi yang ditinggalkan dihapus otomatis setelah 24 jam, atau klik <b>Tutup sesi</b>.</p>` },
+
+  { id: 'tanya', judul: '8. Tanya jawab anonim', isi: () => `
     <p>Siswa yang malu bertanya bisa mengirim pertanyaan <b>tanpa nama</b> dari HP. Siswa lain bisa memberi suara, sehingga pertanyaan yang paling banyak ingin diketahui naik ke atas layar guru. Cocok dipakai di akhir materi atau sebelum ulangan.</p>
     <ol>
       <li>Di dasbor, buka tab <b>Tanya Jawab</b>, isi <b>Topik</b> bila perlu (boleh dikosongkan), lalu klik <b>Mulai tanya jawab</b>. Tidak ada yang perlu disiapkan dulu.</li>
@@ -161,7 +178,7 @@ export const BAGIAN = [
     )}
     <p class="tip"><b>Tips:</b> peserta tidak mengisi nama, dan guru hanya melihat teks pertanyaannya. Tanya jawab yang berjalan tetap tersimpan sampai Anda menghapusnya atau 24 jam berlalu; dari dasbor Anda bisa menekan <b>Lanjutkan tanya jawab</b>.</p>` },
 
-  { id: 'timer', judul: '8. Timer kelas', isi: () => `
+  { id: 'timer', judul: '9. Timer kelas', isi: () => `
     <p>Hitung mundur besar untuk kegiatan diskusi atau mengerjakan soal. Buka tab <b>Timer</b> di dasbor, di samping Kuis, Polling, Roda Putar, dan Tanya Jawab. Timer berjalan di browser Anda, jadi tidak memakai kuota dan tetap jalan walau sinyal putus.</p>
     <ol>
       <li>Di tab <b>Timer</b>, pilih lama waktu dari tombol cepat (1 sampai 30 menit), atau isi <b>Menit</b> dan <b>Detik</b> lalu klik <b>Pasang waktu</b> (paling lama 180 menit).</li>
@@ -173,14 +190,14 @@ export const BAGIAN = [
     ${baris(gbr('27-timer-layar', 'Layar timer penuh berisi angka besar 05:00, tombol Mulai, Atur ulang, Layar penuh, dan Keluar', 'Layar timer untuk proyektor.'))}
     <p class="tip"><b>Tips:</b> tekan <b>Coba suara</b> sebelum pelajaran dimulai untuk memastikan speaker kelas menyala. Di iPhone, browser tidak mengizinkan layar penuh untuk halaman web, tetapi layar timernya tetap besar dan bersih.</p>` },
 
-  { id: 'peserta', judul: '9. Untuk peserta', isi: () => `
+  { id: 'peserta', judul: '10. Untuk peserta', isi: () => `
     <p>Peserta <b>tidak perlu membuat akun</b>. Cukup:</p>
     <ol>
       <li>Buka alamat Kuiskan yang ditampilkan guru, atau pindai kode QR di layar.</li>
       <li>Masukkan <b>PIN 6 angka</b> dari layar guru di kotak <b>Gabung permainan</b> pada halaman awal, lalu klik <b>Ayo main!</b></li>
       <li>Ketik nama, lalu tunggu guru memulai.</li>
     </ol>
-    <p>PIN yang sama dipakai untuk kuis, polling, roda langsung, dan tanya jawab. Kuiskan mengenali sendiri jenis kegiatannya. Pada tanya jawab, peserta tidak diminta mengisi nama.</p>` }
+    <p>PIN yang sama dipakai untuk kuis, polling, roda langsung, bagi kelompok, dan tanya jawab. Kuiskan mengenali sendiri jenis kegiatannya. Pada tanya jawab, peserta tidak diminta mengisi nama.</p>` }
 ];
 
 export function halamanPanduan() {
@@ -193,7 +210,7 @@ export function halamanPanduan() {
     </div></header>
     <main class="page panduan" id="isi">
       <h1>Panduan pemakaian Kuiskan</h1>
-      <p class="muted">Kuiskan membantu guru membuat kuis, polling, roda putar, dan tanya jawab interaktif untuk kelas, lengkap dengan timer. Gratis, dan peserta cukup memakai HP tanpa akun. Panduan ini terbuka untuk siapa saja, tanpa perlu masuk.</p>
+      <p class="muted">Kuiskan membantu guru membuat kuis, polling, roda putar, bagi kelompok, dan tanya jawab interaktif untuk kelas, lengkap dengan timer. Gratis, dan peserta cukup memakai HP tanpa akun. Panduan ini terbuka untuk siapa saja, tanpa perlu masuk.</p>
       <nav class="daftar-isi" aria-label="Daftar isi"><b>Isi panduan</b>
         <ol>${BAGIAN.map(b => `<li><a href="#${b.id}" data-hal>${esc(b.judul.replace(/^\d+\.\s*/, ''))}</a></li>`).join('')}</ol></nav>
       ${BAGIAN.map(b => `<section id="${b.id}" aria-labelledby="h-${b.id}"><h2 id="h-${b.id}">${esc(b.judul)}</h2>${b.isi()}</section>`).join('')}

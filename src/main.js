@@ -16,11 +16,14 @@ import { halamanPesertaPolling } from './pages/pesertaPolling.js';
 import { halamanRoda } from './pages/roda.js';
 import { halamanTanyaHost } from './pages/tanyaHost.js';
 import { halamanPesertaTanya } from './pages/pesertaTanya.js';
+import { halamanKelompokKetik, halamanKelompokHost } from './pages/kelompok.js';
+import { halamanPesertaKelompok } from './pages/pesertaKelompok.js';
 import { halamanTimer } from './pages/timer.js';
 import { pastikanMasuk } from './lib/sesiStore.js';
 import { pollingAda } from './lib/pollStore.js';
 import { rodaLiveAda } from './lib/rodaLiveStore.js';
 import { tanyaAda } from './lib/tanyaStore.js';
+import { kelompokAda } from './lib/kelompokStore.js';
 import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
 import { pasangDukung } from './lib/donasi.js';
@@ -39,9 +42,9 @@ route('/join/:pin', async ({ pin }) => {
   let jenis = 'kuis';
   try {
     await pastikanMasuk();
-    if (await pollingAda(pin)) jenis = 'polling'; else if (await rodaLiveAda(pin)) jenis = 'roda'; else if (await tanyaAda(pin)) jenis = 'tanya';
+    if (await pollingAda(pin)) jenis = 'polling'; else if (await rodaLiveAda(pin)) jenis = 'roda'; else if (await tanyaAda(pin)) jenis = 'tanya'; else if (await kelompokAda(pin)) jenis = 'kelompok';
   } catch (e) { /* halaman peserta menampilkan galatnya sendiri */ }
-  return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : jenis === 'tanya' ? halamanPesertaTanya(pin) : halamanPeserta(pin);
+  return jenis === 'polling' ? halamanPesertaPolling(pin) : jenis === 'roda' ? halamanPesertaRoda(pin) : jenis === 'tanya' ? halamanPesertaTanya(pin) : jenis === 'kelompok' ? halamanPesertaKelompok(pin) : halamanPeserta(pin);
 });
 route('/panduan', halamanPanduan);   // terbuka untuk siapa saja, tanpa login
 route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
@@ -52,6 +55,8 @@ route('/riwayat', guru(halamanRiwayat));
 route('/polling/:id/edit', guru(halamanPollingEditor));
 route('/polling/:pin/sesi', guru(({ pin }) => halamanPollingHost({ pin })));
 route('/roda/:id', guru(halamanRoda));
+route('/kelompok', guru(halamanKelompokKetik));
+route('/kelompok/:pin', guru(({ pin }) => halamanKelompokHost({ pin })));
 route('/tanya/:pin', guru(({ pin }) => halamanTanyaHost({ pin })));
 route('/timer', guru(halamanTimer));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));

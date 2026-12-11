@@ -112,67 +112,9 @@ test('dasbor: daftar roda bisa diduplikasi dan dihapus', async ({ page }) => {
   await expect(page.locator('[data-r=del]')).toHaveCount(1);
 });
 
-test('bagi kelompok: nama dibagi rata, tiap nama sekali, acak ulang, tema hewan, dan teks bisa disalin', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('halaman roda tidak lagi memuat bagi kelompok (pindah ke tab Kelompok di dasbor)', async ({ page }) => {
   await daftarGuru(page);
-  const semua = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eko', 'Fani', 'Gita'];
-  await roda(page, semua);
-  await page.click('#bagi');
-  await expect(page.locator('#kelDlg')).toBeVisible();
-  await page.fill('#kelNilai', '3');
-  await page.click('#kelBagi');
-  const kartu = page.locator('.kel-kartu');
-  await expect(kartu).toHaveCount(3);
-  await expect(page.locator('#kelInfo')).toHaveText('7 nama dibagi menjadi 3 kelompok.');
-  const ukuran = (await kartu.evaluateAll(k => k.map(e => e.querySelectorAll('li').length))).sort();
-  expect(ukuran).toEqual([2, 2, 3]);
-  const anggota = async () => (await page.locator('.kel-kartu li').allTextContents()).sort();
-  expect(await anggota()).toEqual(semua.slice().sort());
-  await expect(page.locator('.kel-kartu h3').first()).toContainText('Kelompok 1');
-  await expect(page.locator('#kelBagi')).toHaveText('Acak ulang');
-  // acak ulang: tetap lengkap, dan susunannya berubah pada salah satu dari beberapa percobaan
-  const susunan = async () => (await kartu.evaluateAll(k => k.map(e => [...e.querySelectorAll('li')].map(l => l.textContent).join(',')))).join('|');
-  const awal = await susunan();
-  let berubah = false;
-  for (let i = 0; i < 8 && !berubah; i++) { await page.click('#kelBagi'); berubah = (await susunan()) !== awal; }
-  expect(berubah).toBe(true);
-  expect(await anggota()).toEqual(semua.slice().sort());
-  // mode anggota per kelompok dan tema hewan
-  await page.selectOption('#kelMode', 'anggota');
-  await expect(kartu).toHaveCount(0);                       // ganti mode mengosongkan hasil lama
-  await page.fill('#kelNilai', '2');
-  await page.selectOption('#kelTema', 'hewan');
-  await page.click('#kelBagi');
-  await expect(kartu).toHaveCount(4);                       // 7 nama, 2 per kelompok = 4 kelompok
-  await expect(page.locator('.kel-kartu h3').first()).toContainText('Elang');
-  // salin sebagai teks
-  await page.click('#kelSalin');
-  await expect(page.locator('#kelSalin')).toHaveText('Tersalin ✓');
-  const teks = await page.evaluate(() => navigator.clipboard.readText());
-  expect(teks).toContain('*Kelas 7A*');
-  expect(teks).toContain('*Elang*');
-  for (const n of semua) expect(teks).toContain(`• ${n}`);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#kelDlg')).toBeHidden();
+  await roda(page, ['Andi', 'Budi', 'Citra']);
+  await expect(page.locator('#bagi')).toHaveCount(0);
+  await expect(page.locator('#kelDlg')).toHaveCount(0);
 });
-
-test('bagi kelompok: masukan salah ditolak dengan pesan, dan tombol nonaktif bila nama kurang dari dua', async ({ page }) => {
-  await daftarGuru(page);
-  await roda(page, ['Andi']);
-  await expect(page.locator('#bagi')).toBeDisabled();
-  await page.fill('#nm', 'Andi\nBudi\nCitra');
-  await expect(page.locator('#bagi')).toBeEnabled();
-  await page.click('#bagi');
-  await page.fill('#kelNilai', '9');
-  await page.click('#kelBagi');
-  await expect(page.locator('#kelEr')).toContainText('paling banyak 3');
-  await page.fill('#kelNilai', '0');
-  await page.click('#kelBagi');
-  await expect(page.locator('#kelEr')).toContainText('minimal 1');
-  await expect(page.locator('.kel-kartu')).toHaveCount(0);
-  await page.fill('#kelNilai', '1');
-  await page.press('#kelNilai', 'Enter');                    // Enter di kolom angka sama dengan menekan tombol
-  await expect(page.locator('.kel-kartu')).toHaveCount(1);
-  await expect(page.locator('.kel-kartu li')).toHaveCount(3);
-});
-
