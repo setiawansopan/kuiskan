@@ -32,8 +32,8 @@ export async function buatSesi(uid, kuisId, kelas = null) {
   const data = dataSesi(uid, kuisId, kuis, sekarang, kelas);
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    const [a, b] = await Promise.all([get(ref(db, jalur(pin, 'host'))), get(ref(db, `polling/${pin}/host`))]);
-    if (a.exists() || b.exists()) continue;
+    const ada = await Promise.all([get(ref(db, jalur(pin, 'host'))), ...['polling', 'rodaLive', 'tanya'].map(k => get(ref(db, `${k}/${pin}/host`)))]);
+    if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'sesi', dibuat: sekarang } });
     simpanSesiAktif(pin);
     return pin;
@@ -128,7 +128,7 @@ export const kirimJawaban = (pin, i, uid, huruf) => set(ref(db, jalur(pin, 'answ
 /* ---------- pembersihan ---------- */
 export const UMUR_SESI_MS = 24 * 60 * 60 * 1000;
 
-// Menghapus sesi kuis, polling, dan roda langsung milik guru yang dibuat lebih dari `umur` lalu (default 24 jam).
+// Menghapus sesi kuis, polling, roda langsung, dan tanya jawab milik guru yang dibuat lebih dari `umur` lalu (default 24 jam).
 // Tidak ada Cloud Functions, jadi pembersihan dilakukan di browser guru saat membuka dasbor.
 // Mengembalikan jumlah yang dihapus; kegagalan tidak dilempar karena ini hanya perapian.
 export async function bersihkanSesiLama(uid, umur = UMUR_SESI_MS) {
@@ -137,7 +137,7 @@ export async function bersihkanSesiLama(uid, umur = UMUR_SESI_MS) {
     const batas = waktuServer() - umur, u = {};
     for (const [pin, m] of Object.entries(indeks)) {
       if (!m || typeof m.dibuat !== 'number' || m.dibuat > batas) continue;
-      u[`${{ polling: 'polling', roda: 'rodaLive' }[m.jenis] || 'sessions'}/${pin}`] = null;
+      u[`${{ polling: 'polling', roda: 'rodaLive', tanya: 'tanya' }[m.jenis] || 'sessions'}/${pin}`] = null;
       u[`sesiGuru/${uid}/${pin}`] = null;
     }
     const n = Object.keys(u).length / 2;

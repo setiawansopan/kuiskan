@@ -16,6 +16,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 4 | Polling (pilihan ganda, awan kata, skala) dan Roda Putar | Selesai |
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
 | 6 | Roda Langsung: peserta masuk lewat PIN/QR, nama mengisi roda, HP yang terpilih berkedip; admin menambah akun guru (username/email) | Selesai |
+| 7 | Bagi kelompok acak, Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (`/timer`) | Selesai |
 
 ## Fitur saat ini
 
@@ -126,6 +127,36 @@ Catatan: bunyi hanya terdengar bila peserta masuk lewat layar ini pada sesi itu 
 disentuh); getar tidak didukung di semua perangkat (mis. iPhone), tetapi layar tetap berkedip. Bila pengguna mengaktifkan
 "kurangi gerakan" di perangkatnya, layar tidak berkedip tetapi tetap berwarna mencolok. Roda yang ditinggalkan dihapus
 otomatis setelah 24 jam, seperti sesi lain. PIN dipakai bersama sesi kuis dan polling, dan aturan database mencegah bentrok.
+
+## Tanya Jawab anonim
+
+Peserta mengirim pertanyaan tanpa nama, teman-temannya memberi suara, dan guru menampilkan daftarnya di proyektor.
+
+1. Di dasbor, buka tab **Tanya Jawab**, isi judul (boleh kosong), lalu klik **Mulai tanya jawab**. Muncul PIN 6 angka dan kode QR
+   (ada tombol untuk memperbesarnya di proyektor).
+2. Peserta masuk lewat `/join/<PIN>` tanpa akun dan tanpa nama. Setiap peserta boleh mengirim sampai **5 pertanyaan** (maks 200
+   huruf), boleh menarik pertanyaannya sendiri, tetapi tidak bisa mengubahnya.
+3. Peserta memberi suara pada pertanyaan teman (satu suara per pertanyaan, bisa dicabut). Pertanyaan diurutkan dari suara terbanyak.
+4. Guru bisa menandai pertanyaan **Sudah dijawab**, **Sembunyikan** (hilang dari layar peserta), atau **Hapus**; **Tutup pertanyaan**
+   menghentikan kiriman baru dan suara; **Unduh Excel** menyimpan daftar beserta jumlah suara; **Hapus sesi** mengakhirinya.
+5. Memuat ulang halaman guru melanjutkan sesi yang sama; sesi yang ditinggalkan dihapus otomatis setelah 24 jam. PIN dipakai
+   bersama sesi lain, dan aturan database mencegah bentrok.
+
+Anonim di sini berarti guru dan teman tidak melihat siapa penanyanya di antarmuka. Setiap peserta tetap punya akun anonim Firebase
+(dipakai untuk membatasi 5 pertanyaan dan satu suara), jadi ini bukan penghapusan jejak di tingkat database.
+
+## Timer kelas
+
+Halaman `/timer` (menu **Timer** di bilah atas) berupa hitung mundur besar untuk kerja kelompok atau diskusi.
+
+- Pilih cepat 1, 2, 3, 5, 10, 15, 20, 30 menit, atau isi waktu sendiri (1 detik sampai 3 jam). Tombol **Mulai**, **Jeda**,
+  **Lanjutkan**, **Atur ulang**, dan **Layar penuh** untuk proyektor.
+- Warna berubah saat waktu hampir habis (seperempat terakhir, paling lama semenit) dan genting (10 detik terakhir); layar
+  berkedip merah saat habis.
+- Bunyi alarm bisa dipilih: bel, lonceng, bip, fanfare, atau senyap. Ada pengatur volume, tombol **Coba suara**, dan opsi mengulang
+  alarm (berhenti sendiri setelah semenit atau saat dimatikan). Bunyi dibuat dengan Web Audio, tanpa berkas suara.
+- Hitungan memakai jam perangkat (bukan sekadar ketukan), sehingga tetap akurat bila tab sempat tidak aktif; layar dijaga tetap
+  menyala bila peramban mendukung. Pilihan terakhir disimpan di peramban (`kuiskan-timer`). Timer tidak memakai database.
 
 ## Format Excel
 
@@ -253,13 +284,13 @@ Firebase dalam bahasa Indonesia.
 `/` adalah halaman awal untuk siapa saja (`src/pages/landing.js`, gaya di `src/styles/landing.css`). Kotak PIN
 **Gabung permainan** untuk siswa ada di bagian atas (di HP tampil paling atas tanpa perlu menggulir), tombol **Masuk**
 (atau **Dasbor** bila guru sudah masuk) dan **Buat kuis gratis** untuk guru, tautan **Panduan**, lalu bagian fitur
-(kuis, polling, roda), cara main untuk siswa, keunggulan untuk guru, dan tanya jawab. Ilustrasinya dibuat dengan
+(kuis, polling, roda putar, bagi kelompok, tanya jawab anonim, timer), cara main untuk siswa, keunggulan untuk guru, dan tanya jawab (FAQ). Ilustrasinya dibuat dengan
 CSS/SVG saja (tanpa berkas gambar) dan animasinya berhenti bila perangkat meminta gerak dikurangi.
 
 ## Halaman panduan
 
 `/panduan` adalah halaman petunjuk pemakaian yang **terbuka tanpa login** (daftar akun manual, membuat dan memainkan kuis,
-polling, Roda Putar, Roda Langsung, dan cara bergabung sebagai peserta), lengkap dengan tangkapan layar. Tautannya ada di
+polling, Roda Putar, Roda Langsung, Tanya Jawab anonim, Timer, dan cara bergabung sebagai peserta), lengkap dengan tangkapan layar. Tautannya ada di
 halaman PIN, halaman masuk, dan menu dasbor, dan ikut terkirim di pesan ajakan **Bagikan via WhatsApp**
 (`pesanBagikan` di `src/lib/bagikan.js`). Teks halamannya ada di `src/pages/panduan.js`.
 
@@ -320,11 +351,16 @@ src/
     statStore.js       jumlah kuis/polling/roda, jumlah login dan waktu terakhir masuk tiap guru
     menu.js            menu aksi "Kelola" (dasbor dan admin)
     kelompok.js        bagi kelompok acak (rata, tema nama, teks salin)
+    tanya.js           model tanya jawab: batas, urutan suara, pengelompokan, lembar Excel
+    tanyaStore.js      baca/tulis tanya jawab (tanya/<pin>), pertanyaan, dan suara
+    timer.js           hitungan timer: format waktu, tahap warna, kemajuan
+    alarm.js           bunyi alarm timer (Web Audio, tanpa berkas suara)
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
   pages/               landing (halaman awal + kotak PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
-                       polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda
+                       polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda,
+                       tanya jawab (tanyaHost, pesertaTanya), timer
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi
 scripts/panduan-gambar.mjs  pembuat tangkapan layar untuk halaman panduan (public/img/panduan)
@@ -363,7 +399,7 @@ sessions/<pin>/players/<uid>  nama, no? (ditulis peserta); skor, benar, terakhir
 sessions/<pin>/kelas       daftar nama kelas (maks 200), bila sesi memakai daftar kelas
 sessions/<pin>/kursi/<no>  uid peserta yang memegang nama ke-<no>; klaim pertama menang
 stat/<uid>/<jenis>         jumlah kuis, polling, roda milik guru (angka bulat), dicatat guru saat membuka dasbor, dibaca admin
-sesiGuru/<uid>/<pin>       indeks sesi, polling, dan roda langsung milik guru: {jenis: sesi|polling|roda, dibuat}, dipakai untuk pembersihan
+sesiGuru/<uid>/<pin>       indeks sesi, polling, roda langsung, dan tanya jawab milik guru: {jenis: sesi|polling|roda|tanya, dibuat}, dipakai untuk pembersihan
 sessions/<pin>/answers/<i>/<uid>  jawaban mentah {p, t}; hanya pemandu yang bisa membaca
 polls/<uid>/<id>           definisi polling: judul, jenis, tanya, opsi? atau skala?, createdAt, updatedAt
 roda/<uid>/<id>            judul, nama (daftar, maks 200), createdAt, updatedAt
@@ -374,6 +410,9 @@ polling/<pin>/jawab/<uid>  {p} nomor pilihan | {k} kata (maks 3) | {n} nilai ska
 rodaLive/<pin>/host        uid pemandu; juga judul, daftar?, createdAt
 rodaLive/<pin>/peserta/<uid>  {nama}; hanya pemandu dan pemiliknya yang membaca
 rodaLive/<pin>/terpilih    {uid, nama, no}: undian terakhir; no naik tiap undian; ditulis pemandu, dibaca semua
+tanya/<pin>/host           uid pemandu; juga judul, status (buka | tutup), createdAt
+tanya/<pin>/q/<uid>/<0..4> pertanyaan {t, at, s?}; s (dijawab | sembunyi) hanya ditulis pemandu; maks 5 per peserta (kunci 0 sampai 4)
+tanya/<pin>/suara/<uidPenanya>/<slot>/<uidPemilih>  true; pemilih hanya menulis suaranya sendiri selama status buka
 riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan, tidakIkut?
 ```
 
@@ -394,7 +433,7 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
 
-Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`), pasang ulang aturannya.
+Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`, `tanya`), pasang ulang aturannya.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -427,6 +466,11 @@ Aturan sesi langsung (`sessions`):
   memberi atau mengubah `username` di profilnya sendiri.
 - Roda langsung (`rodaLive`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai sesi kuis atau polling (dan sebaliknya).
   Peserta hanya bisa menulis namanya sendiri (sekali; boleh keluar sendiri), tidak bisa membaca peserta lain, dan tidak bisa menulis `terpilih`.
+- Tanya jawab (`tanya`): hanya guru yang membuka dan mengelola; PIN tidak boleh dipakai jenis sesi lain (dan sebaliknya). Peserta hanya
+  bisa menulis di slot `0`..`4` miliknya sendiri (maks 5 pertanyaan, 1–200 huruf, waktu server), dan hanya selama status `buka`;
+  pertanyaan tidak bisa diubah, hanya dihapus (selama belum ditandai pemandu). Tanda `s` (`dijawab`/`sembunyi`) hanya bisa ditulis
+  pemandu. Suara: pemilih hanya menulis `true` di namanya sendiri pada pertanyaan yang ada; mencabutnya selalu boleh. Seluruh `tanya/<pin>`
+  hanya terbaca pemandu, sedangkan `judul`, `status`, `q`, dan `suara` terbaca peserta.
 - `stat/<uid>/<jenis>` (`kuis`, `polling`, `roda`) hanya bisa ditulis guru pemilik (non-anonim, tidak dinonaktifkan) berupa angka bulat 0 sampai 100000; dibaca admin (semua) atau guru itu sendiri. Admin memakainya untuk kolom jumlah di tabel pengguna tanpa perlu membaca isi kuis siapa pun.
 - `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
