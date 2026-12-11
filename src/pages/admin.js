@@ -5,11 +5,15 @@ import { kerangka } from './dasbor.js';
 import { buatAkunGuru, kirimResetSandi } from '../lib/akunStore.js';
 import { pantauStat } from '../lib/statStore.js';
 import { pesanError } from '../lib/session.js';
+import { menuAksi, butirMenu, pasangMenu } from '../lib/menu.js';
 
 export function halamanAdmin() {
   kerangka('admin', `<div class="admin-head"><h1>Pengguna</h1>
       <button class="btn sun sm" id="buka" type="button">+ Tambah pengguna</button></div>
     <p class="note" id="info" role="status"></p>
+    <div class="admin-urut"><label for="urut">Urutkan</label>
+      <select id="urut"><option value="baru">Terbaru mendaftar</option><option value="login">Paling sering login</option>
+        <option value="terakhir">Terakhir masuk</option><option value="nama">Nama (A–Z)</option></select></div>
     <dialog id="dlg" class="modal" aria-labelledby="dlgJudul">
       <form id="tambah" novalidate>
         <div class="modal-head"><h2 id="dlgJudul">Tambah pengguna</h2>
@@ -48,19 +52,36 @@ export function halamanAdmin() {
 
   let users = null, stat = {};
   const jml = (uid, k) => { const n = stat[uid] && stat[uid][k]; return typeof n === 'number' ? n : '–'; };
+  const angka = (uid, k) => { const n = stat[uid] && stat[uid][k]; return typeof n === 'number' ? n : 0; };
+  const waktu = uid => {
+    const t = angka(uid, 'terakhir');
+    return t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–';
+  };
+  const urutan = {
+    baru: (a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0),
+    login: (a, b) => angka(b[0], 'login') - angka(a[0], 'login') || angka(b[0], 'terakhir') - angka(a[0], 'terakhir') || urutan.baru(a, b),
+    terakhir: (a, b) => angka(b[0], 'terakhir') - angka(a[0], 'terakhir') || urutan.baru(a, b),
+    nama: (a, b) => String(a[1].nama || '').localeCompare(String(b[1].nama || ''), 'id') || urutan.baru(a, b)
+  };
   const gambar = () => {
     if (users === null) return;
-    const rows = Object.entries(users).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    const rows = Object.entries(users).sort(urutan[$('#urut').value] || urutan.baru);
+    const terbuka = document.querySelector('#daftar details.menu[open] [data-id]');   // menu yang sedang terbuka tetap terbuka
+    const idTerbuka = terbuka && terbuka.dataset.id;
     $('#daftar').innerHTML = `<p class="muted">${rows.length} akun terdaftar. Akun yang dinonaktifkan tidak bisa masuk.
-        Jumlah kuis, polling, dan roda diperbarui saat pengguna membuka dasbor; "–" berarti belum tercatat.</p>
+        Jumlah kuis, polling, dan roda diperbarui saat pengguna membuka dasbor. "Login" bertambah satu setiap guru membuka Kuiskan
+        di sesi browser baru (memuat ulang halaman tidak dihitung). Tanda "–" berarti belum tercatat.</p>
       <div class="tabel-gulung"><table class="tabel-admin"><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Status</th>
-        <th class="num">Kuis</th><th class="num">Polling</th><th class="num">Roda</th><th></th></tr></thead><tbody>
+        <th class="num">Kuis</th><th class="num">Polling</th><th class="num">Roda</th><th class="num">Login</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>
       ${rows.map(([id, v]) => `<tr><td>${esc(v.nama)}</td><td>${esc(v.username || '–')}</td><td>${esc(v.email)}</td>
         <td><span class="badge-pill ${v.disabled ? 'off' : ''}">${v.disabled ? 'Nonaktif' : 'Aktif'}</span></td>
         <td class="num" data-k="kuis">${jml(id, 'kuis')}</td><td class="num" data-k="polling">${jml(id, 'polling')}</td><td class="num" data-k="roda">${jml(id, 'roda')}</td>
-        <td class="aksi-sel"><button class="btn ghost sm" data-id="${esc(id)}" data-d="${v.disabled ? 0 : 1}">${v.disabled ? 'Aktifkan' : 'Nonaktifkan'}</button>
-        <button class="btn ghost sm" data-reset="${esc(v.email)}">Reset sandi</button></td></tr>`).join('')}
+        <td class="num" data-k="login">${jml(id, 'login')}</td><td class="waktu" data-k="terakhir">${waktu(id)}</td>
+        <td class="aksi-sel">${menuAksi(
+          butirMenu('Reset sandi', `data-reset="${esc(v.email)}"`) +
+          butirMenu(v.disabled ? 'Aktifkan' : 'Nonaktifkan', `data-id="${esc(id)}" data-d="${v.disabled ? 0 : 1}"`, { bahaya: !v.disabled }), { tetap: true })}</td></tr>`).join('')}
       </tbody></table></div>`;
+    if (idTerbuka) { const b = document.querySelector(`#daftar button[data-id="${CSS.escape(idTerbuka)}"]`); if (b) b.closest('details.menu').setAttribute('open', ''); }
     document.querySelectorAll('button[data-id]').forEach(b => {
       b.onclick = () => update(ref(db, `users/${b.dataset.id}`), { disabled: b.dataset.d === '1' });
     });
@@ -70,8 +91,10 @@ export function halamanAdmin() {
       };
     });
   };
+  $('#urut').onchange = gambar;
+  const lepasMenu = pasangMenu();
   const off = onValue(ref(db, 'users'), snap => { users = snap.val() || {}; gambar(); },
     () => { $('#daftar').innerHTML = '<p class="err">Anda tidak punya akses admin.</p>'; });
   const offStat = pantauStat(s => { stat = s; gambar(); }, () => { /* jumlah tak tersedia: kolom tampil "–" */ });
-  return { cleanup: () => { off(); offStat(); if (dlg.open) dlg.close(); } };
+  return { cleanup: () => { off(); offStat(); lepasMenu(); if (dlg.open) dlg.close(); } };
 }

@@ -805,7 +805,7 @@
         ".read": "auth != null && auth.uid === $uid",
         "$jenis": {
           ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
-          ".validate": "($jenis === 'kuis' || $jenis === 'polling' || $jenis === 'roda') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+          ".validate": "(($jenis === 'kuis' || $jenis === 'polling' || $jenis === 'roda') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0) || ($jenis === 'login' && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 1) || ($jenis === 'terakhir' && newData.isNumber() && newData.val() <= now)"
         }
       }
     },

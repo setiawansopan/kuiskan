@@ -285,7 +285,11 @@ textarea{resize:vertical}
 .modal-aksi .btn{width:auto;min-width:110px;margin-top:0}
 .tabel-gulung{overflow-x:auto;border-radius:var(--r-md)}
 .tabel-admin th.num,.tabel-admin td.num{text-align:center;width:1%;white-space:nowrap}
-.tabel-admin .aksi-sel{white-space:nowrap}
+.tabel-admin .aksi-sel{white-space:nowrap;text-align:right}
+.tabel-admin td.waktu{white-space:nowrap;color:var(--muted,#587068);font-size:.9rem}
+.admin-urut{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+.admin-urut label{margin:0;font-weight:700}
+.admin-urut select{width:auto;min-width:200px}
 
 /* kolom kata sandi dengan ikon mata */
 .pw-wrap{position:relative}
@@ -350,6 +354,7 @@ a.mark{text-decoration:none}
 .menu-butir.bahaya{color:var(--bad,#b3261e);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 var(--r-sm) var(--r-sm)}
 .menu-butir.bahaya:hover{background:#fdeceb}
 @media (max-width:560px){.menu-isi{right:auto;left:0}}
+.menu-tetap .menu-isi{position:fixed;z-index:60}
 
 /* jendela QRIS */
 .dukung-dlg{width:min(400px,calc(100vw - 32px));text-align:center}

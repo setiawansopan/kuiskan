@@ -1,4 +1,4 @@
-import { ref, set, onValue } from 'firebase/database';
+import { ref, set, update, onValue, increment, serverTimestamp } from 'firebase/database';
 import { db } from '../firebase.js';
 
 // Jumlah kuis, polling, dan daftar roda tiap guru disimpan di `stat/<uid>/<jenis>` supaya admin bisa
@@ -12,7 +12,15 @@ export function catatJumlah(uid, jenis, jumlah) {
   return set(ref(db, `stat/${uid}/${jenis}`), jumlah).catch(() => terakhir.delete(k));
 }
 
-// Admin: { [uid]: { kuis, polling, roda } }
+// Jumlah login dan waktu terakhir masuk: dicatat sekali setiap guru membuka Kuiskan di sesi browser baru
+// (tab yang dimuat ulang tidak dihitung lagi). Gagal mencatat tidak boleh mengganggu pemakaian.
+export function catatLogin(uid) {
+  const kunci = `kuiskan.login.${uid}`;
+  try { if (sessionStorage.getItem(kunci)) return Promise.resolve(); sessionStorage.setItem(kunci, '1'); } catch (e) { /* penyimpanan dimatikan: tetap catat */ }
+  return update(ref(db, `stat/${uid}`), { login: increment(1), terakhir: serverTimestamp() }).catch(() => {});
+}
+
+// Admin: { [uid]: { kuis, polling, roda, login, terakhir } }
 export function pantauStat(cb, onErr) {
   return onValue(ref(db, 'stat'), s => cb(s.val() || {}), onErr);
 }
