@@ -237,6 +237,32 @@ async function utama() {
     await foto(juara.p, '23-hp-terpilih');
     for (const x of pr) await x.c.close();
 
+    console.log('Kelompok');
+    await page.goto(`${B}/dasbor`);
+    await page.click('.tab[data-t=kelompok]');
+    await page.fill('#kelJudul', 'Diskusi Pecahan');
+    await page.click('#kelBuka');
+    await page.waitForURL('**/kelompok/*');
+    await page.waitForSelector('.qr svg');
+    const pinK = new URL(page.url()).pathname.split('/').filter(Boolean)[1];
+    const pk = [await hp('Andi'), await hp('Budi'), await hp('Citra'), await hp('Dewi'), await hp('Eko'), await hp('Fani')];
+    for (const x of pk) {
+      await x.p.goto(`${B}/join/${pinK}`); await x.p.fill('#nm', x.nama);
+      await x.p.click('form#f button[type=submit]'); await x.p.waitForSelector('.besar');
+    }
+    await page.waitForFunction(() => document.querySelector('#jml')?.textContent.includes('6 peserta'));
+    await page.fill('#kelNilai', '2');
+    await page.click('#kelBagi');
+    await page.waitForFunction(() => document.querySelectorAll('.kel-kartu').length === 2);
+    await pk[0].p.waitForSelector('.kel-nama');
+    await tunda(500);
+    await page.evaluate(() => window.scrollTo(0, 0)); await tunda(200);
+    await foto(page, '28-kelompok-guru', { fullPage: true, clip: { x: 0, y: 0, width: 1100, height: 1300 } });
+    await foto(pk[0].p, '29-hp-kelompok');
+    await page.click('#tutup');                    // dialog konfirmasi diterima otomatis
+    await page.waitForURL('**/dasbor');
+    for (const x of pk) await x.c.close();
+
     console.log('Tanya jawab');
     await page.goto(`${B}/dasbor`);
     await page.click('.tab[data-t=tanya]');

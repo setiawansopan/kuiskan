@@ -1,0 +1,189 @@
+// Bagi Kelompok untuk guru: (1) ketik atau tempel nama di halaman ini, atau (2) peserta masuk sendiri lewat PIN/QR
+// lalu guru membagi, dan hasilnya tampil juga di HP tiap peserta.
+import { app, $, esc } from '../lib/dom.js';
+import { state as login } from '../lib/session.js';
+import { navigate } from '../router.js';
+import { svgQr } from '../lib/qr.js';
+import { bukaQrLayar } from '../lib/qrLayar.js';
+import { sinkronWaktu } from '../lib/sesiStore.js';
+import { kerangka } from './dasbor.js';
+import { pantauRoda, muatRoda } from '../lib/rodaStore.js';
+import { parseNama, BATAS_RODA } from '../lib/roda.js';
+import { bagiKelompok, teksKelompok } from '../lib/kelompok.js';
+import { daftarPeserta, hasilKelompok, bacaHasil, belumDapat } from '../lib/kelompokLive.js';
+import { pantauKelompokGuru, simpanHasil, keluarkanDariKelompok, tutupKelompok } from '../lib/kelompokStore.js';
+
+const pinTampil = pin => `${pin.slice(0, 3)} ${pin.slice(3)}`;
+
+/* ---------- bagian bersama: pengaturan dan tampilan hasil ---------- */
+const aturHtml = () => `<div class="kel-atur">
+    <label>Bagi berdasarkan<select id="kelMode"><option value="jumlah">Jumlah kelompok</option><option value="anggota">Anggota per kelompok</option></select></label>
+    <label>Banyaknya<input id="kelNilai" type="number" min="1" step="1" inputmode="numeric"></label>
+    <label>Nama kelompok<select id="kelTema"><option value="angka">Angka (Kelompok 1, 2, 3…)</option><option value="hewan">Hewan (Elang, Harimau…)</option></select></label>
+    <button class="btn sun sm" id="kelBagi" type="button">Bagi kelompok</button>
+  </div>`;
+const ambilAtur = () => ({ mode: $('#kelMode').value, nilai: Number($('#kelNilai').value), tema: $('#kelTema').value });
+const hasilHtml = kelompok => kelompok.map((g, i) => `<article class="kel-kartu c${i % 6}"><h3>${esc(g.nama)} <small>${g.anggota.length} orang</small></h3>
+  <ul>${g.anggota.map(x => `<li>${esc(x.nama)}</li>`).join('')}</ul></article>`).join('');
+const nilaiAwal = n => String(Math.min(Math.max(n, 1), Math.max(2, Math.round(n / 4))));
+const tekskan = (kelompok, judul) => teksKelompok(kelompok.map(g => ({ nama: g.nama, anggota: g.anggota.map(a => a.nama) })), judul);
+async function salinKe(tombol, teks) {
+  try { await navigator.clipboard.writeText(teks); tombol.textContent = 'Tersalin ✓'; } catch (e) { tombol.textContent = 'Gagal menyalin'; }
+}
+// Memeriksa isian lalu mengembalikan pesan galat, atau '' bila sah.
+function periksaAtur(a, n) {
+  if (n < 2) return 'Perlu minimal dua nama.';
+  if (!Number.isInteger(a.nilai) || a.nilai < 1) return 'Isi angka bulat minimal 1.';
+  if (a.mode === 'jumlah' && a.nilai > n) return `Hanya ada ${n} nama, jadi kelompok paling banyak ${n}.`;
+  return '';
+}
+
+/* ---------- 1) ketik nama: /kelompok ---------- */
+const KUNCI_NAMA = 'kuiskan-kelompok-nama';
+export function halamanKelompokKetik() {
+  const uid = login.user.uid;
+  let kelompok = [], mati = false, offRoda = null, tersimpan = '';
+  try { tersimpan = localStorage.getItem(KUNCI_NAMA) || ''; } catch (e) { /* abaikan */ }
+
+  kerangka('dasbor', `
+    <p><a href="/dasbor" data-link>← Dasbor</a></p>
+    <h1>Bagi kelompok</h1>
+    <p class="muted">Ketik atau tempel nama (satu per baris), lalu bagi menjadi kelompok acak. Hasilnya besar dan jelas di proyektor.</p>
+    <div class="item kel-ketik">
+      <label for="kelDaftar">Isi dari daftar tersimpan (Roda Putar)</label>
+      <select id="kelDaftar"><option value="">— pilih daftar —</option></select>
+      <label for="kelNama">Nama-nama (satu per baris)</label>
+      <textarea id="kelNama" rows="8" spellcheck="false" placeholder="Andi&#10;Budi&#10;Citra&#10;…">${esc(tersimpan)}</textarea>
+      <p class="muted" id="kelHitung" role="status"></p>
+      ${aturHtml()}
+      <p class="err" id="kelEr" role="alert"></p>
+    </div>
+    <div class="kel-grid" id="kelHasil" aria-live="polite"></div>
+    <p class="kel-aksi"><button class="btn ghost sm" id="kelSalin" type="button" hidden>Salin sebagai teks</button></p>`);
+
+  const daftarNama = () => parseNama($('#kelNama').value).nama;
+  const hitung = () => {
+    const h = parseNama($('#kelNama').value);
+    $('#kelHitung').textContent = `${h.nama.length} nama${h.kelebihan ? ` (maksimal ${BATAS_RODA.jumlah}; ${h.kelebihan} nama terakhir tidak ikut)` : ''}.`;
+    try { localStorage.setItem(KUNCI_NAMA, $('#kelNama').value); } catch (e) { /* abaikan */ }
+  };
+  function gambar() {
+    $('#kelHasil').innerHTML = hasilHtml(kelompok);
+    $('#kelSalin').hidden = !kelompok.length; $('#kelSalin').textContent = 'Salin sebagai teks';
+    $('#kelBagi').textContent = kelompok.length ? 'Acak ulang' : 'Bagi kelompok';
+  }
+  function bagi() {
+    const n = daftarNama().length, a = ambilAtur(), er = periksaAtur(a, n);
+    $('#kelEr').textContent = er;
+    if (er) return;
+    kelompok = bagiKelompok(daftarNama().map(nama => ({ nama })), a);
+    gambar();
+  }
+  $('#kelNama').oninput = () => { hitung(); if (kelompok.length) { kelompok = []; gambar(); } };
+  $('#kelNilai').value = '2';
+  $('#kelBagi').onclick = bagi;
+  $('#kelMode').onchange = () => { kelompok = []; gambar(); $('#kelEr').textContent = ''; };
+  $('#kelNilai').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bagi(); } };
+  $('#kelSalin').onclick = e => salinKe(e.currentTarget, tekskan(kelompok, ''));
+  $('#kelDaftar').onchange = async e => {
+    const id = e.target.value; if (!id) return;
+    try {
+      const r = await muatRoda(uid, id);
+      if (mati || !r) return;
+      $('#kelNama').value = r.nama.join('\n'); hitung(); kelompok = []; gambar();
+      $('#kelNilai').value = nilaiAwal(r.nama.length);
+    } catch (x) { $('#kelEr').textContent = 'Gagal memuat daftar. Coba lagi.'; }
+  };
+  offRoda = pantauRoda(uid, l => {
+    const dd = $('#kelDaftar'); if (!dd) return;
+    const dipilih = dd.value;
+    dd.innerHTML = '<option value="">— pilih daftar —</option>' + l.map(r => `<option value="${esc(r.id)}">${esc(r.judul)} (${r.jumlah} nama)</option>`).join('');
+    dd.value = l.some(r => r.id === dipilih) ? dipilih : '';
+  }, () => {});
+  hitung();
+  return { cleanup: () => { mati = true; if (offRoda) offRoda(); } };
+}
+
+/* ---------- 2) peserta masuk sendiri: /kelompok/:pin ---------- */
+export function halamanKelompokHost({ pin }) {
+  sinkronWaktu();
+  let S = null, mati = false, sibuk = false, dibangun = false, off = null, nilaiDiisi = false;
+  const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
+  const pesan = (judul, isi) => panggung(`<div class="p-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p><a class="btn sun sm" href="/dasbor" data-link>← Kembali ke dasbor</a></div>`);
+  const setTeks = (sel, t) => { const el = $(sel); if (el && el.textContent !== t) el.textContent = t; };
+  panggung('<p class="p-tengah">Memuat…</p>');
+
+  const peserta = () => daftarPeserta(S && S.peserta);
+  async function jalankan(fn, el) {
+    if (sibuk) return;
+    sibuk = true; if (el) el.disabled = true;
+    try { await fn(); } catch (e) { setTeks('#er', 'Gagal: ' + (e.message || 'coba lagi.')); }
+    sibuk = false; if (el) el.disabled = false;
+  }
+
+  function bangun() {
+    const url = `${location.origin}/join/${pin}`;
+    panggung(`
+      <div class="p-atas"><a class="link-terang" href="/dasbor" data-link>← Dasbor (sesi tetap berjalan)</a><span class="sp"></span><span id="jml" role="status"></span></div>
+      <div class="lobi lobi-kecil">
+        <div class="pin-box">
+          <p>Buka <b>${esc(location.host)}</b>, pilih <i>Gabung permainan</i>, lalu masukkan PIN:</p>
+          <div class="pin pin-kecil" aria-label="PIN ${esc(pin)}">${pinTampil(pin)}</div>
+          <button class="btn sun sm perbesar" id="perbesar" type="button">Perbesar PIN dan QR (untuk proyektor)</button>
+        </div>
+        <div class="qr qr-kecil" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div>
+      </div>
+      <h1 class="soal-t" id="judul"></h1>
+      <div class="kel-host-atur item">${aturHtml()}<p class="muted" id="kelInfo" role="status"></p></div>
+      <div class="item kel-peserta"><h3>Peserta yang sudah masuk</h3><div class="chip-daftar rata" id="chip"></div></div>
+      <p class="err-terang" id="er" role="alert"></p>
+      <div class="kel-grid" id="kelHasil" aria-live="polite"></div>
+      <div class="p-aksi"><button class="btn ghost-terang" id="kelSalin" type="button" hidden>Salin sebagai teks</button>
+        <button class="link-terang" id="tutup" type="button">Tutup sesi</button></div>`);
+    $('#perbesar').onclick = () => bukaQrLayar({ pin, url });
+    $('#kelBagi').onclick = e => jalankan(async () => {
+      const p = peserta(), a = ambilAtur(), er = periksaAtur(a, p.length);
+      if (er) { setTeks('#er', er); return; }
+      setTeks('#er', '');
+      const no = (S.hasil && typeof S.hasil.no === 'number' ? S.hasil.no : 0) + 1;
+      await simpanHasil(pin, hasilKelompok(bagiKelompok(p, a), no));
+    }, e.currentTarget);
+    $('#kelMode').onchange = () => { $('#kelNilai').value = $('#kelMode').value === 'anggota' ? '4' : nilaiAwal(peserta().length); };
+    $('#kelNilai').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#kelBagi').click(); } };
+    $('#kelSalin').onclick = e => salinKe(e.currentTarget, tekskan(bacaHasil(S.hasil).kelompok, S.judul));
+    $('#chip').onclick = e => {
+      const b = e.target.closest('.chip-x'); if (!b) return;
+      jalankan(() => keluarkanDariKelompok(pin, b.dataset.uid));
+    };
+    $('#tutup').onclick = () => {
+      if (confirm('Tutup sesi ini? Peserta tidak lagi melihat kelompoknya.')) jalankan(async () => { await tutupKelompok(pin, login.user.uid); navigate('/dasbor'); });
+    };
+    dibangun = true;
+  }
+
+  function perbarui() {
+    const p = peserta(), h = bacaHasil(S.hasil);
+    setTeks('#judul', S.judul || 'Bagi Kelompok');
+    setTeks('#jml', `${p.length} peserta`);
+    const chip = p.map(x => `<span class="chip">${esc(x.nama)}<button type="button" class="chip-x" data-uid="${esc(x.uid)}" aria-label="Keluarkan ${esc(x.nama)}">×</button></span>`).join('')
+      || '<span class="muted">Belum ada yang masuk. Minta peserta memindai kode QR atau memasukkan PIN.</span>';
+    if ($('#chip').dataset.isi !== chip) { $('#chip').innerHTML = chip; $('#chip').dataset.isi = chip; }
+    if (!nilaiDiisi && p.length >= 2) { $('#kelNilai').value = nilaiAwal(p.length); nilaiDiisi = true; } else if (!nilaiDiisi) $('#kelNilai').value = '2';
+    const hasil = hasilHtml(h.kelompok);
+    if ($('#kelHasil').dataset.isi !== hasil) { $('#kelHasil').innerHTML = hasil; $('#kelHasil').dataset.isi = hasil; }
+    $('#kelSalin').hidden = !h.kelompok.length;
+    setTeks('#kelBagi', h.kelompok.length ? 'Acak ulang' : 'Bagi kelompok');
+    const belum = h.kelompok.length ? belumDapat(p, S.hasil).length : 0;
+    setTeks('#kelInfo', belum ? `${belum} peserta belum masuk kelompok (masuk setelah dibagi). Tekan Acak ulang untuk menyertakan mereka.` : h.kelompok.length ? 'Kelompok juga tampil di HP tiap peserta.' : '');
+  }
+
+  off = pantauKelompokGuru(pin, v => {
+    if (mati) return;
+    if (!v || v.host !== login.user.uid) { dibangun = false; return pesan('Sesi tidak ditemukan', 'PIN ini sudah ditutup atau bukan milik akun ini.'); }
+    S = v;
+    if (!dibangun) bangun();
+    perbarui();
+  }, () => { if (!mati) pesan('Tidak bisa terhubung', 'Periksa koneksi internet, lalu muat ulang halaman.'); });
+
+  return { cleanup: () => { mati = true; if (off) off(); } };
+}

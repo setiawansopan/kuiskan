@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { daftarGuru } from './helpers.js';
 import { readdirSync } from 'node:fs';
 
-const BAGIAN = ['mendaftar', 'kuis', 'main', 'polling', 'roda', 'roda-langsung', 'tanya', 'timer', 'peserta'];
+const BAGIAN = ['mendaftar', 'kuis', 'main', 'polling', 'roda', 'roda-langsung', 'kelompok', 'tanya', 'timer', 'peserta'];
 const BERKAS = readdirSync('public/img/panduan').filter(f => f.endsWith('.webp'));
 
 test('panduan terbuka tanpa login dan tidak dialihkan ke halaman masuk', async ({ page }) => {

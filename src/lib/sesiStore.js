@@ -32,7 +32,7 @@ export async function buatSesi(uid, kuisId, kelas = null) {
   const data = dataSesi(uid, kuisId, kuis, sekarang, kelas);
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    const ada = await Promise.all([get(ref(db, jalur(pin, 'host'))), ...['polling', 'rodaLive', 'tanya'].map(k => get(ref(db, `${k}/${pin}/host`)))]);
+    const ada = await Promise.all([get(ref(db, jalur(pin, 'host'))), ...['polling', 'rodaLive', 'tanya', 'kelompok'].map(k => get(ref(db, `${k}/${pin}/host`)))]);
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'sesi', dibuat: sekarang } });
     simpanSesiAktif(pin);
@@ -137,7 +137,7 @@ export async function bersihkanSesiLama(uid, umur = UMUR_SESI_MS) {
     const batas = waktuServer() - umur, u = {};
     for (const [pin, m] of Object.entries(indeks)) {
       if (!m || typeof m.dibuat !== 'number' || m.dibuat > batas) continue;
-      u[`${{ polling: 'polling', roda: 'rodaLive', tanya: 'tanya' }[m.jenis] || 'sessions'}/${pin}`] = null;
+      u[`${{ polling: 'polling', roda: 'rodaLive', tanya: 'tanya', kelompok: 'kelompok' }[m.jenis] || 'sessions'}/${pin}`] = null;
       u[`sesiGuru/${uid}/${pin}`] = null;
     }
     const n = Object.keys(u).length / 2;

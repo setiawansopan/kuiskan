@@ -17,7 +17,7 @@ export async function buatTanya(uid, judul) {
   const data = dataTanya(uid, judul, waktuServer());
   for (let i = 0; i < 10; i++) {
     const pin = buatPin();
-    const ada = await Promise.all(['sessions', 'polling', 'rodaLive', 'tanya'].map(k => get(ref(db, `${k}/${pin}/host`))));
+    const ada = await Promise.all(['sessions', 'polling', 'rodaLive', 'tanya', 'kelompok'].map(k => get(ref(db, `${k}/${pin}/host`))));
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'tanya', dibuat: data.createdAt } });
     simpanAktif(pin);
