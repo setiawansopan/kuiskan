@@ -125,6 +125,7 @@ export const BAGIAN = [
       <li>Klik <b>Putar roda</b>. Nama yang terpilih ditampilkan besar dan masuk ke daftar <b>Terpilih</b>.</li>
       <li>Centang <b>Keluarkan nama dari roda setelah terpilih</b> bila setiap siswa hanya boleh terpilih sekali. Klik <b>Kembalikan semua nama ke roda</b> untuk mengulang.</li>
     </ol>
+    <p><b>Membagi kelompok.</b> Di panel <b>Bagi kelompok</b> (di bawah daftar nama), klik <b>Bagi kelompok…</b>. Pilih bagi berdasarkan <b>Jumlah kelompok</b> atau <b>Anggota per kelompok</b>, isi angkanya, pilih nama kelompok (angka atau hewan), lalu klik <b>Bagi kelompok</b>. Semua nama diacak dan dibagi rata; sisa pembagian disebar, jadi 31 siswa dalam 5 kelompok menjadi 7, 6, 6, 6, 6. Klik <b>Acak ulang</b> bila ingin susunan lain, atau <b>Salin sebagai teks</b> untuk menempelkannya ke grup WhatsApp kelas. Kartu kelompok berukuran besar sehingga terbaca dari belakang kelas lewat proyektor. Pada roda langsung, yang dibagi adalah semua peserta yang sudah masuk.</p>
     ${baris(
       gbr('19-roda', 'Halaman roda putar dengan daftar nama dan roda berwarna', 'Daftar nama di kiri, roda di kanan.'),
       gbr('20-roda-hasil', 'Roda putar menampilkan nama yang terpilih', 'Setelah diputar, nama terpilih ditampilkan.')

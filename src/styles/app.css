@@ -364,3 +364,22 @@ a.mark{text-decoration:none}
 .qris-ket{margin:4px 0 12px}
 .qris-kecil{font-size:.85rem;margin:10px 0 0}
 .qris-terima{margin:12px 0 0;font-weight:800;color:var(--board)}
+
+/* bagi kelompok (jendela di halaman roda; besar agar terbaca dari belakang kelas) */
+.kel-dlg{width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.kel-atur{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end;margin:8px 0 6px}
+.kel-atur label{margin:0;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.kel-atur select,.kel-atur input{margin:0}
+.kel-atur .btn{margin:0;width:auto}
+.kel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin:10px 0}
+.kel-dlg .err:empty,.kel-dlg .muted:empty{display:none}
+.kel-kartu{border-radius:var(--r-md);overflow:hidden;background:#fff;border:2px solid var(--line,#d9e2de)}
+.kel-kartu h3{margin:0;padding:10px 14px;color:#fff;font-size:1.15rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kel-kartu h3 small{font-weight:600;opacity:.9;font-size:.85rem;white-space:nowrap}
+.kel-kartu.c0 h3{background:var(--c0)}.kel-kartu.c1 h3{background:var(--c1)}.kel-kartu.c2 h3{background:var(--c2)}
+.kel-kartu.c3 h3{background:var(--c3)}.kel-kartu.c4 h3{background:var(--c4)}.kel-kartu.c5 h3{background:var(--c5)}
+.kel-kartu ul{list-style:none;margin:0;padding:8px 14px 12px}
+.kel-kartu li{padding:5px 0;font-weight:600;font-size:1.1rem;border-bottom:1px dashed var(--line,#d9e2de);overflow-wrap:anywhere}
+.kel-kartu li:last-child{border-bottom:0}
+@media (min-width:1000px){.kel-kartu h3{font-size:1.3rem}.kel-kartu li{font-size:1.3rem}}
+.kel-panel #bagi{margin-top:4px}
