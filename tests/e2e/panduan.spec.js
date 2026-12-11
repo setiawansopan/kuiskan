@@ -34,6 +34,13 @@ test('daftar isi menggulir ke bagian tanpa memuat ulang, dan alamat dengan # lan
   await expect(page.locator('section#roda h2')).toBeInViewport();
 });
 
+test('bagian roda putar menjelaskan contoh pemakaiannya', async ({ page }) => {
+  await page.goto('/panduan#roda');
+  const bag = page.locator('section#roda');
+  await expect(bag).toContainText('memilih secara acak dan adil');
+  for (const t of ['Memilih siswa', 'Membagi tugas', 'Menentukan urutan', 'Memilih topik', 'Undian hadiah kecil', 'Pemecah suasana']) await expect(bag.locator('li b', { hasText: t })).toBeVisible();
+});
+
 test('panduan terhubung dari halaman PIN, halaman masuk, dan menu dasbor', async ({ page }) => {
   await page.goto('/');
   await page.click('a[href="/panduan"]');
