@@ -108,6 +108,16 @@ export const BAGIAN = [
     <p class="tip"><b>Tips:</b> tombol <b>← Dasbor</b> tidak menghentikan polling. Anda bisa kembali ke polling yang masih berjalan dari dasbor.</p>` },
 
   { id: 'roda', judul: '5. Roda putar untuk mengundi nama', isi: () => `
+    <p>Roda putar dipakai untuk memilih secara acak dan adil, dengan cara yang seru dan terlihat jelas oleh seluruh kelas. Contoh pemakaiannya:</p>
+    <ul>
+      <li><b>Memilih siswa</b> yang menjawab, maju ke depan, atau membaca. Tidak ada kesan pilih kasih, dan semua siswa siap karena bisa terpilih kapan saja.</li>
+      <li><b>Membagi tugas</b>: piket, pemimpin doa, ketua kelompok, atau penyaji presentasi.</li>
+      <li><b>Menentukan urutan</b> tampil atau giliran dalam permainan.</li>
+      <li><b>Memilih topik</b> diskusi, soal latihan, atau materi yang diulas hari itu.</li>
+      <li><b>Undian hadiah kecil</b> seperti stiker, poin tambahan, atau pilihan reward bagi yang menang kuis.</li>
+      <li><b>Pemecah suasana</b> di awal pelajaran atau selingan agar siswa kembali fokus.</li>
+    </ul>
+    <p>Langkah membuatnya:</p>
     <ol>
       <li>Di dasbor, buka tab <b>Roda Putar</b> lalu klik <b>+ Buat daftar nama</b>.</li>
       <li>Isi <b>Nama daftar</b> (misalnya nama kelas), lalu ketik atau tempel nama-nama siswa di kolom <b>Nama-nama</b>, satu nama per baris.</li>
