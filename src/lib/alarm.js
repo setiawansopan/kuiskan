@@ -71,3 +71,8 @@ export function pemutarAlarm(buatCtx) {
     henti: berhenti
   };
 }
+
+// Satu pemutar dipakai bersama tab pengaturan di dasbor dan layar timer, supaya izin bunyi dari klik "Mulai timer"
+// ikut terbawa ke layar timer (peramban seperti Safari hanya mengizinkan suara setelah disentuh).
+let bersama = null;
+export const alarmBersama = () => bersama || (bersama = pemutarAlarm(() => new (window.AudioContext || window.webkitAudioContext)()));

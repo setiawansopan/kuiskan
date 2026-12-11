@@ -13,7 +13,7 @@ export const GAMBAR = {
   '16-polling-editor': [1650, 1050], '17-hp-polling': [780, 1560], '18-polling-hasil': [1650, 1050],
   '19-roda': [1650, 1050], '20-roda-hasil': [1650, 1500], '21-roda-langsung': [1650, 1950],
   '22-hp-roda-menunggu': [780, 1560], '23-hp-terpilih': [780, 1560],
-  '24-tanya-guru': [1650, 1458], '25-hp-tanya-kirim': [780, 1560], '26-timer': [1650, 1590]
+  '24-tanya-guru': [1650, 1458], '25-hp-tanya-kirim': [780, 1560], '26-timer': [1650, 1500], '27-timer-layar': [1650, 1050]
 };
 
 // jenis: 'hp' (layar ponsel, sempit), 'kartu' (satu kartu, agak sempit), atau kosong (layar lebar).
@@ -162,15 +162,16 @@ export const BAGIAN = [
     <p class="tip"><b>Tips:</b> peserta tidak mengisi nama, dan guru hanya melihat teks pertanyaannya. Tanya jawab yang berjalan tetap tersimpan sampai Anda menghapusnya atau 24 jam berlalu; dari dasbor Anda bisa menekan <b>Lanjutkan tanya jawab</b>.</p>` },
 
   { id: 'timer', judul: '8. Timer kelas', isi: () => `
-    <p>Hitung mundur besar untuk kegiatan diskusi atau mengerjakan soal. Buka dari menu <b>Timer</b> di bagian atas. Timer berjalan di browser Anda, jadi tidak memakai kuota dan tetap jalan walau sinyal putus.</p>
+    <p>Hitung mundur besar untuk kegiatan diskusi atau mengerjakan soal. Buka tab <b>Timer</b> di dasbor, di samping Kuis, Polling, Roda Putar, dan Tanya Jawab. Timer berjalan di browser Anda, jadi tidak memakai kuota dan tetap jalan walau sinyal putus.</p>
     <ol>
-      <li>Pilih lama waktu dari tombol cepat (1 sampai 30 menit), atau isi <b>Menit</b> dan <b>Detik</b> lalu klik <b>Pasang waktu</b> (paling lama 180 menit).</li>
-      <li>Klik <b>Mulai</b>. Anda bisa <b>Jeda</b>, <b>Lanjutkan</b>, atau <b>Atur ulang</b>. Warna angka berubah di menit terakhir dan menjelang habis.</li>
-      <li>Pilih <b>Suara alarm</b> (bel sekolah, lonceng, bip-bip, fanfare, atau tanpa suara), atur <b>Volume</b>, dan tekan <b>Coba suara</b>. Centang <b>Bunyikan berulang</b> bila alarm perlu terus berbunyi sampai Anda mematikannya.</li>
-      <li>Klik <b>Layar penuh</b> untuk menampilkannya sebesar-besarnya di proyektor. Saat waktu habis, layar berubah merah bertuliskan <b>Waktu habis!</b>; klik <b>Matikan alarm</b>.</li>
+      <li>Di tab <b>Timer</b>, pilih lama waktu dari tombol cepat (1 sampai 30 menit), atau isi <b>Menit</b> dan <b>Detik</b> lalu klik <b>Pasang waktu</b> (paling lama 180 menit).</li>
+      <li>Pilih <b>Suara alarm</b> (bel sekolah, lonceng, bip-bip, fanfare, atau tanpa suara), atur <b>Volume</b>, dan tekan <b>Coba suara</b>. Centang <b>Bunyikan berulang</b> bila alarm perlu terus berbunyi sampai Anda mematikannya. Pilihan Anda diingat untuk lain kali.</li>
+      <li>Klik <b>Mulai timer</b>. Layar berganti menjadi timer penuh dan langsung berjalan, sehingga cocok ditampilkan di proyektor. Anda bisa <b>Jeda</b>, <b>Lanjutkan</b>, atau <b>Atur ulang</b>. Warna angka berubah di menit terakhir dan menjelang habis.</li>
+      <li>Saat waktu habis, layar berubah merah bertuliskan <b>Waktu habis!</b>; klik <b>Matikan alarm</b>. Klik <b>Keluar</b> untuk kembali ke dasbor (tombol <b>Layar penuh</b> menyalakan atau mematikan layar penuh browser).</li>
     </ol>
-    ${baris(gbr('26-timer', 'Halaman timer dengan angka besar 05:00, tombol Mulai, pilihan menit, dan pengaturan alarm', 'Timer kelas dan pengaturan alarm.'))}
-    <p class="tip"><b>Tips:</b> tekan <b>Coba suara</b> sebelum pelajaran dimulai untuk memastikan speaker kelas menyala. Browser baru mengizinkan bunyi setelah Anda menekan salah satu tombol di halaman ini.</p>` },
+    ${baris(gbr('26-timer', 'Tab Timer di dasbor dengan pilihan menit, pengaturan alarm, dan tombol Mulai timer', 'Tab Timer: atur waktu dan alarm.'))}
+    ${baris(gbr('27-timer-layar', 'Layar timer penuh berisi angka besar 05:00, tombol Mulai, Atur ulang, Layar penuh, dan Keluar', 'Layar timer untuk proyektor.'))}
+    <p class="tip"><b>Tips:</b> tekan <b>Coba suara</b> sebelum pelajaran dimulai untuk memastikan speaker kelas menyala. Di iPhone, browser tidak mengizinkan layar penuh untuk halaman web, tetapi layar timernya tetap besar dan bersih.</p>` },
 
   { id: 'peserta', judul: '9. Untuk peserta', isi: () => `
     <p>Peserta <b>tidak perlu membuat akun</b>. Cukup:</p>
