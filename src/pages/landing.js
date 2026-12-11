@@ -37,7 +37,7 @@ export function halamanLanding() {
     </div>
     <div class="ld-wrap ld-hero-in">
       <div class="ld-hero-teks">
-        <p class="ld-pil">✏️ Gratis untuk kelas SD, SMP, dan SMA</p>
+        <p class="ld-pil">✏️ Gratis untuk semuaaa!</p>
         <h1 id="ldJudul">Belajar jadi seru, <span class="ld-stabilo">main bareng</span> sekelas!</h1>
         <p class="ld-lead">Kuis berwaktu, polling, dan roda putar nama. Guru menampilkan PIN di layar, siswa ikut bermain dari HP masing-masing. Tanpa instal, tanpa akun untuk siswa.</p>
         <div class="ld-cta">
