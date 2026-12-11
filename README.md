@@ -236,6 +236,14 @@ ditambah syarat `auth.token.email_verified === true`. Aturan database harus dipa
 deploy fitur ini, karena profil pendaftar baru memuat bidang `perluVerifikasi`. Email aktivasi memakai templat bawaan
 Firebase dalam bahasa Indonesia.
 
+## Halaman awal (landing)
+
+`/` adalah halaman awal untuk siapa saja (`src/pages/landing.js`, gaya di `src/styles/landing.css`). Kotak PIN
+**Gabung permainan** untuk siswa ada di bagian atas (di HP tampil paling atas tanpa perlu menggulir), tombol **Masuk**
+(atau **Dasbor** bila guru sudah masuk) dan **Buat kuis gratis** untuk guru, tautan **Panduan**, lalu bagian fitur
+(kuis, polling, roda), cara main untuk siswa, keunggulan untuk guru, dan tanya jawab. Ilustrasinya dibuat dengan
+CSS/SVG saja (tanpa berkas gambar) dan animasinya berhenti bila perangkat meminta gerak dikurangi.
+
 ## Halaman panduan
 
 `/panduan` adalah halaman petunjuk pemakaian yang **terbuka tanpa login** (daftar akun manual, membuat dan memainkan kuis,
@@ -300,7 +308,7 @@ src/
     qr.js              kode QR sebagai SVG
     session.js         status login, profil, admin, akun nonaktif, banner koneksi
     file.js, dom.js    pembantu unduh/baca berkas dan DOM
-  pages/               masuk (PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
+  pages/               landing (halaman awal + kotak PIN), login, panduan (publik), dasbor, editor kuis, admin, layar pemandu (sesiHost), peserta, riwayat,
                        polling (editor, pemandu, peserta), roda putar (termasuk Roda Langsung), peserta roda
   templates/kaih7.js   template survei 7 KAIH
   styles/              token tema dan gaya aplikasi

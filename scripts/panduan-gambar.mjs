@@ -75,7 +75,8 @@ async function utama() {
     const email = 'bu.sari@contoh.id';
     await page.goto(`${B}/`);
     await page.waitForSelector('#pin');
-    await foto(page, '01-halaman-awal', { elemen: page.locator('.card') });
+    await tunda(300);
+    await foto(page, '01-halaman-awal', { clip: { x: 0, y: 0, width: 1100, height: 640 } });
     await page.goto(`${B}/login`);
     await page.click('#sw');
     await page.fill('#nama', 'Bu Sari'); await page.fill('#email', email); await page.fill('#pw', 'rahasia123');
