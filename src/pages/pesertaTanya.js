@@ -19,8 +19,13 @@ export function halamanPesertaTanya(pin) {
     const slot = slotKosong(q, uid);
     if (slot < 0) { setTeks('#er', `Kamu sudah mengirim ${BATAS_TANYA.perPeserta} pertanyaan. Tarik salah satu bila ingin mengirim yang baru.`); return; }
     mengirim = true; setTeks('#er', ''); $('#kirim').disabled = true;
-    try { await kirimPertanyaan(pin, uid, slot, teks); $('#tt').value = ''; hitung(); }
-    catch (e) { setTeks('#er', 'Pertanyaan tidak terkirim. Sesi mungkin sudah ditutup.'); }
+    // Kosongkan isian sekarang (bukan setelah server membalas) agar ketikan berikutnya tidak ikut terhapus.
+    $('#tt').value = ''; hitung();
+    try { await kirimPertanyaan(pin, uid, slot, teks); }
+    catch (e) {
+      setTeks('#er', 'Pertanyaan tidak terkirim. Sesi mungkin sudah ditutup.');
+      if ($('#tt') && !$('#tt').value) { $('#tt').value = teks; hitung(); }   // kembalikan teks agar tidak hilang
+    }
     mengirim = false; segarkan();
   }
   const hitung = () => { const n = $('#tt') ? $('#tt').value.length : 0; setTeks('#hitung', `${n}/${BATAS_TANYA.teks}`); };
