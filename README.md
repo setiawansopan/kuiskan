@@ -426,9 +426,12 @@ supaya login Google berfungsi.
 
 **Tombol bagikan:** di bagian bawah halaman setelah login (dasbor, riwayat, admin; tidak di halaman PIN peserta) ada footer tipis dengan tautan "Bagikan via WhatsApp" yang membuka `wa.me` dengan kalimat ajakan dan alamat situs yang sedang dibuka (tanpa konfigurasi tambahan).
 
-**Tombol donasi:** bawaannya mengarah ke `https://trakteer.id/sopan_setiawan` (pil di header dan tautan di footer tipis halaman
-setelah login, di samping tautan bagikan). Untuk mengganti tautan, isi `VITE_DONASI_URL` (wajib `https`); untuk menyembunyikan tombol, isi variabel itu
-dengan nilai kosong. Nilainya dibaca saat build, jadi di Netlify perlu *Deploy project without cache* setelah mengubahnya.
+**Tombol donasi (QRIS):** pil "♥ Dukung" di header dan tombol di footer tipis halaman setelah login membuka jendela berisi gambar
+QRIS (scan dengan e-wallet atau m-banking apa pun, atau unduh gambarnya lalu scan dari galeri di HP). Gambarnya diambil dari
+`src/assets/qris.png` (juga `.jpg`, `.jpeg`, `.webp`) dan terdeteksi saat build. Bisa ditimpa lewat `VITE_QRIS_URL`. **Tanpa gambar, tombol Dukung
+tidak ditampilkan sama sekali.** Gambar QRIS memang dibuat untuk dibagikan, jadi aman ada di repositori. Tes e2e memakai gambar pengganti
+lewat `VITE_QRIS_URL` di `playwright.config.js`. Setelah gambar QRIS ditambahkan, jalankan ulang `npm run panduan:gambar` agar tombol Dukung
+tampil di tangkapan layar panduan.
 
 ## Pembersihan dan batas
 
