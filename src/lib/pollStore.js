@@ -1,6 +1,7 @@
 // Operasi Firebase untuk polling: definisi (polls/<uid>/<id>) dan sesi yang berjalan (polling/<pin>).
 import { ref, get, push, set, update, remove, onValue } from 'firebase/database';
 import { db } from '../firebase.js';
+import { catatSesi } from './analitikStore.js';
 import { buatPin } from './sesi.js';
 import { normalPoll, normalKata, dataPolling, STATUS_POLL } from './polling.js';
 import { waktuServer } from './sesiStore.js';
@@ -49,6 +50,7 @@ export async function buatPolling(uid, pollId) {
     const ada = await Promise.all([get(ref(db, `sessions/${pin}/host`)), get(ref(db, jalurSesi(pin, 'host'))), get(ref(db, `rodaLive/${pin}/host`)), get(ref(db, `tanya/${pin}/host`)), get(ref(db, `kelompok/${pin}/host`))]);
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalurSesi(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'polling', dibuat: data.createdAt } });
+    catatSesi('polling');
     simpanAktif(pin);
     return pin;
   }

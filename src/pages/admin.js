@@ -5,10 +5,11 @@ import { kerangka } from './dasbor.js';
 import { buatAkunGuru, kirimResetSandi } from '../lib/akunStore.js';
 import { pantauStat } from '../lib/statStore.js';
 import { pesanError } from '../lib/session.js';
+import { tabAdmin } from './adminTab.js';
 import { menuAksi, butirMenu, pasangMenu } from '../lib/menu.js';
 
 export function halamanAdmin() {
-  kerangka('admin', `<div class="admin-head"><h1>Pengguna</h1>
+  kerangka('admin', `${tabAdmin('pengguna')}<div class="admin-head"><h1>Pengguna</h1>
       <button class="btn sun sm" id="buka" type="button">+ Tambah pengguna</button></div>
     <p class="note" id="info" role="status"></p>
     <div class="admin-urut"><label for="urut">Urutkan</label>

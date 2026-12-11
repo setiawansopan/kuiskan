@@ -8,12 +8,20 @@ import { navigate } from '../router.js';
 import { daftarPertanyaan, kelompokkan, tanyaKeSheet, STATUS_TANYA, STATUS_PERTANYAAN } from '../lib/tanya.js';
 import { pantauTanyaGuru, ubahStatusTanya, tandaiPertanyaan, hapusPertanyaan, hapusTanya } from '../lib/tanyaStore.js';
 import { sinkronWaktu } from '../lib/sesiStore.js';
+import { pelapor } from '../lib/analitikStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
 
 const excel = () => import('../lib/excel.js');
+// Peserta yang terlihat aktif: penanya dan pemberi suara (peserta yang hanya membaca tidak terlihat dari data).
+const pesertaAktif = v => {
+  const u = new Set(Object.keys((v && v.q) || {}));
+  for (const a of Object.values((v && v.suara) || {})) for (const sl of Object.values(a || {})) for (const p of Object.keys(sl || {})) u.add(p);
+  return u.size;
+};
 const pinTampil = pin => `${pin.slice(0, 3)} ${pin.slice(3)}`;
 
 export function halamanTanyaHost({ pin }) {
+  const lapor = pelapor('tanya', pin);
   sinkronWaktu();
   let S = null, daftar = [], mati = false, sibuk = false, dibangun = false, off = null;
   const terbuka = { dijawab: false, sembunyi: false };     // bagian yang dibuka guru tetap terbuka saat data bergerak
@@ -98,9 +106,10 @@ export function halamanTanyaHost({ pin }) {
     if (mati) return;
     if (!v) { S = null; dibangun = false; return pesan('Tanya jawab tidak ditemukan', 'PIN ini tidak punya sesi tanya jawab, atau sudah dihapus.'); }
     S = v; daftar = daftarPertanyaan(v.q, v.suara, null);
+    lapor.perbarui(pesertaAktif(v));
     if (!dibangun) bangun();
     segarkan();
   }, () => { if (!mati) pesan('Tidak bisa membuka tanya jawab', 'Sesi ini bukan milik akun Anda, atau koneksi bermasalah.'); });
 
-  return { cleanup: () => { mati = true; if (off) off(); } };
+  return { cleanup: () => { mati = true; if (off) off(); lapor.henti(); } };
 }

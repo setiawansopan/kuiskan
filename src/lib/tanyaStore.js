@@ -1,6 +1,7 @@
 // Operasi Firebase untuk Tanya Jawab: tanya/<pin>.
 import { ref, get, set, update, onValue, serverTimestamp } from 'firebase/database';
 import { db } from '../firebase.js';
+import { catatSesi } from './analitikStore.js';
 import { buatPin } from './sesi.js';
 import { dataTanya, teksPertanyaan, STATUS_TANYA, STATUS_PERTANYAAN } from './tanya.js';
 import { waktuServer } from './sesiStore.js';
@@ -20,6 +21,7 @@ export async function buatTanya(uid, judul) {
     const ada = await Promise.all(['sessions', 'polling', 'rodaLive', 'tanya', 'kelompok'].map(k => get(ref(db, `${k}/${pin}/host`))));
     if (ada.some(x => x.exists())) continue;
     await update(ref(db), { [jalur(pin)]: data, [`sesiGuru/${uid}/${pin}`]: { jenis: 'tanya', dibuat: data.createdAt } });
+    catatSesi('tanya');
     simpanAktif(pin);
     return pin;
   }

@@ -8,6 +8,7 @@ import { muatRoda, simpanRoda } from '../lib/rodaStore.js';
 import { svgQr } from '../lib/qr.js';
 import { bukaQrLayar } from '../lib/qrLayar.js';
 import { daftarPeserta } from '../lib/rodaLive.js';
+import { pelapor, catatAlat } from '../lib/analitikStore.js';
 import { bukaRodaLive, rodaLiveAktif, pantauRodaLiveGuru, umumkanTerpilih, keluarkanDariRoda, tutupRodaLive } from '../lib/rodaLiveStore.js';
 import { parseNama, normalRoda, periksaRoda, pilihIndeks, sudutAkhir, indeksDiPenunjuk, easeOut, warnaIrisan, acak, BATAS_RODA, DUA_PI } from '../lib/roda.js';
 
@@ -110,7 +111,7 @@ export async function halamanRoda({ id }) {
 
   function putar() {
     if (memutar || sisa.length < BATAS_RODA.minimalPutar) return;
-    memutar = true; terpilih = ''; segarkanInfo();
+    memutar = true; terpilih = ''; segarkanInfo(); catatAlat('roda');
     const n = sisa.length, idx = pilihIndeks(n);
     const awal = sudut, akhir = sudutAkhir(awal, idx, n, 5 + Math.floor(acak() * 3), acak() - 0.5);
     const mulai = performance.now(), durasi = kurangGerak() ? 0 : DURASI_MS;
@@ -203,12 +204,13 @@ export async function halamanRoda({ id }) {
     panelPeserta(); segarkanInfo();
   }
   function mulaiLive(pin) {
-    live = { pin, peserta: {}, nomor: 0, off: null };
+    live = { pin, peserta: {}, nomor: 0, off: null, lapor: pelapor('roda', pin) };
     sudah = new Set(); terpilih = ''; sudut = 0;
     live.off = pantauRodaLiveGuru(pin, v => {
       if (!live || live.pin !== pin) return;
       if (!v) { selesaiLokal(); return; }          // ditutup dari tempat lain
       live.peserta = v.peserta || {}; live.nomor = v.terpilih ? v.terpilih.no : 0;
+      live.lapor.perbarui(Object.keys(live.peserta).length);
       if (memutar) { tunda = true; return; }
       terapkanLive(); sudut = 0; gambarRoda(); segarkanInfo(); panelPeserta();
     }, () => { const e = $('#erLive'); if (e) e.textContent = 'Koneksi roda langsung terputus.'; });
@@ -216,6 +218,7 @@ export async function halamanRoda({ id }) {
   }
   function selesaiLokal() {
     if (live && live.off) live.off();
+    if (live && live.lapor) live.lapor.henti();
     live = null; sudah = new Set(); tunda = false; terpilih = ''; sudut = 0;
     nama = manual.slice(); sisa = nama.slice(); sisaUid = [];
     gambarRoda(); panelLive();
@@ -235,5 +238,5 @@ export async function halamanRoda({ id }) {
   gambarRoda(); segarkanInfo(); panelLive();
   rodaLiveAktif(uid, id).then(pin => { if (pin && !mati && !live) mulaiLive(pin); }).catch(() => {});
 
-  return { cleanup: () => { mati = true; if (dlg.open) dlg.close(); if (live && live.off) live.off(); cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
+  return { cleanup: () => { mati = true; if (dlg.open) dlg.close(); if (live && live.off) live.off(); if (live && live.lapor) live.lapor.henti(); cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
 }

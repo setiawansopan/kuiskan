@@ -17,6 +17,7 @@ dan [Firebase Realtime Database](https://firebase.google.com/docs/database). Tid
 | 5 | Kesiapan rilis (tes e2e Playwright, pembersihan sesi lama, batas koneksi) dan daftar kelas (peserta memilih nama, Roda Putar dari peserta) | Selesai |
 | 6 | Roda Langsung: peserta masuk lewat PIN/QR, nama mengisi roda, HP yang terpilih berkedip; admin menambah akun guru (username/email) | Selesai |
 | 7 | Bagi Kelompok (tab sendiri: ketik nama atau siswa masuk sendiri), Tanya Jawab anonim (`/tanya/:pin`), dan Timer kelas (tab di dasbor + layar `/timer`) | Selesai |
+| 8 | Admin > Analisis (penghitung pemakaian harian untuk proposal pengiklan), Cloudflare Web Analytics opsional, dan halaman `/privasi` | Selesai |
 
 ## Fitur saat ini
 
@@ -174,6 +175,29 @@ Tombol **Mulai timer** meminta layar penuh peramban dalam klik yang sama (peramb
 mendukung layar penuh untuk halaman web, tetapi layarnya tetap besar dan bersih. Hitungan memakai jam perangkat (bukan sekadar ketukan),
 sehingga tetap akurat bila tab sempat tidak aktif, dan layar dijaga tetap menyala bila peramban mendukung. Satu pemutar alarm
 dipakai bersama tab dan layar timer agar izin bunyi dari klik **Mulai timer** terbawa. Timer tidak memakai database.
+
+## Analisis pemakaian (admin)
+
+Di **Admin > Analisis** (`/admin/analisis`) admin melihat ringkasan pemakaian untuk bahan proposal ke lembaga les, penerbit, atau pengiklan:
+guru aktif (unik) dibanding guru terdaftar, sesi dimainkan, peserta bergabung, **waktu belajar interaktif** (peserta × menit sesi
+berjalan), rata-rata peserta per sesi, guru baru, grafik batang harian (sesi, peserta, guru aktif; bisa disorot, tabelnya ada di
+**Lihat tabel harian**), rincian per jenis kegiatan, pemakaian alat tanpa sesi (roda, timer, bagi kelompok), dan tombol **Unduh ringkasan (Excel)**.
+Periode 7, 30, atau 90 hari terakhir; hari dihitung menurut WIB. Data baru ada sejak fitur ini dipasang.
+
+**Yang dicatat** hanya angka gabungan, tanpa nama, jawaban, isi kuis, atau uid peserta (`src/lib/analitikStore.js`):
+
+- Guru membuka dasbor: ditandai sekali per hari per browser (`analitik/guru/<yyyymmdd>/<uid>`).
+- Sesi dibuka (kuis, polling, roda langsung, tanya jawab, kelompok): `sesi/<jenis>` + 1.
+- Layar pemandu melaporkan peserta baru (`peserta/<jenis>`, sekali per PIN meski halaman dimuat ulang) dan, tiap menit selama
+  halaman terbuka dan ada peserta, `menit` + 1 dan `menitPeserta` + jumlah peserta.
+- Alat: putaran roda, timer dimulai (sekali per layar), bagi kelompok (`alat/<nama>`).
+
+**Kunjungan, wilayah, perangkat, dan lama kunjungan** tidak bisa dihitung dari database, jadi memakai **Cloudflare Web Analytics**
+(gratis, tanpa cookie). Cara mengaktifkan: daftar di Cloudflare, Analytics & logs > Web Analytics > Add a site, salin token beacon,
+isi variabel lingkungan `VITE_CF_ANALYTICS_TOKEN` di Netlify (Site configuration > Environment variables), lalu deploy ulang. Skrip hanya
+dipasang bila token diisi dan pengunjung tidak mengaktifkan Do Not Track (`src/lib/cfAnalytics.js`). Halaman `/privasi`
+(`src/pages/privasi.js`) menjelaskan data yang disimpan kepada guru dan murid; isi `KONTAK_PRIVASI` di file itu bila ingin menampilkan alamat kontak.
+Rencana iklan: hanya di halaman guru dan halaman awal, tidak di layar peserta.
 
 ## Format Excel
 
@@ -372,6 +396,10 @@ src/
     kelompokStore.js   baca/tulis kelompok/<pin>
     tanya.js           model tanya jawab: batas, urutan suara, pengelompokan, lembar Excel
     tanyaStore.js      baca/tulis tanya jawab (tanya/<pin>), pertanyaan, dan suara
+    analitik.js        ringkasan pemakaian harian (kunci hari WIB, jumlah, format, lembar Excel)
+    analitikStore.js   pencatat angka pemakaian ke analitik/ dan pembaca untuk admin
+    grafik.js          diagram batang SVG halaman Analisis
+    cfAnalytics.js     pemasang Cloudflare Web Analytics (opsional, lewat VITE_CF_ANALYTICS_TOKEN)
     timer.js           hitungan timer: format waktu, tahap warna, kemajuan
     timerPref.js       pilihan timer yang disimpan di peramban (lama waktu, alarm)
     alarm.js           bunyi alarm timer (Web Audio, tanpa berkas suara)
@@ -436,6 +464,7 @@ kelompok/<pin>/hasil       {no, grup:[{nama, anggota:[{uid, nama}]}]}: pembagian
 tanya/<pin>/host           uid pemandu; juga judul, status (buka | tutup), createdAt
 tanya/<pin>/q/<uid>/<0..4> pertanyaan {t, at, s?}; s (dijawab | sembunyi) hanya ditulis pemandu; maks 5 per peserta (kunci 0 sampai 4)
 tanya/<pin>/suara/<uidPenanya>/<slot>/<uidPemilih>  true; pemilih hanya menulis suaranya sendiri selama status buka
+analitik/hari/<yyyymmdd>/{sesi/<jenis>, peserta/<jenis>, menit, menitPeserta, alat/<nama>}  penghitung harian (hanya naik); analitik/guru/<yyyymmdd>/<uid>  true bila guru aktif hari itu
 riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> berisi peserta, soal, kesimpulan, tidakIkut?
 ```
 
@@ -456,7 +485,7 @@ riwayat/<uid>/<pin>        ringkasan sesi selesai; riwayatRinci/<uid>/<pin> beri
   atau mengubah `mode` saja, tidak memicunya. Aplikasi tidak pernah menulis seperti itu (selalu seluruh node), dan
   dampaknya hanya pada kuis milik penulisnya sendiri.
 
-Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`, `tanya`, `kelompok`), pasang ulang aturannya.
+Setiap kali `database.rules.json` berubah (mis. `kelas`, `kursi`, `sesiGuru`, `usernames`, `rodaLive`, `stat`, `tanya`, `kelompok`, `analitik`), pasang ulang aturannya.
 
 Memasang aturan ke proyek Firebase sungguhan (butuh `firebase login` lebih dulu):
 
@@ -498,6 +527,9 @@ Aturan sesi langsung (`sessions`):
   pemandu. Suara: pemilih hanya menulis `true` di namanya sendiri pada pertanyaan yang ada; mencabutnya selalu boleh. Seluruh `tanya/<pin>`
   hanya terbaca pemandu, sedangkan `judul`, `status`, `q`, dan `suara` terbaca peserta.
 - `stat/<uid>/<jenis>` (`kuis`, `polling`, `roda`) hanya bisa ditulis guru pemilik (non-anonim, tidak dinonaktifkan) berupa angka bulat 0 sampai 100000; dibaca admin (semua) atau guru itu sendiri. Admin memakainya untuk kolom jumlah di tabel pengguna tanpa perlu membaca isi kuis siapa pun.
+- Analitik (`analitik`): hanya admin yang boleh membaca. Guru non-anonim yang tidak dinonaktifkan boleh menaikkan penghitung harian
+  (sesi, menit, alat: tepat +1; peserta dan menit-peserta: +1 sampai +200 sekali catat), tidak boleh menurunkan atau menghapus, dan hanya
+  jenis serta kunci hari (`20yymmdd`) yang dikenal yang diterima. Penanda guru aktif hanya bisa ditulis guru itu untuk uid-nya sendiri.
 - `sesiGuru/<uid>/<pin>` hanya bisa ditulis pemilik (non-anonim, tidak dinonaktifkan) dengan bentuk yang divalidasi.
 - Bentuk salinan kuis di `sessions/<pin>/quiz` divalidasi sama dengan `quizzes`; `tests/unit/rules.test.js` menjaga
   agar keduanya tidak menyimpang.

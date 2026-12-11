@@ -8,6 +8,7 @@ import { navigate } from '../router.js';
 import { HURUF } from '../lib/quiz.js';
 import { kuisDariSesi, peta, susunRiwayat, hasilKeSheet, namaKelas, belumMasuk, STATUS } from '../lib/sesi.js';
 import { sahkan, rekapOpsi, hitungSkor, peringkat } from '../lib/skor.js';
+import { pelapor } from '../lib/analitikStore.js';
 import { pantauSesiGuru, bukaSoal, tutupSoal, selesaikanSesi, tutupSesi, keluarkanPeserta, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
 import { simpanRoda } from '../lib/rodaStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
@@ -21,6 +22,7 @@ const petunjuk = s => (s.type === 'multi' ? 'Pilih semua jawaban yang benar' : s
 
 
 export function halamanSesiHost({ pin }) {
+  const lapor = pelapor('kuis', pin);
   sinkronWaktu();
   const uid = login.user.uid;
   let S = null, kuis = null, tampilan = '', menutup = false, sibuk = false, pensiun = false;
@@ -241,6 +243,7 @@ export function halamanSesiHost({ pin }) {
     if (pensiun) return;
     if (!v) { pesan('Sesi tidak ditemukan', 'Sesi ini sudah ditutup atau PIN-nya tidak ada.'); S = null; return; }
     S = v;
+    lapor.perbarui(pemain().length);
     if (!kuis) kuis = kuisDariSesi(v.quiz, v.kunci);
     sinkron();
   }, () => pesan('Tidak bisa membuka sesi', 'Anda tidak punya akses ke sesi ini, atau koneksi bermasalah.'));
@@ -250,5 +253,5 @@ export function halamanSesiHost({ pin }) {
     segarkanSoal(S.state.index);
   }, 250);
 
-  return { cleanup: () => { pensiun = true; clearInterval(jam); off(); } };
+  return { cleanup: () => { pensiun = true; clearInterval(jam); off(); lapor.henti(); } };
 }

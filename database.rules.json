@@ -926,6 +926,51 @@
         }
       }
     },
+    "analitik": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "hari": {
+        "$d": {
+          ".validate": "$d.matches(/^20[0-9]{6}$/)",
+          "sesi": {
+            "$j": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+              ".validate": "($j === 'kuis' || $j === 'polling' || $j === 'roda' || $j === 'tanya' || $j === 'kelompok') && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+            }
+          },
+          "peserta": {
+            "$j": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+              ".validate": "($j === 'kuis' || $j === 'polling' || $j === 'roda' || $j === 'tanya' || $j === 'kelompok') && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 200"
+            }
+          },
+          "menit": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+          },
+          "menitPeserta": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 200"
+          },
+          "alat": {
+            "$a": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+              ".validate": "($a === 'roda' || $a === 'timer' || $a === 'kelompok') && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "guru": {
+        "$d": {
+          "$uid": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists() && auth.uid === $uid",
+            ".validate": "$d.matches(/^20[0-9]{6}$/) && newData.val() === true"
+          }
+        }
+      }
+    },
     "stat": {
       ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$uid": {

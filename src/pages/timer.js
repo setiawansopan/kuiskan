@@ -6,6 +6,7 @@ import { formatWaktu, sisaDetik, tahapTimer, kemajuan } from '../lib/timer.js';
 import { alarmBersama } from '../lib/alarm.js';
 import { bacaPilihan, permintaan } from '../lib/timerPref.js';
 import { awalDasbor } from './dasbor.js';
+import { catatAlat } from '../lib/analitikStore.js';
 
 export function halamanTimer() {
   const pil = bacaPilihan();
@@ -62,7 +63,9 @@ export function halamanTimer() {
     if (pil.suara !== 'senyap') alarm.main(pil.suara, pil.volume, { ulang: pil.ulang });
     gambar();
   }
+  let dicatat = false;
   function mulai() {
+    if (!dicatat) { dicatat = true; catatAlat('timer'); }
     alarm.buka();                      // dalam klik pengguna, agar browser mengizinkan alarm berbunyi nanti
     akhir = Date.now() + sisaMs; keadaan = 'jalan';
     hentikanTick(); tick = setInterval(langkah, 200);

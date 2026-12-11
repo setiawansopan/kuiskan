@@ -162,7 +162,7 @@ export function halamanLanding() {
 
   <footer class="ld-kaki"><div class="ld-wrap ld-kaki-in">
     <span class="ld-logo kecil"><span class="mark" aria-hidden="true">K</span><span>Kuiskan</span></span>
-    <nav aria-label="Tautan bawah"><a href="/panduan" data-link>Panduan</a><a href="${ke}" data-link>${masuk ? 'Dasbor' : 'Masuk guru'}</a><a href="#atas" data-gulir>Gabung permainan</a></nav>
+    <nav aria-label="Tautan bawah"><a href="/panduan" data-link>Panduan</a><a href="/privasi" data-link>Privasi</a><a href="${ke}" data-link>${masuk ? 'Dasbor' : 'Masuk guru'}</a><a href="#atas" data-gulir>Gabung permainan</a></nav>
     <span class="ld-hak">Kuis interaktif gratis untuk kelas.</span>
   </div></footer>
   </div>`;
