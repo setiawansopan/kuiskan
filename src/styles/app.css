@@ -312,6 +312,9 @@ textarea{resize:vertical}
 /* halaman panduan (publik) */
 .shell-top nav{display:flex;gap:4px;flex-wrap:wrap}
 a.mark{text-decoration:none}
+/* logo berupa tautan (panduan, privasi) harus tetap bulat kuning berhuruf gelap, tidak ikut gaya tautan bilah atas */
+.shell-top a.mark{color:var(--board-2);padding:0;border-radius:50%;font-weight:800}
+.shell-top a.mark:hover,.shell-top a.mark[aria-current=page]{background:var(--sun);filter:brightness(1.05)}
 .bantuan{margin:14px 0 0;font-size:.9rem}
 .bantuan a{color:var(--muted)}
 .panduan{max-width:900px}
