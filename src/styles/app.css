@@ -518,7 +518,7 @@ a.tab{text-decoration:none;display:inline-block}
 .ajakan p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.5}
 .ajakan-aksi{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px}
 .ajakan-aksi .btn{width:auto;margin:0;padding:10px 16px}
-.ajakan-tidak{background:none;border:0;padding:6px 2px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ajakan-tidak{background:none;border:0;padding:6px 2px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;text-decoration:none}
 .ajakan-tidak:hover{color:var(--board)}
 .ajakan-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;font-size:.95rem}
 .ajakan-x:hover{background:var(--line)}
