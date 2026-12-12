@@ -1,7 +1,8 @@
 // Catatan pemakaian untuk halaman Analisis admin. Semua pencatatan "api dan lupakan": gagal mencatat tidak boleh
 // mengganggu guru, dan tidak ada data pribadi, nama peserta, atau isi kuis yang ikut tercatat (hanya angka).
 import { ref, update, set, onValue, increment } from 'firebase/database';
-import { db } from '../firebase.js';
+import { db, auth } from '../firebase.js';
+import { catatSesiGuru } from './statStore.js';
 import { waktuServer } from './sesiStore.js';
 import { kunciHari, selisihBaru, pecah, BATAS_LAPOR } from './analitik.js';
 
@@ -9,7 +10,10 @@ const hariIni = () => kunciHari(waktuServer());
 const kirim = (jalur, nilai) => { try { return update(ref(db, jalur), nilai).catch(() => {}); } catch (e) { return Promise.resolve(); } };
 
 // Satu sesi baru dibuka. jenis: kuis | polling | roda | tanya | kelompok
-export const catatSesi = jenis => kirim(`analitik/hari/${hariIni()}`, { [`sesi/${jenis}`]: increment(1) });
+export const catatSesi = jenis => {
+  catatSesiGuru(auth.currentUser && auth.currentUser.uid);                 // hitungan pribadi guru (untuk ajakan dukungan)
+  return kirim(`analitik/hari/${hariIni()}`, { [`sesi/${jenis}`]: increment(1) });
+};
 // Satu pemakaian alat tanpa sesi: roda | timer | kelompok
 export const catatAlat = nama => kirim(`analitik/hari/${hariIni()}`, { [`alat/${nama}`]: increment(1) });
 

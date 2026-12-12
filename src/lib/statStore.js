@@ -1,4 +1,4 @@
-import { ref, set, update, onValue, increment, serverTimestamp } from 'firebase/database';
+import { ref, set, get, update, onValue, increment, serverTimestamp } from 'firebase/database';
 import { db } from '../firebase.js';
 
 // Jumlah kuis, polling, dan daftar roda tiap guru disimpan di `stat/<uid>/<jenis>` supaya admin bisa
@@ -19,6 +19,16 @@ export function catatLogin(uid) {
   try { if (sessionStorage.getItem(kunci)) return Promise.resolve(); sessionStorage.setItem(kunci, '1'); } catch (e) { /* penyimpanan dimatikan: tetap catat */ }
   return update(ref(db, `stat/${uid}`), { login: increment(1), terakhir: serverTimestamp() }).catch(() => {});
 }
+
+// Jumlah sesi yang pernah dijalankan guru (stat/<uid>/sesi), dipakai untuk ajakan dukungan tiap 25 sesi.
+// `dukung` menyimpan kelipatan terakhir yang sudah diajak, supaya tidak muncul lagi di perangkat lain.
+export const catatSesiGuru = uid => (uid ? update(ref(db, `stat/${uid}`), { sesi: increment(1) }).catch(() => {}) : Promise.resolve());
+export async function bacaStatSaya(uid) {
+  const s = await get(ref(db, `stat/${uid}`));
+  const v = s.val() || {};
+  return { sesi: Number(v.sesi) || 0, dukung: Number(v.dukung) || 0 };
+}
+export const tandaiDukung = (uid, kelipatan) => set(ref(db, `stat/${uid}/dukung`), kelipatan).catch(() => {});
 
 // Admin: { [uid]: { kuis, polling, roda, login, terakhir } }
 export function pantauStat(cb, onErr) {
