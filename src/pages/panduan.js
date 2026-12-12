@@ -29,8 +29,10 @@ const gbr = (nama, alt, teks, jenis = '') => {
 const baris = (...f) => `<div class="gbr-baris">${f.join('')}</div>`;
 
 export const BAGIAN = [
-  { id: 'mendaftar', judul: '1. Membuat akun (daftar manual)', isi: () => `
+  { id: 'mendaftar', judul: '1. Membuat akun (dengan Google atau email)', isi: () => `
     <p>Anda perlu akun hanya untuk <b>membuat</b> kuis, polling, dan roda. Peserta tidak perlu akun: mereka cukup memasukkan PIN.</p>
+    <p><b>Cara tercepat: akun Google.</b> Di halaman masuk, klik <b>Lanjut dengan Google</b>, pilih akun Google Anda, dan Anda langsung masuk ke dasbor tanpa mengisi formulir dan tanpa email aktivasi. Akun Google yang sama dipakai setiap kali Anda masuk lagi.</p>
+    <p><b>Atau daftar dengan email:</b></p>
     <ol>
       <li>Buka halaman awal Kuiskan, lalu klik <b>Masuk</b> di kanan atas (atau tombol <b>Buat kuis gratis</b>).</li>
       <li>Pilih <b>Belum punya akun? Daftar</b>.</li>
@@ -43,7 +45,7 @@ export const BAGIAN = [
       gbr('02-daftar', 'Formulir pembuatan akun pemateri', 'Isi nama, email, dan kata sandi.', 'kartu'),
       gbr('03-cek-email', 'Layar Cek email Anda setelah mendaftar', 'Setelah mendaftar, aktifkan akun lewat email.', 'kartu')
     )}
-    <p class="tip"><b>Tips:</b> lupa kata sandi? Di halaman masuk pilih <b>Lupa kata sandi</b>, lalu ikuti tautan yang dikirim ke email Anda. Anda juga bisa memakai tombol <b>Lanjut dengan Google</b> tanpa langkah aktivasi.</p>
+    <p class="tip"><b>Tips:</b> lupa kata sandi? Di halaman masuk pilih <b>Lupa kata sandi</b>, lalu ikuti tautan yang dikirim ke email Anda. Akun yang dibuat dengan Google tidak memakai kata sandi Kuiskan, jadi tidak perlu mengatur ulangnya.</p>
     ${gbr('04-dasbor-kosong', 'Dasbor pemateri yang masih kosong dengan tombol Buat kuis', 'Dasbor Anda: tiga tab untuk Kuis, Polling, dan Roda Putar.')}` },
 
   { id: 'kuis', judul: '2. Membuat kuis', isi: () => `
