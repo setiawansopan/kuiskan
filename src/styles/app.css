@@ -234,6 +234,14 @@ textarea{resize:vertical}
 
 /* Roda Langsung */
 .live-panel{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#d9e2de)}
+.akor{border:2px solid var(--line);border-radius:var(--r-md);margin-top:14px;background:#fbfdfc}
+.akor>summary{cursor:pointer;font-weight:800;padding:12px 14px;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.akor>summary::-webkit-details-marker{display:none}
+.akor>summary::before{content:"▸";color:var(--board);transition:transform .15s}
+.akor[open]>summary::before{transform:rotate(90deg)}
+.akor>summary small{font-weight:500;color:var(--muted)}
+.akor-isi{padding:0 14px 14px}
+.akor .live-panel.akor-isi{margin-top:0;border-top:0;padding-top:0}
 .live-kepala{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .live-pin{font-size:2.2rem;font-weight:800;letter-spacing:.08em;line-height:1.1}
 .live-qr{width:190px;max-width:100%;background:#fff;border:1px solid var(--line,#d9e2de);border-radius:var(--r-md);padding:6px}

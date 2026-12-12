@@ -215,6 +215,7 @@ async function utama() {
 
     console.log('Roda langsung');
     await page.click('#reset').catch(() => {});
+    await page.click('#akLive > summary');
     await page.click('#buka');
     await page.waitForSelector('.live-pin');
     const pinR = (await page.locator('.live-pin').textContent()).replace(/\s/g, '');

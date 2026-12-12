@@ -136,7 +136,7 @@ export const BAGIAN = [
   { id: 'roda-langsung', judul: '6. Roda langsung: peserta masuk dari HP', isi: () => `
     <p>Tidak punya daftar nama? Biarkan peserta memasukkan sendiri nama mereka.</p>
     <ol>
-      <li>Di halaman roda, klik <b>Buka roda langsung</b>. Muncul PIN dan kode QR; klik <b>Perbesar PIN dan QR (untuk proyektor)</b> agar terbaca dari belakang kelas.</li>
+      <li>Di halaman roda, buka bagian <b>Daftar mandiri</b> di panel kiri, lalu klik <b>Buka roda langsung</b>. Muncul PIN dan kode QR; klik <b>Perbesar PIN dan QR (untuk proyektor)</b> agar terbaca dari belakang kelas.</li>
       <li>Peserta membuka Kuiskan di HP, memasukkan PIN (atau memindai QR), dan mengetik nama. Nama mereka langsung masuk ke roda.</li>
       <li>Klik <b>Putar roda</b>. HP peserta yang terpilih <b>berkedip dan bergetar</b> dengan tulisan “Kamu terpilih!”.</li>
       <li>Selesai? Klik <b>Akhiri roda langsung</b>.</li>

@@ -41,12 +41,14 @@ export async function halamanRoda({ id }) {
       <section class="item roda-kiri">
         <label for="jd">Nama daftar</label>
         <input id="jd" maxlength="${BATAS_RODA.judul}" value="${esc(judul)}">
-        <label for="nm">Nama-nama (satu per baris)</label>
-        <textarea id="nm" rows="14" spellcheck="false">${esc(nama.join('\n'))}</textarea>
+        <details class="akor" id="akLive"><summary>Daftar mandiri <small>peserta masuk lewat PIN atau QR</small></summary>
+          <div class="akor-isi live-panel" id="live"></div></details>
+        <details class="akor" id="akManual" open><summary>Daftar manual <small>ketik nama sendiri</small></summary>
+          <div class="akor-isi"><label for="nm">Nama-nama (satu per baris)</label>
+            <textarea id="nm" rows="14" spellcheck="false">${esc(nama.join('\n'))}</textarea></div></details>
         <p class="muted" id="hitung"></p>
         <label class="cek"><input type="checkbox" id="buang" checked> Keluarkan nama dari roda setelah terpilih</label>
         <button class="btn ghost sm" id="reset" type="button" style="margin-top:10px">Kembalikan semua nama ke roda</button>
-        <div class="live-panel" id="live"></div>
       </section>
       <section class="roda-kanan">
         <div class="roda-wadah"><span class="roda-penunjuk" aria-hidden="true"></span><canvas id="kanvas" width="520" height="520" role="img" aria-label="Roda putar"></canvas></div>
@@ -56,6 +58,13 @@ export async function halamanRoda({ id }) {
       </section>
     </div>
 `;
+
+  // Akordion: hanya satu bagian terbuka agar panel kiri tidak memanjang. Membuka roda langsung otomatis membuka bagian mandiri.
+  const akor = { live: $('#akLive'), manual: $('#akManual') };
+  Object.entries(akor).forEach(([k, el]) => el.addEventListener('toggle', () => {
+    if (el.open) Object.entries(akor).forEach(([k2, o]) => { if (k2 !== k) o.open = false; });
+  }));
+  const bukaAkor = k => { akor[k].open = true; };
 
   const kanvas = $('#kanvas'), ctx = kanvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -182,14 +191,12 @@ export async function halamanRoda({ id }) {
   function panelLive() {
     const el = $('#live'); if (!el) return;
     if (!live) {
-      el.innerHTML = `<h3>Roda langsung</h3>
-        <p class="muted">Peserta masuk sendiri lewat PIN atau QR dan namanya mengisi roda. HP peserta yang terpilih berkedip dan bergetar.</p>
+      el.innerHTML = `<p class="muted">Peserta masuk sendiri lewat PIN atau QR dan namanya mengisi roda. HP peserta yang terpilih berkedip dan bergetar.</p>
         <button class="btn ghost sm" id="buka" type="button">Buka roda langsung</button><p class="err" id="erLive" role="alert"></p>`;
       $('#buka').onclick = bukaLive; segarkanInfo(); return;
     }
     const url = `${location.origin}/join/${live.pin}`;
-    el.innerHTML = `<h3>Roda langsung</h3>
-      <div class="live-kepala"><div><p class="muted">Buka <b>${esc(location.host)}</b> lalu masukkan PIN:</p>
+    el.innerHTML = `<div class="live-kepala"><div><p class="muted">Buka <b>${esc(location.host)}</b> lalu masukkan PIN:</p>
         <div class="live-pin" aria-label="PIN ${esc(live.pin)}">${esc(live.pin.slice(0, 3))} ${esc(live.pin.slice(3))}</div></div>
         <div class="live-qr" role="img" aria-label="Kode QR untuk bergabung">${svgQr(url)}</div></div>
       <button class="btn sun sm" id="perbesar" type="button">Perbesar PIN dan QR (untuk proyektor)</button>
@@ -214,7 +221,7 @@ export async function halamanRoda({ id }) {
       if (memutar) { tunda = true; return; }
       terapkanLive(); sudut = 0; gambarRoda(); segarkanInfo(); panelPeserta();
     }, () => { const e = $('#erLive'); if (e) e.textContent = 'Koneksi roda langsung terputus.'; });
-    terapkanLive(); gambarRoda(); panelLive();
+    terapkanLive(); gambarRoda(); panelLive(); bukaAkor('live');
   }
   function selesaiLokal() {
     if (live && live.off) live.off();
