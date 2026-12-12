@@ -24,7 +24,7 @@ test('ajakan dukungan: muncul sekali tiap kelipatan 25 sesi, tidak mengganggu, d
   await expect(kartu).toBeVisible({ timeout: 8000 });
   await expect(kartu).toContainText('Sudah 25 sesi');
   await expect(kartu.locator('#ajakanYa')).toBeVisible();
-  await expect(kartu.locator('#ajakanTidak')).toHaveText('Tidak, terima kasih');
+  await expect(kartu.locator('#ajakanTidak')).toContainText('Tidak, terima kasih');
   await expect(page.locator('#dukungDlg')).toHaveCount(0);                  // tidak menutup layar dan tidak membuka modal sendiri
   await page.click('.tab[data-t=roda]');                                    // dasbor tetap bisa dipakai
   await expect(page.locator('#baruRoda')).toBeVisible();

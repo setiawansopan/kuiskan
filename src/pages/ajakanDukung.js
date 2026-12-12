@@ -14,7 +14,7 @@ export function tampilkanAjakan(kelipatan, { akhir = () => {} } = {}) {
   el.innerHTML = `<span class="ajakan-ikon" aria-hidden="true">♥</span>
     <div class="ajakan-isi"><h2 id="ajakanJudul">${esc(t.judul)}</h2><p>${esc(t.isi)}</p>
       <div class="ajakan-aksi"><button class="btn sun sm" type="button" id="ajakanYa" data-dukung>Berikan dukungan ♥</button>
-        <button class="ajakan-tidak" type="button" id="ajakanTidak">Tidak, terima kasih</button></div></div>
+        <button class="ajakan-tidak" type="button" id="ajakanTidak">Tidak, terima kasih <span aria-hidden="true">🥺</span></button></div></div>
     <button class="ajakan-x" type="button" id="ajakanX" aria-label="Tutup">✕</button>`;
   const tutup = () => { el.remove(); document.removeEventListener('keydown', onKey); akhir(); };
   const onKey = e => { if (e.key === 'Escape') tutup(); };
