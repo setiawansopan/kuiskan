@@ -109,6 +109,7 @@ test('roda: panel kiri berupa akordion, mandiri di atas manual, hanya satu terbu
   await page.click('.tab[data-t=roda]');
   await page.click('#baruRoda');
   await page.waitForURL('**/roda/*');
+  await expect(page.locator('.roda-kiri details.akor')).toHaveCount(2);
   const urutan = await page.locator('.roda-kiri details.akor').evaluateAll(l => l.map(d => d.id));
   expect(urutan).toEqual(['akLive', 'akManual']);                           // mandiri di atas, manual di bawah
   await expect(page.locator('#akManual')).toHaveJSProperty('open', true);   // daftar manual terbuka saat halaman dimuat
