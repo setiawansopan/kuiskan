@@ -296,7 +296,7 @@ Dengan emulator, caranya sama lewat tab *Realtime Database* di http://localhost:
 
 ## Menambah pengguna (tanpa Google)
 
-Login Google butuh domain yang sudah didaftarkan di Firebase. Selama belum ada, admin bisa membuatkan akun guru:
+Guru bisa masuk sendiri dengan Google atau mendaftar dengan email. Untuk guru yang lebih mudah dibuatkan akun (mis. tanpa akun Google), admin bisa membuatkannya:
 
 1. Masuk sebagai admin, buka menu **Admin**, klik **+ Tambah pengguna** (formulir muncul dalam modal), lalu isi nama, username, email, dan kata sandi awal.
 2. Berikan username (atau email) dan kata sandi awal itu kepada guru. Guru masuk di halaman login dengan **email atau username**.
@@ -553,8 +553,19 @@ Aturan sesi langsung (`sessions`):
 
 Situs dibangun dengan `npm run build` dan dipublikasikan dari `dist/`. Konfigurasi Netlify ada di `netlify.toml`
 (Node 22, semua rute dialihkan ke `index.html` agar router bekerja). Isi variabel `VITE_FIREBASE_*` pada pengaturan
-lingkungan Netlify, dan tambahkan domain situs ke *Authentication*, *Settings*, *Authorized domains* di Firebase Console
-supaya login Google berfungsi.
+lingkungan Netlify.
+
+**Login Google** sudah aktif di situs produksi (`kuiskan.com`). Pengaturannya, bila perlu diulang untuk proyek atau domain lain:
+
+1. Firebase Console > *Authentication* > *Sign-in method* > **Google** > Enable. Isi *Public-facing name* (mis. `Kuiskan`) dan
+   *Support email*, lalu Save. Kolom Web client ID dan secret terisi otomatis; SHA-1 hanya untuk aplikasi Android dan tidak dipakai.
+2. *Authentication* > *Settings* > *Authorized domains* > *Add domain*: tambahkan domain situs (`kuiskan.com`, dan `www.` bila dipakai).
+   Nama domain saja, tanpa `https://`. Tanpa langkah ini jendela Google gagal dengan `auth/unauthorized-domain`.
+3. Bila muncul "Access blocked", buka Google Cloud Console > *APIs & Services* > *OAuth consent screen* dan pastikan statusnya *In production*.
+
+Jendela pilih akun menampilkan "Lanjutkan ke `<proyek>.firebaseapp.com`": itu alamat layanan login Firebase, bukan masalah, dan pengguna
+tetap berada di situs Kuiskan. Domain sendiri didaftarkan lewat DNS yang mengarah ke Netlify (bukan redirect), dan domain ini dijadikan
+*primary domain* di Netlify agar alamat `netlify.app` lama diarahkan ke sana.
 
 **Tombol bagikan:** di bagian bawah halaman setelah login (dasbor, riwayat, admin; tidak di halaman PIN peserta) ada footer tipis dengan tautan "Bagikan via WhatsApp" yang membuka `wa.me` dengan kalimat ajakan dan alamat situs yang sedang dibuka (tanpa konfigurasi tambahan).
 
