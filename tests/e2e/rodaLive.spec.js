@@ -32,6 +32,7 @@ test('roda langsung: peserta masuk lewat PIN, HP yang terpilih diberi tanda, kel
   await page.click('.tab[data-t=roda]');
   await page.click('#baruRoda');
   await page.waitForURL('**/roda/*');
+  await page.click('#akLive > summary');
   await page.click('#buka');
   await expect(page.locator('.live-pin')).toBeVisible();
   const pin = (await page.locator('.live-pin').textContent()).replace(/\s/g, '');
@@ -90,6 +91,7 @@ test('pembersihan: roda langsung lebih dari 24 jam dihapus saat dasbor dibuka', 
   await page.click('.tab[data-t=roda]');
   await page.click('#baruRoda');
   await page.waitForURL('**/roda/*');
+  await page.click('#akLive > summary');
   await page.click('#buka');
   await expect(page.locator('.live-pin')).toBeVisible();
   const pin = (await page.locator('.live-pin').textContent()).replace(/\s/g, '');
@@ -100,4 +102,28 @@ test('pembersihan: roda langsung lebih dari 24 jam dihapus saat dasbor dibuka', 
   await page.goto('/dasbor');
   await expect.poll(() => bacaDb(`rodaLive/${pin}/host`)).toBeNull();
   expect(await bacaDb(`sesiGuru/${uid}/${pin}`)).toBeNull();
+});
+
+test('roda: panel kiri berupa akordion, mandiri di atas manual, hanya satu terbuka', async ({ page }) => {
+  await daftarGuru(page);
+  await page.click('.tab[data-t=roda]');
+  await page.click('#baruRoda');
+  await page.waitForURL('**/roda/*');
+  const urutan = await page.locator('.roda-kiri details.akor').evaluateAll(l => l.map(d => d.id));
+  expect(urutan).toEqual(['akLive', 'akManual']);                           // mandiri di atas, manual di bawah
+  await expect(page.locator('#akManual')).toHaveJSProperty('open', true);   // daftar manual terbuka saat halaman dimuat
+  await expect(page.locator('#akLive')).toHaveJSProperty('open', false);
+  await expect(page.locator('#buka')).toBeHidden();
+  await page.click('#akLive > summary');                                     // membuka mandiri menutup manual
+  await expect(page.locator('#akLive')).toHaveJSProperty('open', true);
+  await expect(page.locator('#akManual')).toHaveJSProperty('open', false);
+  await expect(page.locator('#nm')).toBeHidden();
+  await page.click('#buka');                                                 // roda langsung berjalan: tetap mandiri yang terbuka
+  await expect(page.locator('.live-pin')).toBeVisible();
+  await page.click('#akManual > summary');
+  await expect(page.locator('#akLive')).toHaveJSProperty('open', false);
+  await expect(page.locator('.live-pin')).toBeHidden();
+  await page.reload();                                                       // roda langsung yang masih berjalan dipulihkan dan membuka mandiri
+  await expect(page.locator('.live-pin')).toBeVisible();
+  await expect(page.locator('#akManual')).toHaveJSProperty('open', false);
 });

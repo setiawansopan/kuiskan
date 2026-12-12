@@ -54,6 +54,7 @@ test('roda langsung: tombol perbesar menampilkan PIN dan QR sebesar layar', asyn
   await page.click('.tab[data-t=roda]');
   await page.click('#baruRoda');
   await page.waitForURL('**/roda/*');
+  await page.click('#akLive > summary');
   await page.click('#buka');
   await expect(page.locator('.live-pin')).toBeVisible();
   const pin = (await page.locator('.live-pin').textContent()).replace(/\s/g, '');

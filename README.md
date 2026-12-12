@@ -110,7 +110,11 @@ Tab **Roda Putar** di dasbor. Satu daftar nama (maksimal 200 nama, 40 huruf per 
 
 Roda Putar yang namanya diambil dari peserta, bukan diketik guru.
 
-1. Buka sebuah daftar di tab **Roda Putar**, lalu klik **Buka roda langsung** di panel kiri bawah. Muncul PIN 6 angka dan kode QR.
+Panel kiri halaman roda berisi dua bagian akordion, **Daftar mandiri** (peserta masuk lewat PIN/QR, di atas) dan **Daftar manual** (ketik nama, di bawah).
+Hanya satu yang terbuka pada satu waktu supaya panel tidak memanjang; bagian manual terbuka saat halaman dimuat, dan membuka roda langsung
+(atau memulihkan roda langsung yang masih berjalan) otomatis membuka bagian mandiri.
+
+1. Buka sebuah daftar di tab **Roda Putar**, lalu buka bagian **Daftar mandiri** di panel kiri dan klik **Buka roda langsung**. Muncul PIN 6 angka dan kode QR.
 2. Peserta memindai QR atau memasukkan PIN di halaman utama (`/join/<PIN>`), mengetik nama, lalu menunggu. Tanpa akun.
 3. Nama peserta langsung mengisi roda (kotak nama pada daftar dikunci selama roda langsung berjalan, dan daftar yang tersimpan
    tidak berubah). Guru bisa mengeluarkan peserta dengan tombol **×** di samping namanya.
