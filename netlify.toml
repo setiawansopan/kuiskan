@@ -5,6 +5,20 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Alamat lama kuiskan.netlify.app dialihkan (301) ke domain utama, lengkap dengan jalur dan query (mis. /join/123456).
+# Harus di atas aturan SPA di bawah karena aturan yang cocok pertama yang dipakai. Deploy preview memakai alamat lain, jadi tidak terkena.
+[[redirects]]
+  from = "https://kuiskan.netlify.app/*"
+  to = "https://kuiskan.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://kuiskan.netlify.app/*"
+  to = "https://kuiskan.com/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
