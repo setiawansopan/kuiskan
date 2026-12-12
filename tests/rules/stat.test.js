@@ -89,3 +89,25 @@ describe('stat: jumlah login dan waktu terakhir masuk', () => {
     await assertFails(update(ref(guru('off'), 'stat/off'), { login: increment(1), terakhir: serverTimestamp() }));
   });
 });
+
+describe('stat: hitungan sesi dan penanda ajakan dukungan', () => {
+  it('sesi hanya boleh naik satu per catatan oleh pemiliknya', async () => {
+    await assertSucceeds(update(ref(guru('g1'), 'stat/g1'), { sesi: increment(1) }));
+    await assertSucceeds(update(ref(guru('g1'), 'stat/g1'), { sesi: increment(1) }));
+    await assertFails(update(ref(guru('g1'), 'stat/g1'), { sesi: increment(2) }));
+    await assertFails(set(ref(guru('g1'), 'stat/g1/sesi'), 0));
+    await assertFails(update(ref(guru('g2'), 'stat/g1'), { sesi: increment(1) }));
+    await assertFails(update(ref(anon('g1'), 'stat/g1'), { sesi: increment(1) }));
+    await assertFails(update(ref(guru('off'), 'stat/off'), { sesi: increment(1) }));
+  });
+  it('dukung: kelipatan terakhir yang diajak, hanya naik, bilangan bulat', async () => {
+    const db = guru('g1');
+    await assertSucceeds(set(ref(db, 'stat/g1/dukung'), 25));
+    await assertSucceeds(set(ref(db, 'stat/g1/dukung'), 50));
+    await assertFails(set(ref(db, 'stat/g1/dukung'), 25));
+    await assertFails(set(ref(db, 'stat/g1/dukung'), 50.5));
+    await assertFails(set(ref(db, 'stat/g1/dukung'), 100001));
+    await assertFails(set(ref(guru('g2'), 'stat/g1/dukung'), 75));
+    await assertSucceeds(get(ref(db, 'stat/g1')));
+  });
+});

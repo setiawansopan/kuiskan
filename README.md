@@ -203,6 +203,17 @@ dipasang bila token diisi dan pengunjung tidak mengaktifkan Do Not Track (`src/l
 (`src/pages/privasi.js`) menjelaskan data yang disimpan kepada guru dan murid; isi `KONTAK_PRIVASI` di file itu bila ingin menampilkan alamat kontak.
 Rencana iklan: hanya di halaman guru dan halaman awal, tidak di layar peserta.
 
+## Ajakan dukungan
+
+Setiap guru menjalankan kelipatan 25 sesi (25, 50, 75, ...), dasbornya menampilkan kartu kecil di sudut layar (`src/pages/ajakanDukung.js`)
+dengan ajakan sopan dan dua tombol: **Berikan dukungan** (membuka jendela QRIS) dan **Tidak, terima kasih**. Kartu bisa ditutup dengan Esc
+atau tombol ✕, tidak menutupi isi dasbor, dan tidak pernah muncul di layar peserta atau saat sesi berjalan. Tidak muncul bila gambar QRIS belum dipasang.
+
+Hitungannya per akun, jadi sama di semua perangkat: `stat/<uid>/sesi` bertambah satu setiap sesi dibuka (kuis, polling, roda langsung, tanya jawab,
+kelompok; dicatat dari `catatSesi` di `src/lib/analitikStore.js`), dan `stat/<uid>/dukung` menyimpan kelipatan terakhir yang sudah diajak,
+dicatat saat kartu tampil agar tidak muncul lagi untuk kelipatan yang sama. Sesi sebelum fitur ini ada tidak ikut terhitung. Aturan database
+perlu dipublikasikan ulang. Logika kelipatan ada di `src/lib/ajakanDukung.js`.
+
 ## Format Excel
 
 Impor dan ekspor memakai berkas Excel `.xlsx` (sheet pertama; format `.xls` dan `.csv` tidak didukung). Cara mudah:

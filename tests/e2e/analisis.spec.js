@@ -19,21 +19,24 @@ test('analisis: guru aktif dan sesi dicatat sebagai angka harian tanpa data prib
   const guruAktif = await tunggu(`analitik/guru/${hariIni()}`, v => v && v[uid]);
   expect(guruAktif[uid]).toBe(true);
 
-  // membuka sesi tanya jawab mencatat satu sesi; peserta yang bertanya dihitung sekali
+  // membuka sesi tanya jawab mencatat satu sesi; peserta yang bertanya dihitung sekali.
+  // Penghitung harian dipakai bersama semua tes, jadi yang diperiksa adalah selisihnya.
+  const awal = (await bacaDb(`analitik/hari/${hariIni()}`)) || {};
+  const sesi0 = (awal.sesi && awal.sesi.tanya) || 0, peserta0 = (awal.peserta && awal.peserta.tanya) || 0;
   await page.click('.tab[data-t=tanya]');
   await page.fill('#tjJudul', 'Pecahan');
   await page.click('#mulaiTanya');
   await page.waitForURL('**/tanya/*');
   const pin = pinDariUrl(page);
-  const hari = await tunggu(`analitik/hari/${hariIni()}`, v => v && v.sesi && v.sesi.tanya);
-  expect(hari.sesi.tanya).toBe(1);
+  const hari = await tunggu(`analitik/hari/${hariIni()}`, v => v && v.sesi && v.sesi.tanya > sesi0);
+  expect(hari.sesi.tanya).toBe(sesi0 + 1);
 
   const x = await perangkat(browser);
   await x.page.goto(`/join/${pin}`);
   await x.page.fill('#tt', 'Kenapa?'); await x.page.click('#kirim');
   await expect(page.locator('.tj-kartu')).toHaveCount(1);
-  const h2 = await tunggu(`analitik/hari/${hariIni()}`, v => v && v.peserta && v.peserta.tanya);
-  expect(h2.peserta.tanya).toBe(1);
+  const h2 = await tunggu(`analitik/hari/${hariIni()}`, v => v && v.peserta && v.peserta.tanya > peserta0);
+  expect(h2.peserta.tanya).toBe(peserta0 + 1);
   // tidak ada nama, teks pertanyaan, atau uid peserta di cabang analitik
   const semua = JSON.stringify(await bacaDb('analitik'));
   expect(semua).not.toContain('Kenapa');
@@ -43,11 +46,12 @@ test('analisis: guru aktif dan sesi dicatat sebagai angka harian tanpa data prib
 
 test('analisis: pemakaian timer dicatat', async ({ page }) => {
   await daftarGuru(page);
+  const t0 = ((await bacaDb(`analitik/hari/${hariIni()}/alat`)) || {}).timer || 0;
   await page.click('.tab[data-t=timer]');
   await page.click('#mulaiTimer');
   await page.waitForURL('**/timer');
-  const h = await tunggu(`analitik/hari/${hariIni()}/alat`, v => v && v.timer);
-  expect(h.timer).toBe(1);
+  const h = await tunggu(`analitik/hari/${hariIni()}/alat`, v => v && v.timer > t0);
+  expect(h.timer).toBe(t0 + 1);
 });
 
 test('analisis: tab admin menampilkan angka, grafik, tabel, dan unduhan; guru biasa ditolak', async ({ page, browser }) => {
