@@ -71,7 +71,7 @@ test('kelompok tersimpan: simpan hasil pembagian, buka lagi di pertemuan berikut
   await page.click('#ksHapus');
   await page.waitForURL('**/dasbor');
   await expect(page.locator('.tab[data-t=kelompok]')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#tabisi')).toContainText('Belum ada');
+  await expect(page.locator('#tabisi .empty')).toContainText('Belum ada kelompok tersimpan');   // kotak putih, sama seperti tab lain yang masih kosong
   await expect(page.locator('#kelTersimpan')).toHaveCount(0);
 });
 
@@ -115,7 +115,7 @@ test('kelompok tersimpan: hasil dari peserta yang masuk sendiri juga bisa disimp
   await daftarGuru(g, 'Bu Lain');
   await g.click('.tab[data-t=kelompok]');
   await expect(g.locator('#kelTersimpan')).toHaveCount(0);
-  await expect(g.locator('#tabisi')).toContainText('Belum ada');
+  await expect(g.locator('#tabisi .empty')).toContainText('Belum ada kelompok tersimpan');
   await lain.close();
   for (const x of peserta) await x.context.close();
 });
