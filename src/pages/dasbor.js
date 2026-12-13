@@ -5,6 +5,8 @@ import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../l
 import { catatGuruAktif } from '../lib/analitikStore.js';
 import { periksaAjakan } from './ajakanDukung.js';
 import { tampilkanSelamatDatang } from './selamatDatang.js';
+import { avatarHtml, pasangAvatar } from '../lib/avatar.js';
+import { sumberFoto } from '../lib/foto.js';
 import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu, muatRiwayat, muatRincian } from '../lib/sesiStore.js';
 import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
@@ -36,10 +38,11 @@ export function kerangka(aktif, isi) {
       <a href="/riwayat" data-link ${aktif === 'riwayat' ? 'aria-current="page"' : ''}>Riwayat</a>
       <a href="/panduan" data-link>Panduan</a>
       ${state.isAdmin ? `<a href="/admin" data-link ${aktif === 'admin' ? 'aria-current="page"' : ''}>Admin</a>` : ''}
-    </nav><span class="sp"></span>${tautanDonasiHeader()}<a class="who" href="/profil" data-link title="Profil" ${aktif === 'profil' ? 'aria-current="page"' : ''}>${nama}</a>
+    </nav><span class="sp"></span>${tautanDonasiHeader()}<a class="who" href="/profil" data-link title="Profil" ${aktif === 'profil' ? 'aria-current="page"' : ''}>${avatarHtml(sumberFoto(state.foto, state.user && state.user.photoURL), state.profile && state.profile.nama, 'avatar-kecil')}<span class="who-nama">${nama}</span></a>
     <button class="link" id="out" type="button" style="color:var(--chalk)">Keluar</button></div></header>
     <main class="page" id="isi">${isi}</main>
     <footer class="page-foot">${kotakDukungan()}</footer>`;
+  pasangAvatar();
   $('#out').onclick = () => keluar();
 }
 

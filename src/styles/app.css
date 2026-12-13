@@ -1,5 +1,6 @@
 @import './tokens.css';
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{font-size:16px}
 body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-tap-highlight-color:transparent;line-height:1.45}
 button{font:inherit;cursor:pointer}
@@ -577,4 +578,16 @@ a.tab{text-decoration:none;display:inline-block}
 .profil-form .err:empty{display:none}
 .profil-aksi{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .profil-aksi .btn{width:auto;margin:0}
-.shell-top a.who{font-weight:600}
+.shell-top a.who{font-weight:600;display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 5px}
+
+/* ---------- Foto profil ---------- */
+.avatar{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;overflow:hidden;background:var(--sun);color:var(--board-2);font-weight:800;line-height:1}
+.avatar::before{content:attr(data-i)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.avatar-kecil{width:28px;height:28px;font-size:.78rem}
+.avatar-besar{width:96px;height:96px;font-size:2rem}
+.profil-foto{max-width:560px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.profil-foto-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 220px}
+.profil-foto-aksi .btn{width:auto;margin:0}
+.profil-foto-aksi .muted,.profil-foto-aksi .err{flex-basis:100%;margin:2px 0 0}
+.profil-foto-aksi .muted:empty,.profil-foto-aksi .err:empty{display:none}
