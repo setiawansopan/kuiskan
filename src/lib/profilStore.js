@@ -7,6 +7,6 @@ import { normalProfil } from './profil.js';
 export async function simpanProfil(uid, isian) {
   const { data, galat } = normalProfil(isian);
   if (galat) throw new Error(galat);
-  await update(ref(db, `users/${uid}`), { nama: data.nama, sekolah: data.sekolah || null, mapel: data.mapel || null });
+  await update(ref(db, `users/${uid}`), { nama: data.nama, sekolah: data.sekolah || null, daerah: data.daerah || null });
   return data;
 }

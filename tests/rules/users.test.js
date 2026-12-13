@@ -151,23 +151,23 @@ describe('username', () => {
     await assertFails(set(ref(guru('admin1'), 'users/g9'), profilU('Salah Bentuk')));
   });
 
-  describe('profil opsional: sekolah dan mapel', () => {
-    it('guru mengisi, mengubah, dan menghapus sekolah dan mapel miliknya', async () => {
+  describe('profil opsional: sekolah dan daerah', () => {
+    it('guru mengisi, mengubah, dan menghapus sekolah dan daerah miliknya', async () => {
       await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
       const d = guru('g2');
-      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 1 Contoh', mapel: 'IPA' }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 1 Contoh', daerah: 'Bandung' }));
       await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 2', nama: 'Bu Baru' }));
-      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: null, mapel: null }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: null, daerah: null }));
     });
     it('menolak isian kosong atau terlalu panjang, dan bukan teks', async () => {
       await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
       const d = guru('g2');
       await assertFails(update(ref(d, 'users/g2'), { sekolah: '' }));
       await assertFails(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(81) }));
-      await assertFails(update(ref(d, 'users/g2'), { mapel: '' }));
-      await assertFails(update(ref(d, 'users/g2'), { mapel: 'x'.repeat(61) }));
+      await assertFails(update(ref(d, 'users/g2'), { daerah: '' }));
+      await assertFails(update(ref(d, 'users/g2'), { daerah: 'x'.repeat(61) }));
       await assertFails(update(ref(d, 'users/g2'), { sekolah: 5 }));
-      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(80), mapel: 'y'.repeat(60) }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(80), daerah: 'y'.repeat(60) }));
     });
     it('guru lain dan peserta anonim tidak bisa mengubahnya', async () => {
       await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));

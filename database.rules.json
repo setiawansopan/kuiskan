@@ -28,7 +28,7 @@
         "sekolah": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
         },
-        "mapel": {
+        "daerah": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
         },
         "createdAt": {

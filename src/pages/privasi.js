@@ -17,7 +17,7 @@ export function halamanPrivasi() {
       <h1>Kebijakan privasi</h1>
       <p class="muted">Kuiskan dipakai di kelas, jadi sebagian penggunanya anak-anak. Karena itu Kuiskan sengaja menyimpan data seminimal mungkin. Halaman ini menjelaskannya dengan bahasa sederhana.</p>
       <section id="guru"><h2>Guru</h2>
-        <p>Untuk guru, Kuiskan menyimpan nama, alamat email, dan kata sandi (disimpan terenkripsi oleh Firebase Authentication, tidak terbaca oleh siapa pun, termasuk pengelola). Guru juga boleh mengisi asal sekolah dan mata pelajaran di halaman Profil; isian ini tidak wajib dan bisa dikosongkan kapan saja. Kuis, polling, dan daftar nama roda yang dibuat guru hanya bisa dilihat dan diubah oleh guru itu sendiri.</p></section>
+        <p>Untuk guru, Kuiskan menyimpan nama, alamat email, dan kata sandi (disimpan terenkripsi oleh Firebase Authentication, tidak terbaca oleh siapa pun, termasuk pengelola). Guru juga boleh mengisi asal sekolah dan asal daerah di halaman Profil; isian ini tidak wajib dan bisa dikosongkan kapan saja. Kuis, polling, dan daftar nama roda yang dibuat guru hanya bisa dilihat dan diubah oleh guru itu sendiri.</p></section>
       <section id="peserta"><h2>Peserta (siswa)</h2>
         <p>Peserta <b>tidak membuat akun</b> dan tidak memberikan email atau nomor telepon. Nama panggilan yang diketik peserta hanya tampil di layar guru pada sesi itu. Pada tanya jawab, peserta tidak diminta nama sama sekali. Seluruh data sesi (peserta, jawaban, pertanyaan, hasil kelompok) <b>dihapus otomatis dalam 24 jam</b> setelah sesi dibuka, kecuali ringkasan hasil yang diunduh atau disimpan guru sebagai riwayat milik guru itu.</p></section>
       <section id="angka"><h2>Angka pemakaian</h2>
