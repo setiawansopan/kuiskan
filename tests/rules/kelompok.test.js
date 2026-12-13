@@ -124,3 +124,43 @@ describe('kelompok: peserta dan hasil', () => {
     await assertFails(get(ref(tamu(), jalur('hasil'))));
   });
 });
+
+describe('kelompokSimpan (kelompok yang disimpan guru)', () => {
+  const data = (extra = {}) => ({ judul: 'Proyek IPA', kelompok: { 0: { nama: 'Elang', anggota: { 0: 'Andi', 1: 'Budi' } } }, createdAt: 1, updatedAt: 1, ...extra });
+  const j = (uid, id = 'a1') => `kelompokSimpan/${uid}/${id}`;
+
+  it('guru menyimpan dan membaca miliknya sendiri', async () => {
+    await assertSucceeds(set(ref(guru('h1'), j('h1')), data()));
+    await assertSucceeds(get(ref(guru('h1'), j('h1'))));
+    await assertSucceeds(get(ref(guru('h1'), 'kelompokSimpan/h1')));
+  });
+  it('guru lain, peserta anonim, dan tamu tidak bisa membaca atau menulis', async () => {
+    await sisip(j('h1'), data());
+    for (const d of [guru('h2'), anon('p1'), tamu()]) {
+      await assertFails(get(ref(d, j('h1'))));
+      await assertFails(set(ref(d, j('h1')), data()));
+    }
+    await assertFails(set(ref(guru('h2'), j('h1', 'b2')), data()));
+    await assertFails(set(ref(anon('p1'), j('p1')), data()));
+  });
+  it('akun yang dinonaktifkan tidak bisa menyimpan', async () => {
+    await assertFails(set(ref(guru('off'), j('off')), data()));
+  });
+  it('guru bisa mengubah judul dan menghapus', async () => {
+    await sisip(j('h1'), data());
+    await assertSucceeds(update(ref(guru('h1')), { [`${j('h1')}/judul`]: 'Baru', [`${j('h1')}/updatedAt`]: 2 }));
+    await assertSucceeds(update(ref(guru('h1')), { [j('h1')]: null }));
+  });
+  it('menolak bentuk yang tidak sah', async () => {
+    const d = guru('h1');
+    await assertFails(set(ref(d, j('h1')), data({ judul: '' })));
+    await assertFails(set(ref(d, j('h1')), data({ judul: 'x'.repeat(101) })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: {} })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: { 0: { nama: 'E', anggota: { 0: 'x'.repeat(41) } } } })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: { 0: { nama: 'E', anggota: { 0: '' } } } })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: { 100: { nama: 'E', anggota: { 0: 'a' } } } })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: { 0: { nama: 'E', anggota: { 200: 'a' } } } })));
+    await assertFails(set(ref(d, j('h1')), data({ kelompok: { 0: { nama: 'E', anggota: { 0: 'a' }, x: 1 } } })));
+    await assertFails(set(ref(d, j('h1')), data({ lain: 1 })));
+  });
+});

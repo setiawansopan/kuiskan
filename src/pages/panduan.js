@@ -163,6 +163,7 @@ export const BAGIAN = [
       gbr('28-kelompok-guru', 'Layar guru berisi PIN, kode QR, pengaturan pembagian, daftar peserta yang masuk, dan kartu kelompok berwarna', 'Layar guru: peserta masuk lewat PIN, lalu dibagi menjadi kelompok.'),
       gbr('29-hp-kelompok', 'Layar HP siswa menampilkan nama kelompoknya dan daftar teman sekelompok', 'HP siswa menampilkan kelompok dan teman sekelompoknya.', 'hp')
     )}
+    <p><b>Menyimpan kelompok.</b> Setelah kelompok terbentuk, isi judul (misalnya <i>Proyek IPA 7A</i>) lalu klik <b>Simpan kelompok</b>. Di pertemuan berikutnya, buka tab <b>Kelompok</b> dan lihat bagian <b>Kelompok tersimpan</b>: klik <b>Buka</b> untuk melihat daftarnya lagi. Ketik sebagian nama di kolom <b>Cari nama siswa</b> untuk mengingatkan siswa yang lupa ia ada di kelompok mana. Anda juga bisa menyalin daftarnya, mengubah judul, atau menghapusnya.</p>
     <p class="tip"><b>Tips:</b> pada cara 2, hasil pembagian langsung tampil di HP tiap siswa lengkap dengan teman sekelompoknya, jadi siswa tidak perlu melihat proyektor. Siswa yang masuk setelah pembagian diberi tahu untuk menunggu; klik <b>Acak ulang</b> untuk menyertakan mereka. Sesi yang ditinggalkan dihapus otomatis setelah 24 jam, atau klik <b>Tutup sesi</b>.</p>` },
 
   { id: 'tanya', judul: '8. Tanya jawab anonim', isi: () => `
