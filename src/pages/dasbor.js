@@ -10,7 +10,7 @@ import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
 import { buatTanya, tanyaAktif } from '../lib/tanyaStore.js';
 import { bukaKelompok, kelompokAktif } from '../lib/kelompokStore.js';
-import { pantauRoda, muatRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
+import { pantauRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
 import { pollBaru, JENIS_POLL } from '../lib/polling.js';
 import { kuisBaru, MODE } from '../lib/quiz.js';
 import { keJSON, dariJSON, dariBaris, contohBaris, pastikanLengkap } from '../lib/exchange.js';
@@ -56,13 +56,6 @@ export function halamanDasbor() {
   awalDasbor.tab = null;
   const pilTimer = bacaPilihan(); let hentiTimer = null;
   let daftarPoll = null, daftarRoda = null, offPoll = null, offRoda = null, pollAktif = null, tanyaPin = null, judulTanya = '', kelompokPin = null, judulKelompok = '';
-  // Daftar nama (Roda Putar) yang dipakai sebagai daftar kelas saat memainkan kuis; '' = peserta mengetik nama sendiri.
-  const KUNCI_KELAS = 'kuiskan-kelas-pilihan';
-  let kelasId = ''; try { kelasId = localStorage.getItem(KUNCI_KELAS) || ''; } catch (e) { /* abaikan */ }
-  const kelasValid = () => (kelasId && daftarRoda && daftarRoda.some(r => r.id === kelasId) ? kelasId : '');
-  const pilihKelasHtml = () => (daftarRoda && daftarRoda.length ? `<label class="kelas-pilih" for="kelasPilih">Peserta masuk dengan
-      <select id="kelasPilih"><option value="">mengetik nama sendiri</option>
-        ${daftarRoda.map(r => `<option value="${esc(r.id)}" ${r.id === kelasValid() ? 'selected' : ''}>memilih dari daftar: ${esc(r.judul)} (${r.jumlah} nama)</option>`).join('')}</select></label>` : '');
   const uid = state.user.uid;
 
   const aksiKuis = async (fn, ok) => {
@@ -77,7 +70,6 @@ export function halamanDasbor() {
       <button class="btn ghost sm" id="imp" type="button">Impor (Excel / JSON)</button>
       <button class="link" id="contoh" type="button">Unduh contoh Excel</button>
       <input id="file" type="file" accept=".xlsx,.json" hidden></div>
-      ${pilihKelasHtml()}
       ${pinAktif ? `<div class="item sesi-aktif"><b>Ada sesi yang sedang berjalan</b> <span class="badge-pill">PIN ${esc(pinAktif)}</span> <a class="btn sun sm" href="/sesi/${esc(pinAktif)}" data-link>Lanjutkan sesi</a></div>` : ''}
       <p class="err" role="alert">${esc(pesan.startsWith('Gagal') ? pesan : '')}</p>
       <p class="note" role="status">${esc(pesan.startsWith('Gagal') ? '' : pesan)}</p>`;
@@ -224,15 +216,12 @@ export function halamanDasbor() {
         const id = await simpanKuis(uid, null, pastikanLengkap(k)); navigate(`/kuis/${id}/edit`);
       });
     };
-    const pk = $('#kelasPilih');
-    if (pk) pk.onchange = () => { kelasId = pk.value; try { localStorage.setItem(KUNCI_KELAS, kelasId); } catch (e) { /* abaikan */ } };
     document.querySelectorAll('[data-a]').forEach(b => {
       b.onclick = () => {
         const id = b.dataset.id, a = b.dataset.a;
         if (a === 'main') {
           aksiKuis(async () => {
-            const kelas = kelasValid() ? (await muatRoda(uid, kelasValid())) : null;
-            const pin = await buatSesi(uid, id, kelas ? kelas.nama : null);
+            const pin = await buatSesi(uid, id);
             navigate(`/sesi/${pin}`);
           });
         }
