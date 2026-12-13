@@ -10,6 +10,7 @@ import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
 import { buatTanya, tanyaAktif } from '../lib/tanyaStore.js';
 import { bukaKelompok, kelompokAktif } from '../lib/kelompokStore.js';
+import { pantauKelompokSimpan, hapusKelompokSimpan } from '../lib/kelompokSimpanStore.js';
 import { pantauRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
 import { pollBaru, JENIS_POLL } from '../lib/polling.js';
 import { kuisBaru, MODE } from '../lib/quiz.js';
@@ -55,7 +56,7 @@ export function halamanDasbor() {
   let tab = awalDasbor.tab && JENIS[awalDasbor.tab] ? awalDasbor.tab : 'kuis', daftar = null, off = null, pesan = '', pinAktif = null;
   awalDasbor.tab = null;
   const pilTimer = bacaPilihan(); let hentiTimer = null;
-  let daftarPoll = null, daftarRoda = null, offPoll = null, offRoda = null, pollAktif = null, tanyaPin = null, judulTanya = '', kelompokPin = null, judulKelompok = '';
+  let daftarPoll = null, daftarRoda = null, offPoll = null, offRoda = null, pollAktif = null, tanyaPin = null, judulTanya = '', kelompokPin = null, judulKelompok = '', daftarKelSimpan = null, offKelSimpan = null;
   const uid = state.user.uid;
 
   const aksiKuis = async (fn, ok) => {
@@ -157,9 +158,26 @@ export function halamanDasbor() {
           <label for="kelJudul">Topik (boleh dikosongkan)</label>
           <input id="kelJudul" maxlength="100" autocomplete="off" placeholder="mis. Diskusi Bab 3" value="${esc(judulKelompok)}">
           <button class="btn sun sm" id="kelBuka" type="button" style="width:auto;margin-top:12px">Buka PIN dan QR</button></div>
-      </div>${pesanHtml}`;
+      </div>${kelompokTersimpanHtml()}${pesanHtml}`;
+  }
+  // Kelompok yang pernah disimpan guru, untuk dibuka lagi di pertemuan berikutnya.
+  function kelompokTersimpanHtml() {
+    const kepala = '<h2 class="kel-simpan-judul">Kelompok tersimpan</h2>';
+    if (daftarKelSimpan === null) return `${kepala}<p class="muted">Memuat…</p>`;
+    if (!daftarKelSimpan.length) return `${kepala}<p class="muted">Belum ada. Setelah membagi kelompok, tekan <b>Simpan kelompok</b> agar daftarnya bisa dibuka lagi di pertemuan berikutnya.</p>`;
+    return `${kepala}<div class="daftar" id="kelTersimpan">${daftarKelSimpan.map(k => `<div class="item baris">
+      <div class="info"><h3>${esc(k.judul)}</h3><p class="muted">${k.jumlahKelompok} kelompok, ${k.jumlahNama} nama</p></div>
+      <div class="aksi">
+        <a class="btn sun sm" href="/kelompok-tersimpan/${esc(k.id)}" data-link>Buka</a>
+        ${menuAksi(butirMenu('Hapus', `data-ks="del" data-id="${esc(k.id)}" data-j="${esc(k.judul)}"`, { bahaya: true }))}
+      </div></div>`).join('')}</div>`;
   }
   function pasangKelompok() {
+    document.querySelectorAll('[data-ks]').forEach(b => {
+      b.onclick = () => {
+        if (confirm(`Hapus kelompok "${b.dataset.j}"? Tindakan ini tidak bisa dibatalkan.`)) aksiTab('kelompok', () => hapusKelompokSimpan(uid, b.dataset.id), 'Kelompok dihapus.');
+      };
+    });
     $('#kelJudul').oninput = e => { judulKelompok = e.target.value; };
     $('#kelJudul').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#kelBuka').click(); } };
     $('#kelBuka').onclick = () => aksiTab('kelompok', async () => { const pin = await bukaKelompok(uid, judulKelompok); judulKelompok = ''; navigate(`/kelompok/${pin}`); });
@@ -270,7 +288,8 @@ export function halamanDasbor() {
   bersih.then(() => tanyaAktif(uid)).then(p => { tanyaPin = p; if (p && tab === 'tanya' && $('#tabisi')) drawIsi(); });
   offPoll = pantauPoll(uid, l => { daftarPoll = l; catatJumlah(uid, 'polling', l.length); if (tab === 'polling' && $('#tabisi')) drawIsi(); }, () => { daftarPoll = []; });
   offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
+  offKelSimpan = pantauKelompokSimpan(uid, l => { daftarKelSimpan = l; if (tab === 'kelompok' && $('#tabisi')) drawIsi(); }, () => { daftarKelSimpan = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { masihDibuka = false; lepasAjakan(); if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
+  return { cleanup: () => { masihDibuka = false; lepasAjakan(); if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); if (offKelSimpan) offKelSimpan(); } };
 }

@@ -535,3 +535,20 @@ a.tab{text-decoration:none;display:inline-block}
 .selamat-aksi .btn{margin:0;width:100%}
 .selamat-tidak{background:none;border:0;padding:6px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
 .selamat-tidak:hover{color:var(--board)}
+
+/* ---------- Kelompok tersimpan ---------- */
+.kel-simpan{margin:14px 0}
+.kel-simpan label{display:block;font-weight:700;margin-bottom:6px}
+.kel-simpan-baris{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kel-simpan-baris input{flex:1 1 220px;margin:0}
+.kel-simpan-baris .btn{width:auto;margin:0}
+.kel-simpan .muted:empty{display:none}
+.kel-simpan-judul{margin:28px 0 10px;font-size:1.25rem}
+.kel-cari{margin:12px 0}
+.kel-cari label{display:block;font-weight:700;margin-bottom:6px}
+.kel-cari input{margin:0;max-width:420px}
+.kel-cari .muted:empty{display:none}
+.kel-grid:has(.kel-kena) .kel-kartu:not(.kel-kena){opacity:.45}
+.kel-kartu li.kel-sorot{background:var(--sun);border-radius:6px;padding-left:8px}
+.ks-aksi{display:flex;gap:10px;flex-wrap:wrap}
+.ks-aksi .btn.bahaya{color:var(--bad,#b3261e);border-color:currentColor}

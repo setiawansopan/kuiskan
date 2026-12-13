@@ -7,12 +7,14 @@ import { svgQr } from '../lib/qr.js';
 import { bukaQrLayar } from '../lib/qrLayar.js';
 import { sinkronWaktu } from '../lib/sesiStore.js';
 import { pelapor, catatAlat } from '../lib/analitikStore.js';
-import { kerangka } from './dasbor.js';
+import { kerangka, awalDasbor } from './dasbor.js';
 import { pantauRoda, muatRoda } from '../lib/rodaStore.js';
 import { parseNama, BATAS_RODA } from '../lib/roda.js';
 import { bagiKelompok, teksKelompok } from '../lib/kelompok.js';
 import { daftarPeserta, hasilKelompok, bacaHasil, belumDapat } from '../lib/kelompokLive.js';
 import { pantauKelompokGuru, simpanHasil, keluarkanDariKelompok, tutupKelompok } from '../lib/kelompokStore.js';
+import { simpanKelompokBaru, muatKelompokSimpan, ubahJudulKelompok, hapusKelompokSimpan } from '../lib/kelompokSimpanStore.js';
+import { cariNama, jumlahNama } from '../lib/kelompokSimpan.js';
 
 const pinTampil = pin => `${pin.slice(0, 3)} ${pin.slice(3)}`;
 
@@ -24,8 +26,31 @@ const aturHtml = () => `<div class="kel-atur">
     <button class="btn sun sm" id="kelBagi" type="button">Bagi kelompok</button>
   </div>`;
 const ambilAtur = () => ({ mode: $('#kelMode').value, nilai: Number($('#kelNilai').value), tema: $('#kelTema').value });
-const hasilHtml = kelompok => kelompok.map((g, i) => `<article class="kel-kartu c${i % 6}"><h3>${esc(g.nama)} <small>${g.anggota.length} orang</small></h3>
-  <ul>${g.anggota.map(x => `<li>${esc(x.nama)}</li>`).join('')}</ul></article>`).join('');
+// `kata` (opsional): nama yang mengandung kata itu disorot, dan kartunya diberi tanda (untuk pencarian di kelompok tersimpan).
+const hasilHtml = (kelompok, kata = '') => kelompok.map((g, i) => {
+  const kena = kata ? new Set(cariNama([{ nama: g.nama, anggota: g.anggota.map(x => x.nama) }], kata).map(h => h.nama)) : new Set();
+  return `<article class="kel-kartu c${i % 6}${kena.size ? ' kel-kena' : ''}"><h3>${esc(g.nama)} <small>${g.anggota.length} orang</small></h3>
+  <ul>${g.anggota.map(x => `<li${kena.has(x.nama) ? ' class="kel-sorot"' : ''}>${esc(x.nama)}</li>`).join('')}</ul></article>`;
+}).join('');
+// Kotak "Simpan kelompok ini": hasil pembagian disimpan di akun guru supaya bisa dibuka lagi di pertemuan berikutnya.
+const simpanHtml = () => `<div class="item kel-simpan" id="kelSimpanBox" hidden>
+    <label for="kelSimpanJudul">Simpan kelompok ini untuk pertemuan berikutnya</label>
+    <div class="kel-simpan-baris"><input id="kelSimpanJudul" maxlength="100" autocomplete="off" placeholder="mis. Proyek IPA Kelas 7A">
+      <button class="btn sun sm" id="kelSimpan" type="button">Simpan kelompok</button></div>
+    <p class="muted" id="kelSimpanInfo" role="status"></p></div>`;
+function pasangSimpan(uid, ambil) {
+  const info = $('#kelSimpanInfo');
+  $('#kelSimpan').onclick = async e => {
+    const b = e.currentTarget, k = ambil();
+    if (!k.length) return;
+    b.disabled = true; info.textContent = '';
+    try { await simpanKelompokBaru(uid, $('#kelSimpanJudul').value, k); info.textContent = 'Tersimpan ✓ Buka lagi lewat tab Kelompok di dasbor.'; }
+    catch (x) { info.textContent = 'Gagal menyimpan. Coba lagi.'; }
+    b.disabled = false;
+  };
+  $('#kelSimpanJudul').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#kelSimpan').click(); } };
+  return { tampil: ada => { $('#kelSimpanBox').hidden = !ada; }, reset: () => { info.textContent = ''; } };
+}
 const nilaiAwal = n => String(Math.min(Math.max(n, 1), Math.max(2, Math.round(n / 4))));
 const tekskan = (kelompok, judul) => teksKelompok(kelompok.map(g => ({ nama: g.nama, anggota: g.anggota.map(a => a.nama) })), judul);
 async function salinKe(tombol, teks) {
@@ -60,7 +85,9 @@ export function halamanKelompokKetik() {
       <p class="err" id="kelEr" role="alert"></p>
     </div>
     <div class="kel-grid" id="kelHasil" aria-live="polite"></div>
-    <p class="kel-aksi"><button class="btn ghost sm" id="kelSalin" type="button" hidden>Salin sebagai teks</button></p>`);
+    <p class="kel-aksi"><button class="btn ghost sm" id="kelSalin" type="button" hidden>Salin sebagai teks</button></p>
+    ${simpanHtml()}`);
+  const simpan = pasangSimpan(uid, () => kelompok);
 
   const daftarNama = () => parseNama($('#kelNama').value).nama;
   const hitung = () => {
@@ -71,6 +98,7 @@ export function halamanKelompokKetik() {
   function gambar() {
     $('#kelHasil').innerHTML = hasilHtml(kelompok);
     $('#kelSalin').hidden = !kelompok.length; $('#kelSalin').textContent = 'Salin sebagai teks';
+    simpan.tampil(kelompok.length > 0); simpan.reset();
     $('#kelBagi').textContent = kelompok.length ? 'Acak ulang' : 'Bagi kelompok';
   }
   function bagi() {
@@ -110,7 +138,7 @@ export function halamanKelompokKetik() {
 export function halamanKelompokHost({ pin }) {
   sinkronWaktu();
   const lapor = pelapor('kelompok', pin);
-  let S = null, mati = false, sibuk = false, dibangun = false, off = null, nilaiDiisi = false;
+  let S = null, mati = false, sibuk = false, dibangun = false, off = null, nilaiDiisi = false, simpan = null, noTampil = -1;
   const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
   const pesan = (judul, isi) => panggung(`<div class="p-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p><a class="btn sun sm" href="/dasbor" data-link>← Kembali ke dasbor</a></div>`);
   const setTeks = (sel, t) => { const el = $(sel); if (el && el.textContent !== t) el.textContent = t; };
@@ -141,9 +169,12 @@ export function halamanKelompokHost({ pin }) {
       <div class="item kel-peserta"><h3>Peserta yang sudah masuk</h3><div class="chip-daftar rata" id="chip"></div></div>
       <p class="err-terang" id="er" role="alert"></p>
       <div class="kel-grid" id="kelHasil" aria-live="polite"></div>
+      ${simpanHtml()}
       <div class="p-aksi"><button class="btn ghost-terang" id="kelSalin" type="button" hidden>Salin sebagai teks</button>
         <button class="link-terang" id="tutup" type="button">Tutup sesi</button></div>`);
     $('#perbesar').onclick = () => bukaQrLayar({ pin, url });
+    simpan = pasangSimpan(login.user.uid, () => bacaHasil(S.hasil).kelompok);
+    if (S.judul && S.judul !== 'Bagi Kelompok') $('#kelSimpanJudul').value = S.judul;
     $('#kelBagi').onclick = e => jalankan(async () => {
       const p = peserta(), a = ambilAtur(), er = periksaAtur(a, p.length);
       if (er) { setTeks('#er', er); return; }
@@ -175,6 +206,8 @@ export function halamanKelompokHost({ pin }) {
     const hasil = hasilHtml(h.kelompok);
     if ($('#kelHasil').dataset.isi !== hasil) { $('#kelHasil').innerHTML = hasil; $('#kelHasil').dataset.isi = hasil; }
     $('#kelSalin').hidden = !h.kelompok.length;
+    simpan.tampil(h.kelompok.length > 0);
+    if (h.no !== noTampil) { noTampil = h.no; simpan.reset(); }   // pembagian baru: tawarkan simpan lagi
     setTeks('#kelBagi', h.kelompok.length ? 'Acak ulang' : 'Bagi kelompok');
     const belum = h.kelompok.length ? belumDapat(p, S.hasil).length : 0;
     setTeks('#kelInfo', belum ? `${belum} peserta belum masuk kelompok (masuk setelah dibagi). Tekan Acak ulang untuk menyertakan mereka.` : h.kelompok.length ? 'Kelompok juga tampil di HP tiap peserta.' : '');
@@ -190,4 +223,56 @@ export function halamanKelompokHost({ pin }) {
   }, () => { if (!mati) pesan('Tidak bisa terhubung', 'Periksa koneksi internet, lalu muat ulang halaman.'); });
 
   return { cleanup: () => { mati = true; if (off) off(); lapor.henti(); } };
+}
+
+/* ---------- 3) kelompok tersimpan: /kelompok-tersimpan/:id ---------- */
+export function halamanKelompokTersimpan({ id }) {
+  const uid = login.user.uid;
+  let D = null, mati = false;
+  const kePertemuan = () => { awalDasbor.tab = 'kelompok'; navigate('/dasbor'); };
+  kerangka('dasbor', `<p><button class="link" id="ksKembali" type="button">← Dasbor</button></p><div id="ksIsi"><p class="muted">Memuat…</p></div>`);
+  $('#ksKembali').onclick = kePertemuan;
+  const kelompokObj = () => D.kelompok.map(g => ({ nama: g.nama, anggota: g.anggota.map(nama => ({ nama })) }));
+
+  function tampil() {
+    $('#ksIsi').innerHTML = `<h1 id="ksJudul"></h1>
+      <p class="muted">${D.kelompok.length} kelompok, ${jumlahNama(D.kelompok)} nama. Dipakai lagi di pertemuan berikutnya, atau untuk mengingatkan siswa yang lupa kelompoknya.</p>
+      <div class="item kel-cari"><label for="ksCari">Cari nama siswa</label>
+        <input id="ksCari" type="search" autocomplete="off" placeholder="ketik nama, mis. Andi">
+        <p class="muted" id="ksHasilCari" role="status"></p></div>
+      <div class="kel-grid" id="ksGrid"></div>
+      <p class="kel-aksi ks-aksi"><button class="btn ghost sm" id="ksSalin" type="button">Salin sebagai teks</button>
+        <button class="btn ghost sm" id="ksUbah" type="button">Ubah judul</button>
+        <button class="btn ghost sm bahaya" id="ksHapus" type="button">Hapus</button></p>
+      <p class="err" id="ksEr" role="alert"></p>`;
+    $('#ksJudul').textContent = D.judul;
+    gambar();
+    $('#ksCari').oninput = gambar;
+    $('#ksSalin').onclick = e => salinKe(e.currentTarget, tekskan(kelompokObj(), D.judul));
+    $('#ksUbah').onclick = async () => {
+      const baru = prompt('Judul kelompok:', D.judul);
+      if (baru === null) return;
+      try { await ubahJudulKelompok(uid, id, baru); D = await muatKelompokSimpan(uid, id); if (!mati && D) $('#ksJudul').textContent = D.judul; }
+      catch (x) { $('#ksEr').textContent = 'Gagal mengubah judul. Coba lagi.'; }
+    };
+    $('#ksHapus').onclick = async () => {
+      if (!confirm(`Hapus kelompok "${D.judul}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+      try { await hapusKelompokSimpan(uid, id); if (!mati) kePertemuan(); }
+      catch (x) { $('#ksEr').textContent = 'Gagal menghapus. Coba lagi.'; }
+    };
+  }
+  function gambar() {
+    const kata = $('#ksCari') ? $('#ksCari').value : '';
+    $('#ksGrid').innerHTML = hasilHtml(kelompokObj(), kata);
+    const ada = cariNama(D.kelompok, kata);
+    $('#ksHasilCari').textContent = !kata.trim() ? '' : ada.length ? ada.map(h => `${h.nama}: ${h.kelompok}`).join(' · ') : 'Nama itu tidak ada di kelompok ini.';
+    const pertama = $('#ksGrid .kel-kena'); if (pertama && pertama.scrollIntoView) pertama.scrollIntoView({ block: 'nearest' });
+  }
+
+  muatKelompokSimpan(uid, id).then(d => {
+    if (mati) return;
+    if (!d) { $('#ksIsi').innerHTML = '<h1>Kelompok tidak ditemukan</h1><p class="muted">Mungkin sudah dihapus.</p>'; return; }
+    D = d; tampil();
+  }).catch(() => { if (!mati) $('#ksIsi').innerHTML = '<p class="err" role="alert">Gagal memuat kelompok. Muat ulang halaman.</p>'; });
+  return { cleanup: () => { mati = true; } };
 }
