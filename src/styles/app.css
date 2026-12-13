@@ -526,3 +526,14 @@ a.tab{text-decoration:none;display:inline-block}
 .ajakan-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;font-size:.95rem}
 .ajakan-x:hover{background:var(--line)}
 @media (max-width:520px){.ajakan{right:14px;left:14px;bottom:14px;width:auto}}
+
+/* sambutan guru baru */
+.selamat-dlg{width:min(420px,calc(100vw - 32px));text-align:center;border-top:8px solid var(--sun)}
+.selamat-isi{padding:6px 4px 4px}
+.selamat-ikon{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--sun);font-size:1.6rem;margin-bottom:6px}
+.selamat-dlg h2{margin:6px 0 8px;font-size:1.3rem}
+.selamat-dlg p{margin:0;line-height:1.5}
+.selamat-aksi{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.selamat-aksi .btn{margin:0;width:100%}
+.selamat-tidak{background:none;border:0;padding:6px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.selamat-tidak:hover{color:var(--board)}

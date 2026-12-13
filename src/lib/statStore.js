@@ -14,10 +14,13 @@ export function catatJumlah(uid, jenis, jumlah) {
 
 // Jumlah login dan waktu terakhir masuk: dicatat sekali setiap guru membuka Kuiskan di sesi browser baru
 // (tab yang dimuat ulang tidak dihitung lagi). Gagal mencatat tidak boleh mengganggu pemakaian.
+// Mengembalikan jumlah login setelah dicatat (1 berarti login pertama), atau null bila tidak dicatat.
 export function catatLogin(uid) {
   const kunci = `kuiskan.login.${uid}`;
-  try { if (sessionStorage.getItem(kunci)) return Promise.resolve(); sessionStorage.setItem(kunci, '1'); } catch (e) { /* penyimpanan dimatikan: tetap catat */ }
-  return update(ref(db, `stat/${uid}`), { login: increment(1), terakhir: serverTimestamp() }).catch(() => {});
+  try { if (sessionStorage.getItem(kunci)) return Promise.resolve(null); sessionStorage.setItem(kunci, '1'); } catch (e) { /* penyimpanan dimatikan: tetap catat */ }
+  return update(ref(db, `stat/${uid}`), { login: increment(1), terakhir: serverTimestamp() })
+    .then(() => get(ref(db, `stat/${uid}/login`))).then(s => (typeof s.val() === 'number' ? s.val() : null))
+    .catch(() => null);
 }
 
 // Jumlah sesi yang pernah dijalankan guru (stat/<uid>/sesi), dipakai untuk ajakan dukungan tiap 25 sesi.
