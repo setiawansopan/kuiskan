@@ -16,7 +16,7 @@ test('panduan terbuka tanpa login dan tidak dialihkan ke halaman masuk', async (
 test('semua gambar panduan termuat dan tiap gambar punya teks alternatif', async ({ page }) => {
   await page.goto('/panduan');
   const img = page.locator('.panduan img');
-  expect(await img.count()).toBe(BERKAS.length);   // tiap berkas dipakai, tidak ada yang yatim
+  await expect(img).toHaveCount(BERKAS.length);    // tiap berkas dipakai, tidak ada yang yatim (menunggu halaman dirender)
   // gambar bermalas-muat: gulir ke tiap gambar supaya benar-benar diminta
   for (let i = 0; i < await img.count(); i++) await img.nth(i).scrollIntoViewIfNeeded();
   await expect.poll(() => img.evaluateAll(l => l.filter(x => !x.complete || x.naturalWidth === 0).length)).toBe(0);

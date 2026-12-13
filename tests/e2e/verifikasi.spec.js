@@ -29,6 +29,7 @@ test('pendaftar baru harus mengaktifkan email lewat tautan sebelum bisa masuk', 
   await page.click('#lanjut');
   await page.waitForURL('**/dasbor');
   await expect(page.locator('header')).toContainText('Bu Verifikasi');
+  await page.click('#selamatTidak');         // login pertama: sambutan menutupi header
 
   // sesudah aktif, login berikutnya langsung masuk
   await page.click('#out');

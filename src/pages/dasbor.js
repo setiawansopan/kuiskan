@@ -4,6 +4,7 @@ import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { catatGuruAktif } from '../lib/analitikStore.js';
 import { periksaAjakan } from './ajakanDukung.js';
+import { tampilkanSelamatDatang } from './selamatDatang.js';
 import { buatSesi, sesiAktif, bersihkanSesiLama, sinkronWaktu, muatRiwayat, muatRincian } from '../lib/sesiStore.js';
 import { hasilKeSheet } from '../lib/sesi.js';
 import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingAktif } from '../lib/pollStore.js';
@@ -269,6 +270,11 @@ export function halamanDasbor() {
   sinkronWaktu();
   catatGuruAktif(uid);
   const lepasAjakan = periksaAjakan(uid);
+  // Guru yang baru pertama kali masuk melihat sambutan dan tawaran panduan (sekali seumur hidup akun).
+  let sambutan = null, masihDibuka = true;
+  // Hasil hitung login dipakai sekali saja: kembali ke dasbor dari halaman lain dalam sesi yang sama tidak menampilkannya lagi.
+  const hitung = state.hitungLogin; state.hitungLogin = null;
+  Promise.resolve(hitung).then(n => { if (n === 1 && masihDibuka && $('#isi')) sambutan = tampilkanSelamatDatang(state.profile && state.profile.nama); }).catch(() => {});
   const bersih = bersihkanSesiLama(uid);
   bersih.then(() => pollingAktif(uid)).then(p => { pollAktif = p; if (p && tab === 'polling' && $('#tabisi')) drawIsi(); });
   bersih.then(() => kelompokAktif(uid)).then(p => { kelompokPin = p; if (p && tab === 'kelompok' && $('#tabisi')) drawIsi(); });
@@ -277,5 +283,5 @@ export function halamanDasbor() {
   offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { lepasAjakan(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
+  return { cleanup: () => { masihDibuka = false; lepasAjakan(); if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); } };
 }

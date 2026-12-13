@@ -48,6 +48,8 @@ test('admin menambah guru, guru masuk dengan username atau email', async ({ page
   await g.click('form#f button[type=submit]');
   await g.waitForURL('**/dasbor');
   await expect(g.locator('header')).toContainText('Bu Sari');
+  await g.click('#selamatTidak');            // login pertama: sambutan menutupi header
+  await expect(g.locator('#selamatDlg')).toBeHidden();
   await g.click('#out');
   await g.waitForURL('**/login');            // tunggu keluar selesai sebelum membuka login lagi
   // ... dan dengan email

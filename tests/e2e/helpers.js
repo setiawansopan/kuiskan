@@ -37,11 +37,17 @@ export async function daftarTanpaAktivasi(page, nama = 'Guru Uji', email = `guru
 }
 
 // Mendaftarkan guru baru lewat formulir, mengaktifkan emailnya lewat tautan aktivasi, dan menunggu dasbor.
-export async function daftarGuru(page, nama = 'Guru Uji') {
+// `sambutan: true` membiarkan sambutan login pertama tampil (untuk tes sambutan itu sendiri); selain itu sambutan ditutup.
+export async function daftarGuru(page, nama = 'Guru Uji', { sambutan = false } = {}) {
   const email = await daftarTanpaAktivasi(page, nama);
   await aktifkanEmail(email);
   await page.click('#lanjut');
   await page.waitForURL('**/dasbor');
+  if (sambutan) return email;
+  // Guru yang baru pertama kali masuk melihat sambutan (modal) yang menutupi dasbor; tes menutupnya seperti guru sungguhan.
+  await page.locator('#selamatDlg').waitFor({ state: 'visible', timeout: 8000 });
+  await page.click('#selamatTidak');
+  await page.locator('#selamatDlg').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   return email;
 }
 

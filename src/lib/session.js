@@ -53,7 +53,7 @@ async function terapkan(user) {
       Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: { email: user.email, user } });
     } else {
       Object.assign(state, { ready: true, user, profile, isAdmin, menunggu: null });
-      catatLogin(user.uid);
+      state.hitungLogin = catatLogin(user.uid);      // Promise: jumlah login setelah dicatat (1 = login pertama)
     }
   } catch (e) {
     Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
