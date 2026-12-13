@@ -19,6 +19,7 @@ import { halamanPesertaTanya } from './pages/pesertaTanya.js';
 import { halamanKelompokKetik, halamanKelompokHost, halamanKelompokTersimpan } from './pages/kelompok.js';
 import { halamanPesertaKelompok } from './pages/pesertaKelompok.js';
 import { halamanTimer } from './pages/timer.js';
+import { halamanStopwatch } from './pages/stopwatch.js';
 import { halamanPrivasi } from './pages/privasi.js';
 import { halamanAdminAnalisis } from './pages/adminAnalisis.js';
 import { pasangCfAnalytics } from './lib/cfAnalytics.js';
@@ -64,6 +65,7 @@ route('/kelompok/:pin', guru(({ pin }) => halamanKelompokHost({ pin })));
 route('/kelompok-tersimpan/:id', guru(({ id }) => halamanKelompokTersimpan({ id })));
 route('/tanya/:pin', guru(({ pin }) => halamanTanyaHost({ pin })));
 route('/timer', guru(halamanTimer));
+route('/stopwatch', guru(halamanStopwatch));
 route('/admin', guru(() => (state.isAdmin ? halamanAdmin() : navigate('/dasbor', true))));
 
 route('/admin/analisis', guru(() => (state.isAdmin ? halamanAdminAnalisis() : navigate('/dasbor', true))));

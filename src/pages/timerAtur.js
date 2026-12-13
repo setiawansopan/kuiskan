@@ -30,6 +30,11 @@ export function drawTimerAtur() {
       <p class="tm-pilih">Waktu terpilih: <b id="pilih"></b></p>
       <button class="btn sun" id="mulaiTimer" type="button">Mulai timer</button>
     </div>
+  </div>
+  <div class="item tm-atur sw-kartu">
+    <h3>Stopwatch (timer maju)</h3>
+    <p class="muted">Menghitung maju dari nol untuk mencatat berapa lama siswa menjawab atau mengerjakan sesuatu. Ada tombol <b>Mulai</b>, <b>Jeda</b>, <b>Catat waktu</b>, dan <b>Reset</b>. Tidak ada alarm.</p>
+    <button class="btn sun" id="mulaiStopwatch" type="button">Buka stopwatch</button>
   </div>`;
 }
 
@@ -59,6 +64,11 @@ export function pasangTimerAtur(pil) {
     if (el.requestFullscreen) el.requestFullscreen().catch(() => { /* layar timer tetap tampil tanpa layar penuh */ });
     permintaan.mulai = true;
     navigate('/timer');
+  };
+  $('#mulaiStopwatch').onclick = () => {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => { /* layar tetap tampil tanpa layar penuh */ });
+    navigate('/stopwatch');
   };
   tampil();
   return () => alarm.henti();
