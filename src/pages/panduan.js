@@ -191,6 +191,7 @@ export const BAGIAN = [
     </ol>
     ${baris(gbr('26-timer', 'Tab Timer di dasbor dengan pilihan menit, pengaturan alarm, dan tombol Mulai timer', 'Tab Timer: atur waktu dan alarm.'))}
     ${baris(gbr('27-timer-layar', 'Layar timer penuh berisi angka besar 05:00, tombol Mulai, Atur ulang, Layar penuh, dan Keluar', 'Layar timer untuk proyektor.'))}
+    <p><b>Stopwatch.</b> Di bagian bawah tab <b>Timer</b>, klik <b>Buka stopwatch</b> untuk menghitung maju dari nol, misalnya mencatat berapa lama seorang siswa menjawab atau mengerjakan tugas. Klik <b>Mulai</b>, lalu <b>Jeda</b> atau <b>Lanjutkan</b> sesuka Anda. Tombol <b>Catat waktu</b> menyimpan waktu saat itu ke daftar catatan (beserta selisihnya dari catatan sebelumnya) tanpa menghentikan stopwatch. <b>Reset</b> mengembalikan ke nol dan mengosongkan catatan, dan <b>Salin</b> menyalin catatannya sebagai teks. Tidak ada alarm.</p>
     <p class="tip"><b>Tips:</b> tekan <b>Coba suara</b> sebelum pelajaran dimulai untuk memastikan speaker kelas menyala. Di iPhone, browser tidak mengizinkan layar penuh untuk halaman web, tetapi layar timernya tetap besar dan bersih.</p>` },
 
   { id: 'peserta', judul: '10. Untuk peserta', isi: () => `

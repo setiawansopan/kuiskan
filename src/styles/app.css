@@ -552,3 +552,17 @@ a.tab{text-decoration:none;display:inline-block}
 .kel-kartu li.kel-sorot{background:var(--sun);border-radius:6px;padding-left:8px}
 .ks-aksi{display:flex;gap:10px;flex-wrap:wrap}
 .ks-aksi .btn.bahaya{color:var(--bad,#b3261e);border-color:currentColor}
+
+/* ---------- Stopwatch ---------- */
+.sw-kartu{margin-top:16px}
+.sw-kartu .btn{width:auto;min-width:220px;margin:0}
+.sw-layar{justify-content:flex-start;padding-top:6vh}
+.sw-angka{font-size:min(22vw,30vh)}
+.sw-angka small{font-size:.45em;letter-spacing:0;opacity:.85}
+.sw-catatan{width:min(560px,92vw);text-align:left;background:rgba(255,255,255,.08);border-radius:var(--r-md);padding:10px 16px 14px}
+.sw-catatan-kepala{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sw-catatan h2{margin:0;font-size:1.1rem;color:var(--chalk)}
+.sw-catatan .btn{width:auto;min-width:0;margin:0}
+.sw-catatan ol{margin:8px 0 0;padding-left:2.2em;max-height:28vh;overflow:auto;font-variant-numeric:tabular-nums;font-size:1.25rem}
+.sw-catatan li{padding:3px 0}
+.sw-catatan li span{margin-left:10px;color:var(--chalk-dim);font-size:.95rem}
