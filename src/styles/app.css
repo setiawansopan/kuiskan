@@ -566,3 +566,15 @@ a.tab{text-decoration:none;display:inline-block}
 .sw-catatan ol{margin:8px 0 0;padding-left:2.2em;max-height:28vh;overflow:auto;font-variant-numeric:tabular-nums;font-size:1.25rem}
 .sw-catatan li{padding:3px 0}
 .sw-catatan li span{margin-left:10px;color:var(--chalk-dim);font-size:.95rem}
+
+/* ---------- Profil ---------- */
+.profil-form{max-width:560px}
+.profil-form label{display:block;margin-top:12px;font-weight:700}
+.profil-form label:first-child{margin-top:0}
+.profil-form input{margin-top:4px}
+.profil-akun{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line,#d9e3de)}
+.profil-akun dt{font-weight:700}.profil-akun dd{margin:0;overflow-wrap:anywhere;color:var(--muted)}
+.profil-form .err:empty{display:none}
+.profil-aksi{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.profil-aksi .btn{width:auto;margin:0}
+.shell-top a.who{font-weight:600}

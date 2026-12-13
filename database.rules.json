@@ -25,6 +25,12 @@
         "disabled": {
           ".validate": "newData.isBoolean()"
         },
+        "sekolah": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "mapel": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+        },
         "createdAt": {
           ".validate": "newData.isNumber()"
         },

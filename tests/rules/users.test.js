@@ -150,4 +150,29 @@ describe('username', () => {
   it('username di profil harus berbentuk valid', async () => {
     await assertFails(set(ref(guru('admin1'), 'users/g9'), profilU('Salah Bentuk')));
   });
+
+  describe('profil opsional: sekolah dan mapel', () => {
+    it('guru mengisi, mengubah, dan menghapus sekolah dan mapel miliknya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      const d = guru('g2');
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 1 Contoh', mapel: 'IPA' }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 2', nama: 'Bu Baru' }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: null, mapel: null }));
+    });
+    it('menolak isian kosong atau terlalu panjang, dan bukan teks', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      const d = guru('g2');
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: '' }));
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(81) }));
+      await assertFails(update(ref(d, 'users/g2'), { mapel: '' }));
+      await assertFails(update(ref(d, 'users/g2'), { mapel: 'x'.repeat(61) }));
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: 5 }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(80), mapel: 'y'.repeat(60) }));
+    });
+    it('guru lain dan peserta anonim tidak bisa mengubahnya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      await assertFails(update(ref(guru('g1'), 'users/g2'), { sekolah: 'Curang' }));
+      await assertFails(update(ref(env.authenticatedContext('p1', { firebase: { sign_in_provider: 'anonymous' } }).database(), 'users/g2'), { sekolah: 'Curang' }));
+    });
+  });
 });
