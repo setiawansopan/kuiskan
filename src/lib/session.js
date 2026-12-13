@@ -118,7 +118,15 @@ export const resetSandi = email => sendPasswordResetEmail(auth, email);
 export const keluar = () => signOut(auth);
 
 // Status koneksi Realtime Database -> banner
-export function pantauKoneksi() {
+// Spanduk "Koneksi terputus" hanya muncul bila koneksi terputus lebih dari TUNDA_NET_MS.
+// Saat halaman dimuat ulang, koneksi ke database baru tersambung beberapa saat kemudian; itu tidak perlu mengganggu.
+export const TUNDA_NET_MS = 10000;
+export function pantauKoneksi(tunda = TUNDA_NET_MS) {
   const el = document.getElementById('net');
-  onValue(ref(db, '.info/connected'), s => { el.hidden = s.val() === true; });
+  let timer = null;
+  const sembunyi = () => { clearTimeout(timer); timer = null; el.hidden = true; };
+  onValue(ref(db, '.info/connected'), s => {
+    if (s.val() === true) return sembunyi();
+    if (timer === null && el.hidden) timer = setTimeout(() => { timer = null; el.hidden = false; }, tunda);
+  });
 }
