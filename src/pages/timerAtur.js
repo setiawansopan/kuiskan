@@ -32,7 +32,7 @@ export function drawTimerAtur() {
     </div>
   </div>
   <div class="item tm-atur sw-kartu">
-    <h3>Stopwatch (timer maju)</h3>
+    <h3>Stopwatch</h3>
     <p class="muted">Menghitung maju dari nol untuk mencatat berapa lama siswa menjawab atau mengerjakan sesuatu. Ada tombol <b>Mulai</b>, <b>Jeda</b>, <b>Catat waktu</b>, dan <b>Reset</b>. Tidak ada alarm.</p>
     <button class="btn sun" id="mulaiStopwatch" type="button">Buka stopwatch</button>
   </div>`;
