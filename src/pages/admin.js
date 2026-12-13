@@ -8,6 +8,9 @@ import { pantauStat } from '../lib/statStore.js';
 import { pesanError } from '../lib/session.js';
 import { tabAdmin } from './adminTab.js';
 import { menuAksi, butirMenu, pasangMenu } from '../lib/menu.js';
+import { susunDetail } from '../lib/detailAkun.js';
+import { bacaFoto } from '../lib/fotoStore.js';
+import { avatarHtml, pasangAvatar } from '../lib/avatar.js';
 
 export function halamanAdmin() {
   kerangka('admin', `${tabAdmin('pengguna')}<div class="admin-head"><h1>Pengguna</h1>
@@ -28,6 +31,12 @@ export function halamanAdmin() {
         <div class="modal-aksi"><button class="btn ghost" id="batal" type="button">Batal</button>
           <button class="btn" type="submit">Tambah</button></div>
       </form>
+    </dialog>
+    <dialog id="dlgDetail" class="modal modal-lebar" aria-labelledby="detJudul">
+      <div class="modal-head"><h2 id="detJudul">Detail pengguna</h2>
+        <button class="link" id="detTutup" type="button" aria-label="Tutup">✕</button></div>
+      <div id="detIsi"></div>
+      <div class="modal-aksi"><button class="btn ghost" id="detSelesai" type="button">Tutup</button></div>
     </dialog>
     <div id="daftar"><p class="muted">Memuat…</p></div>`);
 
@@ -51,6 +60,30 @@ export function halamanAdmin() {
     } catch (x) { er.textContent = pesanError(x); }
     if (btn) btn.disabled = false;
   };
+
+  // Detail satu pengguna: profil, status, dan angka aktivitas. Foto dibaca terpisah saat dibuka.
+  const dlgDet = $('#dlgDetail');
+  let idDetail = null, fotoDetail = null;
+  const isiDetail = () => {
+    const u = users && users[idDetail];
+    if (!u) { $('#detIsi').innerHTML = '<p class="muted">Data pengguna ini tidak ditemukan.</p>'; return; }
+    $('#detIsi').innerHTML = `<div class="detail-atas">${avatarHtml(fotoDetail, u.nama, 'avatar-besar')}
+        <div><strong>${esc(u.nama)}</strong><br><span class="badge-pill ${u.disabled ? 'off' : ''}">${u.disabled ? 'Nonaktif' : 'Aktif'}</span></div></div>
+      ${susunDetail(u, stat[idDetail], idDetail).map(b => `<h3 class="detail-judul">${esc(b.judul)}</h3>
+        <dl class="detail-daftar">${b.baris.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`).join('')}
+      <p class="muted detail-cat">Isi kuis, polling, dan nama siswa tidak ditampilkan di sini.</p>`;
+    pasangAvatar($('#detIsi'));
+  };
+  const bukaDetail = async id => {
+    idDetail = id; fotoDetail = null; isiDetail(); dlgDet.showModal();
+    const foto = await bacaFoto(id);
+    if (idDetail === id && foto) { fotoDetail = foto; isiDetail(); }
+  };
+  const tutupDetail = () => { idDetail = null; dlgDet.close(); };
+  $('#detTutup').onclick = tutupDetail;
+  $('#detSelesai').onclick = tutupDetail;
+  dlgDet.addEventListener('click', e => { if (e.target === dlgDet) tutupDetail(); });
+  dlgDet.addEventListener('close', () => { idDetail = null; });
 
   let users = null, stat = {};
   const jml = (uid, k) => { const n = stat[uid] && stat[uid][k]; return typeof n === 'number' ? n : '–'; };
@@ -80,13 +113,16 @@ export function halamanAdmin() {
         <td class="num" data-k="kuis">${jml(id, 'kuis')}</td><td class="num" data-k="polling">${jml(id, 'polling')}</td><td class="num" data-k="roda">${jml(id, 'roda')}</td>
         <td class="num" data-k="login">${jml(id, 'login')}</td><td class="waktu" data-k="terakhir">${waktu(id)}</td>
         <td class="aksi-sel">${menuAksi(
+          butirMenu('Detail', `data-detail="${esc(id)}"`) +
           butirMenu('Reset sandi', `data-reset="${esc(v.email)}"`) +
           butirMenu(v.disabled ? 'Aktifkan' : 'Nonaktifkan', `data-id="${esc(id)}" data-d="${v.disabled ? 0 : 1}"`, { bahaya: !v.disabled }), { tetap: true })}</td></tr>`).join('')}
       </tbody></table></div>`;
+    if (dlgDet.open && idDetail) isiDetail();   // angka di kotak detail ikut diperbarui
     if (idTerbuka) { const b = document.querySelector(`#daftar button[data-id="${CSS.escape(idTerbuka)}"]`); if (b) b.closest('details.menu').setAttribute('open', ''); }
     document.querySelectorAll('button[data-id]').forEach(b => {
       b.onclick = () => update(ref(db, `users/${b.dataset.id}`), { disabled: b.dataset.d === '1' });
     });
+    document.querySelectorAll('button[data-detail]').forEach(b => { b.onclick = () => bukaDetail(b.dataset.detail); });
     document.querySelectorAll('button[data-reset]').forEach(b => {
       b.onclick = async () => {
         try { await kirimResetSandi(b.dataset.reset); info.textContent = `Tautan atur ulang kata sandi dikirim ke ${b.dataset.reset}.`; } catch (x) { info.textContent = pesanError(x); }
@@ -98,5 +134,5 @@ export function halamanAdmin() {
   const off = onValue(ref(db, 'users'), snap => { users = snap.val() || {}; gambar(); },
     () => { $('#daftar').innerHTML = '<p class="err">Anda tidak punya akses admin.</p>'; });
   const offStat = pantauStat(s => { stat = s; gambar(); }, () => { /* jumlah tak tersedia: kolom tampil "–" */ });
-  return { cleanup: () => { off(); offStat(); lepasMenu(); if (dlg.open) dlg.close(); } };
+  return { cleanup: () => { off(); offStat(); lepasMenu(); if (dlg.open) dlg.close(); if (dlgDet.open) dlgDet.close(); } };
 }

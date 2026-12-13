@@ -591,3 +591,12 @@ a.tab{text-decoration:none;display:inline-block}
 .profil-foto-aksi .btn{width:auto;margin:0}
 .profil-foto-aksi .muted,.profil-foto-aksi .err{flex-basis:100%;margin:2px 0 0}
 .profil-foto-aksi .muted:empty,.profil-foto-aksi .err:empty{display:none}
+
+/* Admin: kotak Detail pengguna */
+.modal-lebar{width:min(520px,calc(100vw - 32px))}
+.detail-atas{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.detail-judul{margin:16px 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.detail-daftar{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0}
+.detail-daftar dt{color:var(--muted)}
+.detail-daftar dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.detail-cat{font-size:.85rem;margin:16px 0 0}

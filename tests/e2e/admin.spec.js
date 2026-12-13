@@ -152,3 +152,42 @@ test('login guru dihitung per sesi browser dan tabel bisa diurutkan dari yang pa
   await expect(page.locator('tr', { hasText: lain }).locator('td[data-k=login]')).toHaveText('9');
   await expect(page.locator('tr', { hasText: nama }).locator('td[data-k=login]')).toHaveText('1');   // membuka halaman lain di sesi browser yang sama tidak menambah
 });
+
+test('admin membuka Detail pengguna: profil, status, dan angka aktivitas', async ({ page, browser }) => {
+  const nama = `Admin ${unik()}`;
+  await daftarGuru(page, nama);
+  const lain = `Guru Detail ${unik()}`;
+  const ctx = await browser.newContext(); const q = await ctx.newPage();
+  await daftarGuru(q, lain);
+  const semua = await bacaDb('users');
+  const id2 = Object.keys(semua).find(k => semua[k].nama === lain);
+  await tulisDb(`users/${id2}/sekolah`, 'SMAN 1 Yogyakarta');
+  await tulisDb(`users/${id2}/daerah`, 'Yogyakarta');
+  await tulisDb(`stat/${id2}/kuis`, 3);
+  await tulisDb(`stat/${id2}/sesi`, 5);
+  await ctx.close();
+  await jadikanAdmin(page, nama);
+  const baris = page.locator('tr', { hasText: lain });
+  await baris.locator('summary').click();
+  await expect(baris.locator('.menu-butir').first()).toHaveText('Detail');
+  await baris.locator('[data-detail]').click();
+  const dlg = page.locator('#dlgDetail');
+  await expect(dlg).toBeVisible();
+  await expect(dlg).toContainText(lain);
+  await expect(dlg).toContainText('SMAN 1 Yogyakarta');
+  await expect(dlg).toContainText('Yogyakarta');
+  await expect(dlg.locator('dt', { hasText: 'Status' }).locator('+ dd')).toContainText('Aktif');
+  await expect(dlg.locator('dt', { hasText: 'Kuis dibuat' }).locator('+ dd')).toHaveText('3');
+  await expect(dlg.locator('dt', { hasText: 'Sesi dijalankan' }).locator('+ dd')).toHaveText('5');
+  await expect(dlg.locator('dt', { hasText: 'Polling dibuat' }).locator('+ dd')).toHaveText('0');
+  await expect(dlg).toContainText('tidak ditampilkan');
+  await page.click('#detSelesai');
+  await expect(dlg).toBeHidden();
+  // Detail pengguna lain tidak bocor: buka lagi, isinya milik baris yang dipilih
+  await page.locator('tr', { hasText: nama }).locator('summary').click();
+  await page.locator('tr', { hasText: nama }).locator('[data-detail]').click();
+  await expect(dlg).toContainText(nama);
+  await expect(dlg).not.toContainText('SMAN 1 Yogyakarta');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+});
