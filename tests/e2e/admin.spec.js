@@ -24,7 +24,11 @@ test('admin menambah guru, guru masuk dengan username atau email', async ({ page
   await page.click('#tambah button[type=submit]');
   await expect(page.locator('#info')).toContainText('Bu Sari');
   await expect(page.locator('#dlg')).toBeHidden();           // modal menutup setelah berhasil
-  await expect(page.locator('#daftar')).toContainText(user);
+  await expect(page.locator('#daftar')).toContainText('Bu Sari');
+  await page.locator('tr', { hasText: 'Bu Sari' }).locator('summary').click();
+  await page.locator('tr', { hasText: 'Bu Sari' }).locator('[data-detail]').click();   // username tidak lagi di tabel, tampil di Detail
+  await expect(page.locator('#dlgDetail')).toContainText(user);
+  await page.click('#detSelesai');
   await expect(page.locator('#daftar')).toContainText(email);
   // admin tetap masuk setelah membuat akun
   await expect(page.locator('#buka')).toBeVisible();
@@ -69,8 +73,8 @@ test('admin menambah guru, guru masuk dengan username atau email', async ({ page
   await ctx.close();
 
   // akun yang dinonaktifkan admin tidak bisa masuk
-  await page.locator('tr', { hasText: user }).getByText('Kelola').click();
-  await page.locator('tr', { hasText: user }).getByRole('menuitem', { name: 'Nonaktifkan' }).click();
+  await page.locator('tr', { hasText: email }).getByText('Kelola').click();
+  await page.locator('tr', { hasText: email }).getByRole('menuitem', { name: 'Nonaktifkan' }).click();
   const ctx2 = await browser.newContext(); const h = await ctx2.newPage();
   await h.goto('/login');
   await h.fill('#email', user); await h.fill('#pw', 'sandi-awal1');
@@ -95,9 +99,14 @@ test('tabel pengguna menampilkan jumlah kuis, polling, dan roda tiap pengguna', 
 
   await jadikanAdmin(page, nama);
   const baris = page.locator('tr', { hasText: nama });
-  await expect(baris.locator('td[data-k=kuis]')).toHaveText('1');
-  await expect(baris.locator('td[data-k=polling]')).toHaveText('1');
-  await expect(baris.locator('td[data-k=roda]')).toHaveText('0');
+  await expect(page.locator('#daftar thead')).not.toContainText('Username');   // kolom Username, Kuis, Polling, Roda sudah tidak ada di tabel
+  for (const k of ['Kuis', 'Polling', 'Roda']) await expect(page.locator('#daftar thead th', { hasText: new RegExp(`^${k}$`) })).toHaveCount(0);
+  await baris.locator('summary').click();
+  await baris.locator('[data-detail]').click();   // jumlah kuis, polling, dan roda kini dilihat lewat Detail
+  const dlg = page.locator('#dlgDetail');
+  await expect(dlg.locator('dt', { hasText: 'Kuis dibuat' }).locator('+ dd')).toHaveText('1');
+  await expect(dlg.locator('dt', { hasText: 'Polling dibuat' }).locator('+ dd')).toHaveText('1');
+  await expect(dlg.locator('dt', { hasText: 'Daftar roda dibuat' }).locator('+ dd')).toHaveText('0');
 });
 
 test('aksi pengguna ada di menu Kelola yang tidak terpotong tabel', async ({ page }) => {
@@ -151,4 +160,43 @@ test('login guru dihitung per sesi browser dan tabel bisa diurutkan dari yang pa
   await expect.poll(async () => (await nm()).indexOf(lain) < (await nm()).indexOf(nama)).toBe(true);
   await expect(page.locator('tr', { hasText: lain }).locator('td[data-k=login]')).toHaveText('9');
   await expect(page.locator('tr', { hasText: nama }).locator('td[data-k=login]')).toHaveText('1');   // membuka halaman lain di sesi browser yang sama tidak menambah
+});
+
+test('admin membuka Detail pengguna: profil, status, dan angka aktivitas', async ({ page, browser }) => {
+  const nama = `Admin ${unik()}`;
+  await daftarGuru(page, nama);
+  const lain = `Guru Detail ${unik()}`;
+  const ctx = await browser.newContext(); const q = await ctx.newPage();
+  await daftarGuru(q, lain);
+  const semua = await bacaDb('users');
+  const id2 = Object.keys(semua).find(k => semua[k].nama === lain);
+  await tulisDb(`users/${id2}/sekolah`, 'SMAN 1 Yogyakarta');
+  await tulisDb(`users/${id2}/daerah`, 'Yogyakarta');
+  await tulisDb(`stat/${id2}/kuis`, 3);
+  await tulisDb(`stat/${id2}/sesi`, 5);
+  await ctx.close();
+  await jadikanAdmin(page, nama);
+  const baris = page.locator('tr', { hasText: lain });
+  await baris.locator('summary').click();
+  await expect(baris.locator('.menu-butir').first()).toHaveText('Detail');
+  await baris.locator('[data-detail]').click();
+  const dlg = page.locator('#dlgDetail');
+  await expect(dlg).toBeVisible();
+  await expect(dlg).toContainText(lain);
+  await expect(dlg).toContainText('SMAN 1 Yogyakarta');
+  await expect(dlg).toContainText('Yogyakarta');
+  await expect(dlg.locator('dt', { hasText: 'Status' }).locator('+ dd')).toContainText('Aktif');
+  await expect(dlg.locator('dt', { hasText: 'Kuis dibuat' }).locator('+ dd')).toHaveText('3');
+  await expect(dlg.locator('dt', { hasText: 'Sesi dijalankan' }).locator('+ dd')).toHaveText('5');
+  await expect(dlg.locator('dt', { hasText: 'Polling dibuat' }).locator('+ dd')).toHaveText('0');
+  await expect(dlg).toContainText('tidak ditampilkan');
+  await page.click('#detSelesai');
+  await expect(dlg).toBeHidden();
+  // Detail pengguna lain tidak bocor: buka lagi, isinya milik baris yang dipilih
+  await page.locator('tr', { hasText: nama }).locator('summary').click();
+  await page.locator('tr', { hasText: nama }).locator('[data-detail]').click();
+  await expect(dlg).toContainText(nama);
+  await expect(dlg).not.toContainText('SMAN 1 Yogyakarta');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
 });
