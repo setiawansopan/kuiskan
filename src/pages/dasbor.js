@@ -167,7 +167,7 @@ export function halamanDasbor() {
   function kelompokTersimpanHtml() {
     const kepala = '<h2 class="kel-simpan-judul">Kelompok tersimpan</h2>';
     if (daftarKelSimpan === null) return `${kepala}<p class="muted">Memuat…</p>`;
-    if (!daftarKelSimpan.length) return `${kepala}<p class="muted">Belum ada. Setelah membagi kelompok, tekan <b>Simpan kelompok</b> agar daftarnya bisa dibuka lagi di pertemuan berikutnya.</p>`;
+    if (!daftarKelSimpan.length) return `${kepala}<div class="empty"><h3>Belum ada kelompok tersimpan</h3><p>Setelah membagi kelompok, tekan <b>Simpan kelompok</b> agar daftarnya bisa dibuka lagi di pertemuan berikutnya.</p></div>`;
     return `${kepala}<div class="daftar" id="kelTersimpan">${daftarKelSimpan.map(k => `<div class="item baris">
       <div class="info"><h3>${esc(k.judul)}</h3><p class="muted">${k.jumlahKelompok} kelompok, ${k.jumlahNama} nama</p></div>
       <div class="aksi">
