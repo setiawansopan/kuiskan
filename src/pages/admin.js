@@ -1,4 +1,5 @@
 import { ref, onValue, update } from 'firebase/database';
+import { ringkasProfil } from '../lib/profil.js';
 import { db } from '../firebase.js';
 import { $, esc } from '../lib/dom.js';
 import { kerangka } from './dasbor.js';
@@ -74,7 +75,7 @@ export function halamanAdmin() {
         di sesi browser baru (memuat ulang halaman tidak dihitung). Tanda "–" berarti belum tercatat.</p>
       <div class="tabel-gulung"><table class="tabel-admin"><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Status</th>
         <th class="num">Kuis</th><th class="num">Polling</th><th class="num">Roda</th><th class="num">Login</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>
-      ${rows.map(([id, v]) => `<tr><td>${esc(v.nama)}</td><td>${esc(v.username || '–')}</td><td>${esc(v.email)}</td>
+      ${rows.map(([id, v]) => `<tr><td>${esc(v.nama)}${ringkasProfil(v) ? `<br><small class="muted">${esc(ringkasProfil(v))}</small>` : ''}</td><td>${esc(v.username || '–')}</td><td>${esc(v.email)}</td>
         <td><span class="badge-pill ${v.disabled ? 'off' : ''}">${v.disabled ? 'Nonaktif' : 'Aktif'}</span></td>
         <td class="num" data-k="kuis">${jml(id, 'kuis')}</td><td class="num" data-k="polling">${jml(id, 'polling')}</td><td class="num" data-k="roda">${jml(id, 'roda')}</td>
         <td class="num" data-k="login">${jml(id, 'login')}</td><td class="waktu" data-k="terakhir">${waktu(id)}</td>

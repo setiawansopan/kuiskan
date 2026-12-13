@@ -1,4 +1,5 @@
 // Status login guru: profil, admin, akun nonaktif, dan status koneksi.
+import { bacaFoto } from './fotoStore.js';
 import {
   onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, updateProfile, signOut, sendPasswordResetEmail, sendEmailVerification
@@ -9,7 +10,7 @@ import { catatLogin } from './statStore.js';
 import { adalahEmail, normalUsername, usernameValid, pesanError, butuhVerifikasi } from './akun.js';
 
 // menunggu: akun yang sudah masuk di Firebase tetapi belum memverifikasi emailnya ({ email, user }); belum dianggap login.
-export const state = { ready: false, user: null, profile: null, isAdmin: false, blocked: false, menunggu: null };
+export const state = { ready: false, user: null, profile: null, foto: null, isAdmin: false, blocked: false, menunggu: null };
 const listeners = new Set();
 export const onSession = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach(fn => fn(state));
@@ -36,27 +37,28 @@ async function loadProfile(user) {
   const profile = snap.val();
   let isAdmin = false;
   try { isAdmin = (await get(ref(db, `admins/${user.uid}`))).val() === true; } catch (e) { /* bukan admin */ }
-  return { profile, isAdmin };
+  const foto = profile.disabled === true ? null : await bacaFoto(user.uid);
+  return { profile, isAdmin, foto };
 }
 
 // Menetapkan status sesi untuk pengguna Firebase yang sudah masuk: profil, admin, akun nonaktif, atau
 // menunggu verifikasi email.
 async function terapkan(user) {
   try {
-    const { profile, isAdmin } = await loadProfile(user);
+    const { profile, isAdmin, foto } = await loadProfile(user);
     if (profile.disabled === true) {
       state.blocked = true;
       await signOut(auth);
       return;
     }
     if (butuhVerifikasi(profile, user.emailVerified)) {
-      Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: { email: user.email, user } });
+      Object.assign(state, { ready: true, user: null, profile: null, foto: null, isAdmin: false, menunggu: { email: user.email, user } });
     } else {
-      Object.assign(state, { ready: true, user, profile, isAdmin, menunggu: null });
+      Object.assign(state, { ready: true, user, profile, foto, isAdmin, menunggu: null });
       state.hitungLogin = catatLogin(user.uid);      // Promise: jumlah login setelah dicatat (1 = login pertama)
     }
   } catch (e) {
-    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
+    Object.assign(state, { ready: true, user: null, profile: null, foto: null, isAdmin: false, menunggu: null });
   }
   emit();
 }
@@ -64,7 +66,7 @@ async function terapkan(user) {
 onAuthStateChanged(auth, async user => {
   if (user && !user.isAnonymous) state.blocked = false;
   if (!user || user.isAnonymous) {
-    Object.assign(state, { ready: true, user: null, profile: null, isAdmin: false, menunggu: null });
+    Object.assign(state, { ready: true, user: null, profile: null, foto: null, isAdmin: false, menunggu: null });
     return emit();
   }
   await terapkan(user);

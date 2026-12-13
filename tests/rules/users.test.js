@@ -150,4 +150,69 @@ describe('username', () => {
   it('username di profil harus berbentuk valid', async () => {
     await assertFails(set(ref(guru('admin1'), 'users/g9'), profilU('Salah Bentuk')));
   });
+
+  describe('profil opsional: sekolah dan daerah', () => {
+    it('guru mengisi, mengubah, dan menghapus sekolah dan daerah miliknya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      const d = guru('g2');
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 1 Contoh', daerah: 'Bandung' }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'SMPN 2', nama: 'Bu Baru' }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: null, daerah: null }));
+    });
+    it('menolak isian kosong atau terlalu panjang, dan bukan teks', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      const d = guru('g2');
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: '' }));
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(81) }));
+      await assertFails(update(ref(d, 'users/g2'), { daerah: '' }));
+      await assertFails(update(ref(d, 'users/g2'), { daerah: 'x'.repeat(61) }));
+      await assertFails(update(ref(d, 'users/g2'), { sekolah: 5 }));
+      await assertSucceeds(update(ref(d, 'users/g2'), { sekolah: 'x'.repeat(80), daerah: 'y'.repeat(60) }));
+    });
+    it('guru lain dan peserta anonim tidak bisa mengubahnya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g2'), profilU('asli')));
+      await assertFails(update(ref(guru('g1'), 'users/g2'), { sekolah: 'Curang' }));
+      await assertFails(update(ref(env.authenticatedContext('p1', { firebase: { sign_in_provider: 'anonymous' } }).database(), 'users/g2'), { sekolah: 'Curang' }));
+    });
+  });
+
+  describe('fotoProfil (foto kecil guru)', () => {
+    const FOTO = 'data:image/jpeg;base64,' + 'A'.repeat(8000);
+    const adm = () => env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'admins/admin1'), true));
+    it('guru menyimpan, membaca, dan menghapus fotonya sendiri', async () => {
+      const d = guru('g1');
+      await assertSucceeds(set(ref(d, 'fotoProfil/g1'), FOTO));
+      await assertSucceeds(get(ref(d, 'fotoProfil/g1')));
+      await assertSucceeds(set(ref(d, 'fotoProfil/g1'), null));
+    });
+    it('guru lain, peserta anonim, dan tamu tidak bisa membaca atau menulis foto orang lain', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'fotoProfil/g1'), FOTO));
+      for (const d of [guru('g2'), env.authenticatedContext('p1', { firebase: { sign_in_provider: 'anonymous' } }).database(), env.unauthenticatedContext().database()]) {
+        await assertFails(get(ref(d, 'fotoProfil/g1')));
+        await assertFails(set(ref(d, 'fotoProfil/g1'), FOTO));
+        await assertFails(set(ref(d, 'fotoProfil/g1'), null));
+      }
+    });
+    it('admin boleh membaca per akun, tetapi tidak bisa memuat semuanya sekaligus atau menulis', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'fotoProfil/g1'), FOTO));
+      await adm();
+      await assertSucceeds(get(ref(guru('admin1'), 'fotoProfil/g1')));
+      await assertFails(get(ref(guru('admin1'), 'fotoProfil')));
+      await assertFails(set(ref(guru('admin1'), 'fotoProfil/g1'), FOTO));
+    });
+    it('menolak yang bukan JPEG data URL, terlalu besar, atau berisi karakter di luar base64', async () => {
+      const d = guru('g1');
+      await assertFails(set(ref(d, 'fotoProfil/g1'), 'data:image/png;base64,AAAA'));
+      await assertFails(set(ref(d, 'fotoProfil/g1'), 'https://x.id/a.jpg'));
+      await assertFails(set(ref(d, 'fotoProfil/g1'), 'data:image/jpeg;base64,' + 'A'.repeat(16000)));
+      await assertFails(set(ref(d, 'fotoProfil/g1'), 'data:image/jpeg;base64,"><script>'));
+      await assertFails(set(ref(d, 'fotoProfil/g1'), { a: 1 }));
+      await assertSucceeds(set(ref(d, 'fotoProfil/g1'), 'data:image/jpeg;base64,' + 'A'.repeat(15000)));
+    });
+    it('akun yang dinonaktifkan tidak bisa mengubah fotonya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/offf'), { ...profil('Off'), disabled: true }));
+      await assertFails(set(ref(guru('offf'), 'fotoProfil/offf'), FOTO));
+      await assertSucceeds(set(ref(guru('g1'), 'fotoProfil/g1'), FOTO));   // pembanding: akun aktif bisa
+    });
+  });
 });

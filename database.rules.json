@@ -25,6 +25,12 @@
         "disabled": {
           ".validate": "newData.isBoolean()"
         },
+        "sekolah": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "daerah": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+        },
         "createdAt": {
           ".validate": "newData.isNumber()"
         },
@@ -37,6 +43,13 @@
         "$other": {
           ".validate": false
         }
+      }
+    },
+    "fotoProfil": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+        ".validate": "newData.isString() && newData.val().length <= 16000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
       }
     },
     "usernames": {
