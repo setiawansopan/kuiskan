@@ -12,6 +12,7 @@ import { pantauPoll, simpanPoll, hapusPoll, duplikasiPoll, buatPolling, pollingA
 import { buatTanya, tanyaAktif } from '../lib/tanyaStore.js';
 import { bukaKelompok, kelompokAktif } from '../lib/kelompokStore.js';
 import { pantauKelompokSimpan, hapusKelompokSimpan } from '../lib/kelompokSimpanStore.js';
+import { siapkanIndeks } from '../lib/indeksStore.js';
 import { pantauRoda, buatRodaBaru, hapusRoda, duplikasiRoda } from '../lib/rodaStore.js';
 import { pollBaru, JENIS_POLL } from '../lib/polling.js';
 import { kuisBaru, MODE } from '../lib/quiz.js';
@@ -288,9 +289,13 @@ export function halamanDasbor() {
   bersih.then(() => kelompokAktif(uid)).then(p => { kelompokPin = p; if (p && tab === 'kelompok' && $('#tabisi')) drawIsi(); });
   bersih.then(() => tanyaAktif(uid)).then(p => { tanyaPin = p; if (p && tab === 'tanya' && $('#tabisi')) drawIsi(); });
   offPoll = pantauPoll(uid, l => { daftarPoll = l; catatJumlah(uid, 'polling', l.length); if (tab === 'polling' && $('#tabisi')) drawIsi(); }, () => { daftarPoll = []; });
-  offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; });
-  offKelSimpan = pantauKelompokSimpan(uid, l => { daftarKelSimpan = l; if (tab === 'kelompok' && $('#tabisi')) drawIsi(); }, () => { daftarKelSimpan = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
-  off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
+  // Daftar kuis, roda, dan kelompok tersimpan dibaca dari indeks kecil. Akun lama diisi indeksnya sekali dulu; bila gagal, jalur lama dipakai.
+  siapkanIndeks(uid).then(pakai => {
+    if (!masihDibuka) return;
+    offRoda = pantauRoda(uid, l => { daftarRoda = l; catatJumlah(uid, 'roda', l.length); if ((tab === 'roda' || tab === 'kuis') && $('#tabisi')) drawIsi(); }, () => { daftarRoda = []; }, pakai);
+    offKelSimpan = pantauKelompokSimpan(uid, l => { daftarKelSimpan = l; if (tab === 'kelompok' && $('#tabisi')) drawIsi(); }, () => { daftarKelSimpan = []; }, pakai);
+    off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); }, pakai);
+  });
   return { cleanup: () => { masihDibuka = false; if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); if (offKelSimpan) offKelSimpan(); } };
 }
