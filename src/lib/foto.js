@@ -5,6 +5,15 @@ const POLA = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
 export const fotoValid = s => typeof s === 'string' && s.length <= FOTO.maxChar && POLA.test(s);
 
+// Nomor versi foto (users/<uid>/fotoV): waktu foto terakhir diganti. Dipakai untuk menentukan apakah salinan di perangkat masih berlaku.
+export const versiFotoValid = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+// Isi cache foto di perangkat (teks JSON {v, d}). Dipakai hanya bila versinya sama dengan fotoV di database dan fotonya sah; selain itu null.
+export function fotoDariCache(mentah, fotoV) {
+  if (!versiFotoValid(fotoV) || typeof mentah !== 'string') return null;
+  try { const c = JSON.parse(mentah); return c && c.v === fotoV && fotoValid(c.d) ? c.d : null; } catch (e) { return null; }
+}
+
 // Bagian tengah yang dipotong persegi dari gambar w x h: { sx, sy, sisi }, atau null bila ukuran tidak sah.
 export function potongTengah(w, h) {
   if (!(w > 0) || !(h > 0)) return null;

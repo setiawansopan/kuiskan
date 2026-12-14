@@ -209,6 +209,16 @@ describe('username', () => {
       await assertFails(set(ref(d, 'fotoProfil/g1'), { a: 1 }));
       await assertSucceeds(set(ref(d, 'fotoProfil/g1'), 'data:image/jpeg;base64,' + 'A'.repeat(15000)));
     });
+    it('nomor versi foto (fotoV): angka positif, ditulis bersama foto dalam satu update, dan hanya oleh pemiliknya', async () => {
+      await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/g1'), profil()));
+      const d = guru('g1');
+      await assertSucceeds(update(ref(d), { 'fotoProfil/g1': FOTO, 'users/g1/fotoV': 1790000000000 }));
+      await assertSucceeds(update(ref(d), { 'fotoProfil/g1': null, 'users/g1/fotoV': null }));
+      await assertSucceeds(set(ref(d, 'users/g1/fotoV'), 1790000000001));           // akun lama diberi nomor versi
+      for (const x of ['abc', 0, -5, true, { a: 1 }]) await assertFails(set(ref(d, 'users/g1/fotoV'), x));
+      await assertFails(set(ref(guru('g2'), 'users/g1/fotoV'), 1790000000002));        // guru lain
+      await assertFails(set(ref(anon('p1'), 'users/g1/fotoV'), 1790000000002));        // peserta anonim
+    });
     it('akun yang dinonaktifkan tidak bisa mengubah fotonya', async () => {
       await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), 'users/offf'), { ...profil('Off'), disabled: true }));
       await assertFails(set(ref(guru('offf'), 'fotoProfil/offf'), FOTO));
