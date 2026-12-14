@@ -66,8 +66,8 @@ test('analisis: tab admin menampilkan angka, grafik, tabel, dan unduhan; guru bi
   await tulisDb(`admins/${uid}`, true);
   await tulisDb('analitik', {
     hari: {
-      [lalu(1)]: { sesi: { kuis: 2, polling: 1 }, peserta: { kuis: 40, polling: 20 }, menit: 30, menitPeserta: 600, alat: { timer: 3 } },
-      [lalu(2)]: { sesi: { kuis: 1, tanya: 1 }, peserta: { kuis: 10, tanya: 5 }, menit: 10, menitPeserta: 120 },
+      [lalu(1)]: { sesi: { kuis: 2, polling: 1 }, peserta: { kuis: 40, polling: 20 }, menit: 30, menitPeserta: 600, alat: { timer: 3 }, dukung: { ajakanTampil: 4, ajakanKlik: 1, ajakanNanti: 2, klikHeader: 3 } },
+      [lalu(2)]: { sesi: { kuis: 1, tanya: 1 }, peserta: { kuis: 10, tanya: 5 }, menit: 10, menitPeserta: 120, dukung: { ajakanTampil: 6, ajakanKlik: 1, klikFooter: 2 } },
       [lalu(60)]: { sesi: { kuis: 50 }, peserta: { kuis: 500 }, menit: 100, menitPeserta: 5000 }
     },
     guru: { [lalu(1)]: { a1: true, a2: true }, [lalu(2)]: { a1: true, a3: true } }
@@ -96,6 +96,15 @@ test('analisis: tab admin menampilkan angka, grafik, tabel, dan unduhan; guru bi
   await expect(page.locator('#tabJenis')).toContainText('Tanya jawab');
   await expect(page.locator('.gf-tabel')).toContainText('Lihat tabel harian');
   await expect(page.locator('#tabHarian tbody tr')).toHaveCount(7);
+  // dukungan sukarela: hitungan klik (angka saja)
+  await expect(page.locator('#ubinDukung')).toBeVisible();
+  await expect(page.locator('[data-k=dk-tampil] .ubin-nilai')).toHaveText('10');
+  await expect(page.locator('[data-k=dk-klik] .ubin-nilai')).toHaveText('2');
+  await expect(page.locator('[data-k=dk-tingkat] .ubin-nilai')).toHaveText('20%');
+  await expect(page.locator('[data-k=dk-nanti] .ubin-nilai')).toHaveText('2');
+  await expect(page.locator('[data-k=dk-header] .ubin-nilai')).toHaveText('3');
+  await expect(page.locator('[data-k=dk-footer] .ubin-nilai')).toHaveText('2');
+  await expect(page.locator('#isiAnalisis')).toContainText('bukan pembayaran');
   await expect(page.locator('#kartuCf')).toContainText('belum aktif');
   await expect(page.locator('#isiAnalisis')).not.toContainText('Andi');
 

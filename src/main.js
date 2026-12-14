@@ -34,6 +34,7 @@ import { kelompokAda } from './lib/kelompokStore.js';
 import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
 import { pasangDukung } from './lib/donasi.js';
+import { catatDukung } from './lib/analitikStore.js';
 
 // Halaman guru dan halaman umum selain layar siswa dimuat saat dibuka (import dinamis), supaya siswa yang membuka /join
 // tidak mengunduh kode dasbor, editor, admin, dan lainnya. Layar siswa dan landing tetap di berkas utama.
@@ -96,5 +97,5 @@ onSession(s => {
   last = uid; lastBlocked = s.blocked; lastMenunggu = !!s.menunggu;
 });
 pantauKoneksi();
-pasangDukung();
+pasangDukung(catatDukung);
 pasangCfAnalytics();

@@ -17,6 +17,11 @@ export const catatSesi = jenis => {
 // Satu pemakaian alat tanpa sesi: roda | timer | kelompok
 export const catatAlat = nama => kirim(`analitik/hari/${hariIni()}`, { [`alat/${nama}`]: increment(1) });
 
+// Hitungan dukungan sukarela (angka saja, tanpa uid): ajakanTampil | ajakanKlik | ajakanNanti | klikHeader | klikFooter.
+// Hanya guru yang masuk yang bisa mencatat (aturan database); selain itu tidak melakukan apa pun.
+export const catatDukung = jenis => (auth.currentUser && !auth.currentUser.isAnonymous
+  ? kirim(`analitik/hari/${hariIni()}`, { [`dukung/${jenis}`]: increment(1) }) : Promise.resolve());
+
 // Guru aktif: sekali per hari per browser (kunci disimpan di localStorage).
 export function catatGuruAktif(uid) {
   const d = hariIni(), kunci = `kuiskan.aktif.${uid}`;

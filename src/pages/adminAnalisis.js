@@ -10,7 +10,7 @@ import { grafikBatang } from '../lib/grafik.js';
 import { cfAktif } from '../lib/cfAnalytics.js';
 import { unduh } from '../lib/file.js';
 import {
-  JENIS_SESI, NAMA_JENIS, NAMA_ALAT, rentangHari, kunciHari, ringkas, hariPertama, tanggalPendek,
+  JENIS_SESI, NAMA_JENIS, NAMA_ALAT, tingkatKlik, rentangHari, kunciHari, ringkas, hariPertama, tanggalPendek,
   formatAngka, formatDesimal, formatJam, analisisKeSheet
 } from '../lib/analitik.js';
 
@@ -80,6 +80,17 @@ export function halamanAdminAnalisis() {
       </tbody></table></div>
       <h2 class="h-kecil">Alat tanpa sesi</h2>
       <p class="muted kecil">${Object.keys(NAMA_ALAT).map(a => `${NAMA_ALAT[a]}: <b>${formatAngka(r.alat[a] || 0)}</b>`).join(' · ')}</p>
+      <h2 class="h-kecil">Dukungan sukarela</h2>
+      <div class="ubin-baris" id="ubinDukung">
+        ${ubin('dk-tampil', formatAngka(r.dukung.ajakanTampil), 'ajakan ditampilkan')}
+        ${ubin('dk-klik', formatAngka(r.dukung.ajakanKlik), 'klik “Dukung Kuiskan” di ajakan')}
+        ${ubin('dk-tingkat', `${formatDesimal(tingkatKlik(r.dukung.ajakanTampil, r.dukung.ajakanKlik))}%`, 'ajakan yang diklik')}
+        ${ubin('dk-nanti', formatAngka(r.dukung.ajakanNanti), 'klik “Nanti saja”')}
+        ${ubin('dk-header', formatAngka(r.dukung.klikHeader), 'klik Dukung di header')}
+        ${ubin('dk-footer', formatAngka(r.dukung.klikFooter), 'klik Dukung di bawah halaman')}
+      </div>
+      <p class="muted kecil">Yang dihitung hanya <b>klik</b>, bukan pembayaran: transfer lewat QRIS tidak terlihat oleh Kuiskan, jadi jumlah donatur sebenarnya bisa lebih kecil.
+        Ajakan yang ditutup dengan Esc atau ketuk di luar kotak tidak masuk hitungan klik maupun “Nanti saja”. Tombol header dan bawah halaman dihitung sekali per kali halaman dimuat. Hanya angka gabungan, tanpa identitas guru.</p>
       <details class="gf-tabel"><summary>Lihat tabel harian</summary>
         <div class="tabel-gulung"><table class="tabel-admin" id="tabHarian"><thead><tr><th>Tanggal</th><th class="num">Guru aktif</th><th class="num">Sesi</th><th class="num">Peserta</th><th class="num">Menit-peserta</th></tr></thead><tbody>
           ${[...r.harian].reverse().map(x => `<tr><td>${tanggalPendek(x.k)}</td><td class="num">${x.guruAktif}</td><td class="num">${x.sesi}</td><td class="num">${x.peserta}</td><td class="num">${formatAngka(x.menitPeserta)}</td></tr>`).join('')}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bersihkanUrlQris, tautanDonasiHeader, kotakDukungan } from '../../src/lib/donasi.js';
+import { bersihkanUrlQris, tautanDonasiHeader, kotakDukungan, sumberKlikDukung } from '../../src/lib/donasi.js';
 
 describe('donasi QRIS', () => {
   it('alamat gambar: https dan jalur di situs ini diterima', () => {
@@ -26,5 +26,21 @@ describe('donasi QRIS', () => {
     expect(h).toContain('Dukung Kuiskan');
     expect(h).not.toContain('trakteer');
     expect(tautanDonasiHeader('/img/qris.png')).toContain('data-dukung');
+  });
+});
+
+describe('sumberKlikDukung', () => {
+  // elemen tiruan: closest(selektor) mengembalikan dirinya bila selektor itu cocok
+  const el = (...cocok) => ({ closest: sel => (cocok.includes(sel) ? {} : null) });
+  it('mengenali tombol header dan footer, dan mengabaikan tombol di kotak ajakan', () => {
+    expect(sumberKlikDukung(el('.donasi-top'))).toBe('klikHeader');
+    expect(sumberKlikDukung(el('.dukungan-foot'))).toBe('klikFooter');
+    expect(sumberKlikDukung(el())).toBeNull();                  // mis. tombol di kotak ajakan (dihitung oleh kotak itu sendiri)
+    expect(sumberKlikDukung(null)).toBeNull();
+    expect(sumberKlikDukung({})).toBeNull();
+  });
+  it('tombol yang dibuat oleh tautanDonasiHeader dan kotakDukungan memakai kelas yang dicari', () => {
+    expect(tautanDonasiHeader('/q.png')).toContain('class="donasi-top"');
+    expect(kotakDukungan('/q.png', 'https://kuiskan.com')).toContain('class="dukungan-foot"');
   });
 });

@@ -1129,6 +1129,12 @@
               ".validate": "($a === 'roda' || $a === 'timer' || $a === 'kelompok') && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
             }
           },
+          "dukung": {
+            "$j": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true && newData.exists()",
+              ".validate": "($j === 'ajakanTampil' || $j === 'ajakanKlik' || $j === 'ajakanNanti' || $j === 'klikHeader' || $j === 'klikFooter') && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= (data.exists() ? data.val() : 0) + 1 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+            }
+          },
           "$other": {
             ".validate": false
           }
