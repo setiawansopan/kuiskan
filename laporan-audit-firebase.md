@@ -6,6 +6,7 @@ Audit arsitektur dan pengiriman data Firebase (Realtime Database) di sisi guru d
 - **Kode yang diaudit:** cabang `main`, commit `e7827d2`
 - **Cakupan:** semua berkas yang berinteraksi dengan Firebase (`src/lib/*Store.js`, `src/pages/peserta*.js`, `src/pages/*Host.js`, `src/pages/dasbor.js`) dan `database.rules.json`
 - **Catatan:** laporan ini hanya audit. Tidak ada kode aplikasi yang diubah.
+- **Status penerapan:** semua temuan sudah dikerjakan setelah laporan ini ditulis. Indeks dasbor guru di [#47](https://github.com/setiawansopan/kuiskan/pull/47), ringkasan papan dan listener siswa hanya untuk data sendiri di [#48](https://github.com/setiawansopan/kuiskan/pull/48), pelepasan semua listener siswa saat sesi selesai di [#49](https://github.com/setiawansopan/kuiskan/pull/49), dan cache foto profil guru di [#51](https://github.com/setiawansopan/kuiskan/pull/51). Isi laporan di bawah menggambarkan kondisi **sebelum** perbaikan itu.
 
 ## Ringkasan
 
