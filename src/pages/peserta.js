@@ -14,7 +14,7 @@ export function halamanPeserta(pin) {
   sinkronWaktu();
   // HP peserta hanya mendengarkan datanya sendiri (me) dan ringkasan kecil dari guru (papan, jumlah), bukan seluruh daftar pemain.
   let mati = false, uid = null, kuis = null, data = { state: null, jadwal: null, reveal: null, me: null, papan: null, jumlah: 0 };
-  let jawabanku = null, pilihan = new Set(), indexJawab = -1, tampilan = '', waktuHabis = false, ditutup = false, sayaMuat = false;
+  let jawabanku = null, pilihan = new Set(), indexJawab = -1, tampilan = '', waktuHabis = false, ditutup = false, sayaMuat = false, papanMuat = false, terlepas = false;
   const offs = [];
   const layar = (isi, kelas = '') => { app().innerHTML = `<div class="hp ${kelas}"><header class="hp-kepala"><b>Kuiskan</b><span class="sp"></span><span class="hp-pin">PIN ${esc(pin)}</span></header><main class="hp-isi">${isi}</main></div>`; };
   const pesan = (judul, isi, tombol = true) => layar(`<div class="hp-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p>${tombol ? '<a class="btn" href="/" data-link>Kembali</a>' : ''}</div>`);
@@ -148,6 +148,17 @@ export function halamanPeserta(pin) {
       else selesai();
     }
     if (kunciTampil === 'lobi') segarkanLobi();
+    if (st.status === STATUS.SELESAI && papanMuat) lepasSetelahSelesai();
+  }
+
+  // Layar hasil akhir tidak butuh data baru. Setelah datanya lengkap (milik saya dan papan sudah terbaca), semua listener dan timer dilepas,
+  // jadi HP tidak lagi menerima kiriman apa pun, dan layar hasil tetap tampil walau pemandu menutup sesi.
+  function lepasSetelahSelesai() {
+    if (terlepas) return;
+    terlepas = true;
+    clearInterval(jam);
+    offs.splice(0).forEach(o => o());
+    if (offJawab) { offJawab(); offJawab = null; }
   }
 
   // jawaban saya untuk soal ke-i diambil dari database (supaya tetap benar setelah halaman dimuat ulang)
@@ -177,7 +188,7 @@ export function halamanPeserta(pin) {
     offs.push(pantauBagian(pin, ['jadwal'], v => { data.jadwal = v; gambar(); }, galat));
     offs.push(pantauBagian(pin, ['reveal'], v => { data.reveal = v; gambar(); }, galat));
     offs.push(pantauBagian(pin, ['players', uid], v => { data.me = v; sayaMuat = true; gambar(); }, galat));
-    offs.push(pantauBagian(pin, ['papan'], v => { data.papan = v; gambar(); }, galat));
+    offs.push(pantauBagian(pin, ['papan'], v => { data.papan = v; papanMuat = true; gambar(); }, galat));
     offs.push(pantauBagian(pin, ['jumlah'], v => { data.jumlah = Number(v) || 0; gambar(); }, galat));
   })();
 
