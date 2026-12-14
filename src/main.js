@@ -2,27 +2,29 @@ import './styles/app.css';
 import { route, navigate, startRouter, render } from './router.js';
 import { state, onSession, pantauKoneksi } from './lib/session.js';
 import { halamanLanding } from './pages/landing.js';
-import { halamanLogin } from './pages/login.js';
-import { halamanPanduan } from './pages/panduan.js';
-import { halamanDasbor } from './pages/dasbor.js';
-import { halamanKuisEditor } from './pages/kuisEditor.js';
-import { halamanAdmin } from './pages/admin.js';
+const halamanLogin = (...a) => import('./pages/login.js').then(m => m.halamanLogin(...a));
+const halamanPanduan = (...a) => import('./pages/panduan.js').then(m => m.halamanPanduan(...a));
+const halamanDasbor = (...a) => import('./pages/dasbor.js').then(m => m.halamanDasbor(...a));
+const halamanKuisEditor = (...a) => import('./pages/kuisEditor.js').then(m => m.halamanKuisEditor(...a));
+const halamanAdmin = (...a) => import('./pages/admin.js').then(m => m.halamanAdmin(...a));
 import { halamanPeserta } from './pages/peserta.js';
-import { halamanSesiHost } from './pages/sesiHost.js';
-import { halamanRiwayat } from './pages/riwayat.js';
-import { halamanPollingEditor } from './pages/pollingEditor.js';
-import { halamanPollingHost } from './pages/pollingHost.js';
+const halamanSesiHost = (...a) => import('./pages/sesiHost.js').then(m => m.halamanSesiHost(...a));
+const halamanRiwayat = (...a) => import('./pages/riwayat.js').then(m => m.halamanRiwayat(...a));
+const halamanPollingEditor = (...a) => import('./pages/pollingEditor.js').then(m => m.halamanPollingEditor(...a));
+const halamanPollingHost = (...a) => import('./pages/pollingHost.js').then(m => m.halamanPollingHost(...a));
 import { halamanPesertaPolling } from './pages/pesertaPolling.js';
-import { halamanRoda } from './pages/roda.js';
-import { halamanTanyaHost } from './pages/tanyaHost.js';
+const halamanRoda = (...a) => import('./pages/roda.js').then(m => m.halamanRoda(...a));
+const halamanTanyaHost = (...a) => import('./pages/tanyaHost.js').then(m => m.halamanTanyaHost(...a));
 import { halamanPesertaTanya } from './pages/pesertaTanya.js';
-import { halamanKelompokKetik, halamanKelompokHost, halamanKelompokTersimpan } from './pages/kelompok.js';
+const halamanKelompokKetik = (...a) => import('./pages/kelompok.js').then(m => m.halamanKelompokKetik(...a));
+const halamanKelompokHost = (...a) => import('./pages/kelompok.js').then(m => m.halamanKelompokHost(...a));
+const halamanKelompokTersimpan = (...a) => import('./pages/kelompok.js').then(m => m.halamanKelompokTersimpan(...a));
 import { halamanPesertaKelompok } from './pages/pesertaKelompok.js';
-import { halamanTimer } from './pages/timer.js';
-import { halamanStopwatch } from './pages/stopwatch.js';
-import { halamanProfil } from './pages/profil.js';
-import { halamanPrivasi } from './pages/privasi.js';
-import { halamanAdminAnalisis } from './pages/adminAnalisis.js';
+const halamanTimer = (...a) => import('./pages/timer.js').then(m => m.halamanTimer(...a));
+const halamanStopwatch = (...a) => import('./pages/stopwatch.js').then(m => m.halamanStopwatch(...a));
+const halamanProfil = (...a) => import('./pages/profil.js').then(m => m.halamanProfil(...a));
+const halamanPrivasi = (...a) => import('./pages/privasi.js').then(m => m.halamanPrivasi(...a));
+const halamanAdminAnalisis = (...a) => import('./pages/adminAnalisis.js').then(m => m.halamanAdminAnalisis(...a));
 import { pasangCfAnalytics } from './lib/cfAnalytics.js';
 import { pastikanMasuk } from './lib/sesiStore.js';
 import { pollingAda } from './lib/pollStore.js';
@@ -32,6 +34,18 @@ import { kelompokAda } from './lib/kelompokStore.js';
 import { halamanPesertaRoda } from './pages/pesertaRoda.js';
 import { app } from './lib/dom.js';
 import { pasangDukung } from './lib/donasi.js';
+
+// Halaman guru dan halaman umum selain layar siswa dimuat saat dibuka (import dinamis), supaya siswa yang membuka /join
+// tidak mengunduh kode dasbor, editor, admin, dan lainnya. Layar siswa dan landing tetap di berkas utama.
+// Setelah deploy baru, berkas hasil build lama hilang; tab yang masih terbuka memuat ulang sekali (paling cepat tiap 10 detik) untuk mengambil versi terbaru.
+window.addEventListener('vite:preloadError', e => {
+  let terakhir = 0;
+  try { terakhir = Number(sessionStorage.getItem('kuiskan.muatUlang')) || 0; } catch (x) { /* abaikan */ }
+  if (Date.now() - terakhir < 10000) return;
+  try { sessionStorage.setItem('kuiskan.muatUlang', String(Date.now())); } catch (x) { /* abaikan */ }
+  e.preventDefault();
+  location.reload();
+});
 
 // Halaman guru wajib login; kalau belum, arahkan ke /login
 const guru = fn => params => {
@@ -53,7 +67,7 @@ route('/join/:pin', async ({ pin }) => {
 });
 route('/privasi', halamanPrivasi);   // terbuka untuk siapa saja
 route('/panduan', halamanPanduan);   // terbuka untuk siapa saja, tanpa login
-route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } halamanLogin(); });
+route('/login', () => { if (state.user) { navigate('/dasbor', true); return; } return halamanLogin(); });
 route('/dasbor', guru(halamanDasbor));
 route('/kuis/:id/edit', guru(halamanKuisEditor));
 route('/sesi/:pin', guru(({ pin }) => halamanSesiHost({ pin })));
