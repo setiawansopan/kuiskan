@@ -68,7 +68,9 @@ export async function bukaSoal(pin, i, detik) {
 
 // Menutup soal: status, hasil soal, dan skor semua pemain ditulis sekaligus (semua-atau-tidak-sama-sekali).
 // reveal = {jumlah, total, kunci?}; skor = {uid: {skor, benar, terakhir}} atau null untuk survei.
-export function tutupSoal(pin, i, reveal, skor) {
+// papan = {jumlah, top:[{nama, skor, urut}]} dan urut = {uid: peringkat}: ringkasan untuk layar peserta, supaya HP peserta
+// cukup mendengarkan datanya sendiri dan papan kecil ini (tidak perlu mengunduh seluruh daftar pemain).
+export function tutupSoal(pin, i, reveal, skor, papan = null, urut = null) {
   const u = {
     [jalur(pin, 'state')]: { status: STATUS.KUNCI, index: i },
     [jalur(pin, 'jadwal', String(i), 'aktif')]: false,
@@ -78,9 +80,14 @@ export function tutupSoal(pin, i, reveal, skor) {
     u[jalur(pin, 'players', uid, 'skor')] = h.skor;
     u[jalur(pin, 'players', uid, 'benar')] = h.benar;
     u[jalur(pin, 'players', uid, 'terakhir')] = h.terakhir;
+    if (urut && Number.isInteger(urut[uid])) u[jalur(pin, 'players', uid, 'urut')] = urut[uid];
   }
+  if (papan) u[jalur(pin, 'papan')] = papan;
   return update(ref(db), u);
 }
+
+// Banyaknya peserta di lobi, ditulis guru; HP peserta membacanya untuk teks "N peserta sudah masuk".
+export const tulisJumlah = (pin, n) => set(ref(db, jalur(pin, 'jumlah')), n).catch(() => {});
 
 // Mengakhiri sesi dan menyimpan riwayatnya dalam satu operasi.
 export function selesaikanSesi(pin, uid, indexTerakhir, meta, rinci) {
@@ -118,7 +125,6 @@ export async function pastikanMasuk() {
 export const sesiAda = async pin => (await get(ref(db, jalur(pin, 'host')))).exists();
 // no: nomor nama di daftar kelas (bila sesi memakai daftar kelas). Kursi harus diklaim lebih dulu.
 export const daftarPeserta = (pin, uid, nama, no) => set(ref(db, jalur(pin, 'players', uid)), no === undefined ? { nama } : { nama, no });
-export const klaimKursi = (pin, no, uid) => set(ref(db, jalur(pin, 'kursi', String(no))), uid);
 // Guru mengeluarkan peserta dan membebaskan namanya di daftar kelas.
 export const keluarkanPeserta = (pin, uid, no) => update(ref(db), {
   [jalur(pin, 'players', uid)]: null,

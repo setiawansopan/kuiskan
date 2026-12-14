@@ -83,8 +83,15 @@ describe('membuat dan menutup sesi', () => {
 
 describe('siapa membaca apa', () => {
   beforeEach(() => siapkan());
-  it('peserta membaca soal, status, jadwal, hasil, dan daftar pemain', async () => {
-    for (const bagian of ['host', 'quiz', 'state', 'jadwal', 'reveal', 'players']) await assertSucceeds(get(ref(anon('p1'), path(bagian))));
+  it('peserta membaca soal, status, jadwal, dan hasil soal', async () => {
+    for (const bagian of ['host', 'quiz', 'state', 'jadwal', 'reveal']) await assertSucceeds(get(ref(anon('p1'), path(bagian))));
+  });
+  it('peserta hanya membaca data pemain miliknya sendiri, bukan daftar seluruh kelas', async () => {
+    await assertSucceeds(get(ref(anon('p1'), path('players', 'p1'))));
+    await assertFails(get(ref(anon('p1'), path('players'))));
+    await assertFails(get(ref(anon('p1'), path('players', 'p2'))));
+    await assertSucceeds(get(ref(guru('h1'), path('players'))));          // guru pemilik tetap membaca semua
+    await assertFails(get(ref(guru('h2'), path('players'))));
   });
   it('peserta tidak bisa membaca kunci jawaban, semua jawaban, atau seluruh sesi', async () => {
     await assertFails(get(ref(anon('p1'), path('kunci'))));
@@ -118,7 +125,8 @@ describe('peserta bergabung', () => {
   const gabung = (uid, d) => set(ref(anon(uid), path('players', uid)), d);
   it('peserta mendaftarkan namanya sendiri', async () => {
     await assertSucceeds(gabung('p1', { nama: 'Budi' }));
-    await assertSucceeds(get(ref(anon('p2'), path('players', 'p1'))));
+    await assertSucceeds(get(ref(anon('p1'), path('players', 'p1'))));
+    await assertFails(get(ref(anon('p2'), path('players', 'p1'))));       // peserta lain tidak bisa mengintip
   });
   it('tidak bisa mendaftar atas nama uid lain', async () => {
     await assertFails(set(ref(anon('p1'), path('players', 'p2')), { nama: 'Palsu' }));
@@ -429,5 +437,34 @@ describe('sesiGuru: indeks sesi untuk pembersihan', () => {
     const db = guru('h1');
     await assertSucceeds(update(ref(db), { ['sessions/' + PIN]: sesi('h1'), ['sesiGuru/h1/' + PIN]: idx() }));
     await assertSucceeds(update(ref(db), { ['sessions/' + PIN]: null, ['sesiGuru/h1/' + PIN]: null }));
+  });
+});
+
+describe('papan, jumlah, dan peringkat untuk layar peserta', () => {
+  beforeEach(() => siapkan());
+  const papan = { jumlah: 3, top: [{ nama: 'Andi', skor: 1800, urut: 1 }, { nama: 'Budi', skor: 900, urut: 2 }, { nama: 'Citra', skor: 900, urut: 2 }] };
+  it('guru menulis papan, jumlah, dan urut; semua peserta boleh membacanya', async () => {
+    await assertSucceeds(update(ref(guru('h1')), { [path('papan')]: papan, [path('jumlah')]: 3, [path('players', 'p1', 'urut')]: 2 }));
+    await assertSucceeds(get(ref(anon('p1'), path('papan'))));
+    await assertSucceeds(get(ref(anon('p1'), path('jumlah'))));
+    await assertSucceeds(get(ref(anon('p1'), path('players', 'p1', 'urut'))));
+  });
+  it('peserta tidak bisa menulis papan, jumlah, atau peringkatnya sendiri', async () => {
+    await assertFails(set(ref(anon('p1'), path('papan')), papan));
+    await assertFails(set(ref(anon('p1'), path('jumlah')), 3));
+    await assertFails(set(ref(anon('p1'), path('players', 'p1', 'urut')), 1));
+  });
+  it('guru lain tidak bisa menulisnya', async () => {
+    await assertFails(set(ref(guru('h2'), path('papan')), papan));
+    await assertFails(set(ref(guru('h2'), path('jumlah')), 3));
+  });
+  it('bentuk salah ditolak', async () => {
+    await assertFails(set(ref(guru('h1'), path('papan')), { jumlah: 3 }));
+    await assertFails(set(ref(guru('h1'), path('papan')), { ...papan, top: [{ nama: '', skor: 1, urut: 1 }] }));
+    await assertFails(set(ref(guru('h1'), path('papan')), { ...papan, top: [papan.top[0], papan.top[1], papan.top[2], papan.top[0]] }));
+    await assertFails(set(ref(guru('h1'), path('papan')), { ...papan, ekstra: 1 }));
+    await assertFails(set(ref(guru('h1'), path('jumlah')), -1));
+    await assertFails(set(ref(guru('h1'), path('jumlah')), 'banyak'));
+    await assertFails(set(ref(guru('h1'), path('players', 'p1', 'urut')), 0));
   });
 });
