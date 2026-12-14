@@ -1,5 +1,5 @@
 // Status login guru: profil, admin, akun nonaktif, dan status koneksi.
-import { bacaFoto } from './fotoStore.js';
+import { muatFotoSaya, hapusCacheFoto } from './fotoStore.js';
 import {
   onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, updateProfile, signOut, sendPasswordResetEmail, sendEmailVerification
@@ -37,7 +37,7 @@ async function loadProfile(user) {
   const profile = snap.val();
   let isAdmin = false;
   try { isAdmin = (await get(ref(db, `admins/${user.uid}`))).val() === true; } catch (e) { /* bukan admin */ }
-  const foto = profile.disabled === true ? null : await bacaFoto(user.uid);
+  const foto = profile.disabled === true ? null : await muatFotoSaya(user.uid, profile.fotoV);
   return { profile, isAdmin, foto };
 }
 
@@ -117,7 +117,7 @@ export async function daftarEmail(nama, email, pw) {
   } finally { namaPendaftar = null; }
 }
 export const resetSandi = email => sendPasswordResetEmail(auth, email);
-export const keluar = () => signOut(auth);
+export const keluar = () => { hapusCacheFoto(auth.currentUser && auth.currentUser.uid); return signOut(auth); };
 
 // Status koneksi Realtime Database -> banner
 // Spanduk "Koneksi terputus" hanya muncul bila koneksi terputus lebih dari TUNDA_NET_MS.

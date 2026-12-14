@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { daftarGuru, daftarTanpaAktivasi, aktifkanEmail, bacaDb } from './helpers.js';
+import { daftarGuru, daftarTanpaAktivasi, aktifkanEmail, bacaDb, tulisDb } from './helpers.js';
 
 // Gambar PNG 300x200 (bukan persegi) dibuat di browser agar tes tidak butuh berkas.
 const buatPng = page => page.evaluate(() => {
@@ -122,4 +122,61 @@ test('foto profil: foto akun Google dipakai bila ada, unggahan sendiri mengganti
   await page.reload();
   await expect(page.locator('.shell-top .avatar')).toHaveAttribute('data-i', 'BG');
   await expect(page.locator('.shell-top .avatar img')).toHaveCount(0);
+});
+
+test('foto profil: salinan di perangkat dipakai selama nomor versinya sama, dan diunduh lagi bila berganti, lalu dihapus saat keluar', async ({ page }) => {
+  await daftarGuru(page, 'Bu Cache Foto');
+  const uid = await uidDari('Bu Cache Foto');
+  const dikirim = [];
+  page.on('websocket', ws => ws.on('framesent', f => { if (typeof f.payload === 'string' && f.payload.includes('fotoProfil')) dikirim.push(f.payload); }));
+  const kunci = `kuiskan.foto.${uid}`;
+  const dariCache = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), kunci);
+
+  await page.click('.shell-top .who');
+  await page.waitForURL('**/profil');
+  await page.setInputFiles('#pBerkas', { name: 'foto.png', mimeType: 'image/png', buffer: await buatPng(page) });
+  await expect(page.locator('#pFotoInfo')).toHaveText('Foto tersimpan ✓');
+
+  // menyimpan foto menulis nomor versinya di users/<uid>/fotoV dan menyalin foto ke perangkat
+  const fotoV = (await bacaDb(`users/${uid}/fotoV`));
+  expect(typeof fotoV).toBe('number');
+  const c1 = await dariCache();
+  expect(c1.v).toBe(fotoV);
+  expect(c1.d).toBe(await bacaDb(`fotoProfil/${uid}`));
+
+  // muat ulang: nomor versi cocok, foto ditampilkan dari cache dan tidak diminta ke database
+  dikirim.length = 0;
+  await page.reload();
+  await expect(page.locator('.shell-top .avatar img')).toHaveCount(1);
+  await page.waitForTimeout(500);
+  expect(dikirim).toHaveLength(0);
+
+  // foto diganti dari perangkat lain (nomor versi baru, foto berbeda): foto baru diunduh dan cache diperbarui
+  const baru = (await bacaDb(`fotoProfil/${uid}`)).replace(/.$/, c => (c === 'A' ? 'B' : 'A'));
+  await tulisDb(`fotoProfil/${uid}`, baru);
+  await tulisDb(`users/${uid}/fotoV`, fotoV + 1000);
+  dikirim.length = 0;
+  await page.reload();
+  await expect(page.locator('.shell-top .avatar img')).toHaveCount(1);
+  expect(dikirim.length).toBeGreaterThan(0);
+  expect((await dariCache()).v).toBe(fotoV + 1000);
+
+  // akun lama (punya foto, belum punya fotoV): foto diunduh sekali, lalu diberi nomor versi supaya muat ulang berikutnya memakai cache
+  await tulisDb(`users/${uid}/fotoV`, null);
+  await page.evaluate(k => localStorage.removeItem(k), kunci);
+  dikirim.length = 0;
+  await page.reload();
+  await expect(page.locator('.shell-top .avatar img')).toHaveCount(1);
+  expect(dikirim.length).toBeGreaterThan(0);
+  await expect.poll(() => bacaDb(`users/${uid}/fotoV`)).toEqual(expect.any(Number));
+  dikirim.length = 0;
+  await page.reload();
+  await expect(page.locator('.shell-top .avatar img')).toHaveCount(1);
+  await page.waitForTimeout(500);
+  expect(dikirim).toHaveLength(0);
+
+  // keluar menghapus salinan foto dari perangkat (komputer bersama)
+  await page.click('#out');
+  await page.waitForURL(u => !u.pathname.startsWith('/dasbor'));
+  expect(await dariCache()).toBeNull();
 });

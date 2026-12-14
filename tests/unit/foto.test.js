@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fotoValid, potongTengah, inisial, sumberFoto, FOTO } from '../../src/lib/foto.js';
+import { fotoValid, potongTengah, inisial, sumberFoto, versiFotoValid, fotoDariCache, FOTO } from '../../src/lib/foto.js';
 
 const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD';
 
@@ -46,5 +46,28 @@ describe('sumberFoto', () => {
     expect(sumberFoto(null, 'http://x.id/a.jpg')).toBeNull();
     expect(sumberFoto(null, 'javascript:alert(1)')).toBeNull();
     expect(sumberFoto(null, null)).toBeNull();
+  });
+});
+
+describe('versiFotoValid', () => {
+  it('menerima angka positif, menolak yang lain', () => {
+    expect(versiFotoValid(1790000000000)).toBe(true);
+    for (const x of [0, -1, NaN, Infinity, '1', null, undefined, {}]) expect(versiFotoValid(x)).toBe(false);
+  });
+});
+
+describe('fotoDariCache', () => {
+  const simpan = (v, d) => JSON.stringify({ v, d });
+  it('memakai salinan bila nomor versinya sama dan fotonya sah', () => {
+    expect(fotoDariCache(simpan(5, JPEG), 5)).toBe(JPEG);
+  });
+  it('mengabaikan salinan bila versi berbeda atau fotoV di database belum ada', () => {
+    expect(fotoDariCache(simpan(5, JPEG), 6)).toBeNull();
+    expect(fotoDariCache(simpan(5, JPEG), undefined)).toBeNull();
+    expect(fotoDariCache(simpan(5, JPEG), null)).toBeNull();
+    expect(fotoDariCache(simpan(5, JPEG), '5')).toBeNull();
+  });
+  it('mengabaikan salinan yang rusak, kosong, atau berisi foto tidak sah', () => {
+    for (const x of [null, undefined, '', 'bukan json', '{}', '[]', simpan(5, 'https://x.id/a.jpg'), simpan(5, 'data:image/jpeg;base64,"><script>'), simpan(5, null)]) expect(fotoDariCache(x, 5)).toBeNull();
   });
 });

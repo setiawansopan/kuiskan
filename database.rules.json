@@ -40,6 +40,9 @@
         "perluVerifikasi": {
           ".validate": "newData.val() === true"
         },
+        "fotoV": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
         "$other": {
           ".validate": false
         }
