@@ -9,6 +9,7 @@ import { HURUF } from '../lib/quiz.js';
 import { kuisDariSesi, peta, susunRiwayat, hasilKeSheet, namaKelas, belumMasuk, STATUS } from '../lib/sesi.js';
 import { sahkan, rekapOpsi, hitungSkor, peringkat } from '../lib/skor.js';
 import { pelapor } from '../lib/analitikStore.js';
+import { ajakSetelahSesi } from './ajakanDukung.js';
 import { pantauSesiGuru, bukaSoal, tutupSoal, selesaikanSesi, tutupSesi, keluarkanPeserta, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
 import { simpanRoda } from '../lib/rodaStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
@@ -25,7 +26,7 @@ export function halamanSesiHost({ pin }) {
   const lapor = pelapor('kuis', pin);
   sinkronWaktu();
   const uid = login.user.uid;
-  let S = null, kuis = null, tampilan = '', menutup = false, sibuk = false, pensiun = false;
+  let S = null, kuis = null, tampilan = '', menutup = false, sibuk = false, pensiun = false, lepasAjakan = null;
   const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
   const pesan = (judul, isi) => panggung(`<div class="p-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p><a class="btn sun sm" href="/dasbor" data-link>← Kembali ke dasbor</a></div>`);
   panggung('<p class="p-tengah">Memuat sesi…</p>');
@@ -182,6 +183,7 @@ export function halamanSesiHost({ pin }) {
   }
 
   function selesai() {
+    if (!lepasAjakan) lepasAjakan = ajakSetelahSesi(uid);   // sekali per kunjungan ke layar hasil; penandanya ada di database
     const r = hasil(), kompetisi = kuis.mode === 'kompetisi', k = r.kesimpulan;
     const podium = kompetisi ? r.urut.slice(0, 3) : [];
     panggung(`
@@ -253,5 +255,5 @@ export function halamanSesiHost({ pin }) {
     segarkanSoal(S.state.index);
   }, 250);
 
-  return { cleanup: () => { pensiun = true; clearInterval(jam); off(); lapor.henti(); } };
+  return { cleanup: () => { pensiun = true; if (lepasAjakan) lepasAjakan(); clearInterval(jam); off(); lapor.henti(); } };
 }

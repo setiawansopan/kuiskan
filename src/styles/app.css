@@ -509,22 +509,16 @@ a.tab{text-decoration:none;display:inline-block}
 .kartu-cf{margin-top:22px;background:var(--card);border:1px dashed var(--line);border-radius:var(--r-md);padding:14px 16px}
 .kartu-cf p{margin:6px 0 0}
 
-/* ajakan dukungan (kartu kecil di sudut dasbor) */
-.ajakan{position:fixed;right:18px;bottom:18px;z-index:40;width:min(380px,calc(100vw - 28px));display:flex;gap:14px;align-items:flex-start;
-  background:#fff;border-radius:var(--r-lg);border-left:6px solid var(--sun);padding:16px 40px 16px 16px;
-  box-shadow:0 2px 0 rgba(16,34,30,.05),0 18px 44px -12px rgba(13,49,43,.5);animation:ajakan-masuk .45s ease-out both}
-@keyframes ajakan-masuk{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.ajakan{animation:none}}
-.ajakan-ikon{flex:none;width:42px;height:42px;border-radius:50%;background:var(--sun);color:var(--board);display:grid;place-items:center;font-size:1.3rem;font-weight:800}
-.ajakan h2{font-size:1.02rem;margin:0 0 4px;line-height:1.3}
-.ajakan p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.5}
-.ajakan-aksi{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px}
-.ajakan-aksi .btn{width:auto;margin:0;padding:10px 16px}
-.ajakan-tidak{background:none;border:0;padding:6px 2px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;text-decoration:none}
-.ajakan-tidak:hover{color:var(--board)}
-.ajakan-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;font-size:.95rem}
-.ajakan-x:hover{background:var(--line)}
-@media (max-width:520px){.ajakan{right:14px;left:14px;bottom:14px;width:auto}}
+/* ajakan dukungan (kotak di tengah layar, muncul setelah sesi selesai) */
+.ajakan-dlg{width:min(440px,calc(100vw - 32px));text-align:center;border-top:8px solid var(--sun)}
+.ajakan-dlg[open]{animation:ajakan-masuk .35s ease-out both}
+@keyframes ajakan-masuk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ajakan-dlg[open]{animation:none}}
+.ajakan-ikon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 6px;border-radius:50%;background:var(--sun);color:var(--board);font-size:1.5rem;font-weight:800}
+.ajakan-dlg h2{margin:6px 0 8px;font-size:1.3rem;line-height:1.3}
+.ajakan-dlg p{margin:0;line-height:1.55;color:var(--muted)}
+.ajakan-aksi{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.ajakan-aksi .btn{width:100%;margin:0}
 
 /* sambutan guru baru */
 .selamat-dlg{width:min(420px,calc(100vw - 32px));text-align:center;border-top:8px solid var(--sun)}
