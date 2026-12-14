@@ -79,6 +79,39 @@ describe('analitik: guru aktif', () => {
   });
 });
 
+describe('analitik: hitungan dukungan sukarela', () => {
+  const JENIS = ['ajakanTampil', 'ajakanKlik', 'ajakanNanti', 'klikHeader', 'klikFooter'];
+  it('guru menambah tiap jenis satu per satu', async () => {
+    for (const j of JENIS) {
+      await assertSucceeds(catat(guru('g1'), `dukung/${j}`, increment(1)));
+      await assertSucceeds(catat(guru('g2'), `dukung/${j}`, increment(1)));
+    }
+  });
+  it('menolak jenis lain, lonjakan, penurunan, nol, pecahan, penghapusan, dan nilai bukan angka', async () => {
+    await assertSucceeds(catat(guru('g1'), 'dukung/ajakanKlik', increment(1)));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', increment(2)));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', 1));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', increment(-1)));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', increment(0)));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', null));
+    await assertFails(catat(guru('g1'), 'dukung/ajakanKlik', 'x'));
+    await assertFails(catat(guru('g1'), 'dukung/lainnya', increment(1)));
+    await assertFails(catat(guru('g1'), 'dukung/uid-guru', increment(1)));    // tidak ada ruang untuk identitas
+    await assertFails(set(ref(guru('g1'), `analitik/hari/${H}/dukung/ajakanKlik/g1`), 1));
+  });
+  it('peserta anonim, tamu, dan akun nonaktif tidak bisa mencatat', async () => {
+    await assertFails(catat(anon('p1'), 'dukung/klikHeader', increment(1)));
+    await assertFails(catat(tamu(), 'dukung/klikHeader', increment(1)));
+    await assertFails(catat(guru('off'), 'dukung/klikHeader', increment(1)));
+  });
+  it('hanya admin yang bisa membaca hitungannya', async () => {
+    await assertSucceeds(catat(guru('g1'), 'dukung/ajakanTampil', increment(1)));
+    await assertSucceeds(get(ref(guru('adm'), `analitik/hari/${H}/dukung`)));
+    await assertFails(get(ref(guru('g1'), `analitik/hari/${H}/dukung`)));
+    await assertFails(get(ref(anon('p1'), `analitik/hari/${H}/dukung`)));
+  });
+});
+
 describe('analitik: membaca', () => {
   it('hanya admin yang bisa membaca', async () => {
     await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `analitik/hari/${H}/menit`), 3));

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   kunciHari, waktuDariKunci, rentangHari, ringkas, hariPertama, selisihBaru, pecah, formatAngka, formatDesimal, formatJam,
-  analisisKeSheet, JENIS_SESI, BATAS_LAPOR
+  analisisKeSheet, JENIS_SESI, JENIS_DUKUNG, NAMA_DUKUNG, tingkatKlik, BATAS_LAPOR
 } from '../../src/lib/analitik.js';
 import { batasAtas, grafikBatang } from '../../src/lib/grafik.js';
 
@@ -103,5 +103,33 @@ describe('grafik batang', () => {
     expect(h.match(/class="gf-batang"/g)).toHaveLength(2);
     expect(h.match(/data-teks=/g)).toHaveLength(3);
     expect(h).toContain('total 7 sesi');
+  });
+});
+
+describe('hitungan dukungan sukarela', () => {
+  const kunci = ['20260301', '20260302'];
+  const hari = {
+    20260301: { dukung: { ajakanTampil: 4, ajakanKlik: 1, ajakanNanti: 2, klikHeader: 3 } },
+    20260302: { dukung: { ajakanTampil: 6, ajakanKlik: 1, klikFooter: 2, klikHeader: 1 } }
+  };
+  it('ringkas menjumlahkan tiap jenis dan mengabaikan nilai tidak sah', () => {
+    const r = ringkas(hari, {}, kunci);
+    expect(r.dukung).toEqual({ ajakanTampil: 10, ajakanKlik: 2, ajakanNanti: 2, klikHeader: 4, klikFooter: 2 });
+    const kosong = ringkas({ 20260301: { dukung: { ajakanTampil: -3, ajakanKlik: 'x', klikHeader: NaN, aneh: 9 } } }, {}, kunci);
+    expect(Object.values(kosong.dukung).every(v => v === 0)).toBe(true);
+    expect(Object.keys(kosong.dukung)).toEqual(JENIS_DUKUNG);
+    expect(ringkas({}, {}, kunci).dukung.ajakanTampil).toBe(0);
+  });
+  it('tingkatKlik: persen ajakan yang diklik, 0 bila belum ada ajakan, dan tidak lebih dari 100', () => {
+    expect(tingkatKlik(10, 2)).toBe(20);
+    expect(tingkatKlik(0, 5)).toBe(0);
+    expect(tingkatKlik(undefined, 1)).toBe(0);
+    expect(tingkatKlik(2, 5)).toBe(100);
+  });
+  it('lembar Excel memuat semua hitungan dan tingkat klik', () => {
+    const r = ringkas(hari, {}, kunci);
+    const baris = analisisKeSheet(r, kunci)[0].baris;
+    for (const j of JENIS_DUKUNG) expect(baris).toContainEqual([NAMA_DUKUNG[j], r.dukung[j]]);
+    expect(baris).toContainEqual(['Tingkat klik ajakan dukungan (%)', 20]);
   });
 });

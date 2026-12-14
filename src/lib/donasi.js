@@ -58,10 +58,21 @@ export function bukaDukung(url = QRIS_URL) {
   return d;
 }
 
-// Satu pendengar untuk semua tombol [data-dukung] (header dan footer dasbor).
+// Sumber klik tombol dukung untuk hitungan admin: tombol di header dasbor atau di bawah halaman. Tombol di kotak ajakan dihitung oleh kotak itu sendiri.
+export const sumberKlikDukung = el => (!el || !el.closest ? null : el.closest('.donasi-top') ? 'klikHeader' : el.closest('.dukungan-foot') ? 'klikFooter' : null);
+
+// Satu pendengar untuk semua tombol [data-dukung] (header dan footer dasbor). `catat(jenis)` menghitung klik (angka anonim);
+// tiap tombol dihitung sekali per kali halaman dimuat supaya klik berulang tidak menggelembungkan angka.
 let terpasang = false;
-export function pasangDukung() {
+export function pasangDukung(catat = () => {}) {
   if (terpasang || typeof document === 'undefined') return;
   terpasang = true;
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-dukung]')) bukaDukung(); });
+  const sudah = new Set();
+  document.addEventListener('click', e => {
+    const tombol = e.target.closest && e.target.closest('[data-dukung]');
+    if (!tombol) return;
+    const sumber = sumberKlikDukung(tombol);
+    if (sumber && !sudah.has(sumber)) { sudah.add(sumber); try { catat(sumber); } catch (x) { /* mencatat tidak boleh mengganggu */ } }
+    bukaDukung();
+  });
 }

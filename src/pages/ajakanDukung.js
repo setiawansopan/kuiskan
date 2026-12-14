@@ -3,6 +3,7 @@
 import { esc } from '../lib/dom.js';
 import { QRIS_URL } from '../lib/donasi.js';
 import { bacaStatSaya, tandaiDukung } from '../lib/statStore.js';
+import { catatDukung } from '../lib/analitikStore.js';
 import { kelipatanBaru, teksAjakan } from '../lib/ajakanDukung.js';
 
 const TUNDA_MS = 1500;   // beri guru sebentar melihat hasil sebelum kotak muncul
@@ -18,8 +19,8 @@ export function tampilkanAjakan(kelipatan, { akhir = () => {} } = {}) {
       <button class="btn ghost" type="button" id="ajakanTidak">${esc(t.tombolNanti)}</button></div>`;
   let selesai = false;
   const tutup = () => { if (selesai) return; selesai = true; if (d.open) d.close(); d.remove(); akhir(); };
-  d.querySelector('#ajakanYa').addEventListener('click', tutup);     // jendela QRIS dibuka oleh pendengar [data-dukung] global
-  d.querySelector('#ajakanTidak').onclick = tutup;
+  d.querySelector('#ajakanYa').addEventListener('click', () => { catatDukung('ajakanKlik'); tutup(); });   // jendela QRIS dibuka oleh pendengar [data-dukung] global
+  d.querySelector('#ajakanTidak').onclick = () => { catatDukung('ajakanNanti'); tutup(); };
   d.addEventListener('cancel', e => { e.preventDefault(); tutup(); }); // Esc
   d.addEventListener('click', e => { if (e.target === d) tutup(); });  // ketuk di luar kotak
   document.body.appendChild(d);
@@ -40,6 +41,7 @@ export function ajakSetelahSesi(uid, url = QRIS_URL) {
     timer = setTimeout(() => {
       if (mati) return;
       tandaiDukung(uid, k);
+      catatDukung('ajakanTampil');
       tampilkanAjakan(k);
     }, TUNDA_MS);
   }).catch(() => {});
