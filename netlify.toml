@@ -1,6 +1,10 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Hemat kredit deploy: lewati build bila tidak ada berkas yang memengaruhi situs yang berubah
+  # (tes, dokumen, workflow, aturan database tidak membuat deploy baru). Kode keluar 0 = build dilewati, 1 = build jalan.
+  # Folder baru yang dipakai saat build atau tampil di situs harus ditambahkan ke daftar jalur ini.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- src public index.html package.json package-lock.json vite.config.js netlify.toml"
 
 [build.environment]
   NODE_VERSION = "22"
@@ -19,7 +23,43 @@
   status = 301
   force = true
 
+# Berkas hasil build yang sudah tidak ada (nama ber-hash lama setelah deploy) mengembalikan status 404 sungguhan,
+# bukan index.html berstatus 200 yang bisa tersimpan di cache sebagai JavaScript. Berkas yang ada tetap dilayani lebih dulu.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Berkas di /assets/ namanya memuat hash isinya, jadi aman disimpan setahun di browser. Kunjungan ulang tidak mengirim request untuk berkas ini.
+# index.html dan halaman SPA (/join/..., /dasbor, dst.) sengaja TIDAK diberi aturan: memakai bawaan Netlify (selalu dicek ulang),
+# supaya deploy baru langsung sampai ke pengguna.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Tanpa hash di namanya: simpan sehari saja supaya gambar yang diganti tetap sampai ke pengguna.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/favicon.svg"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/apple-touch-icon.png"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
