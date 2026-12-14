@@ -23,8 +23,14 @@ describe('kelipatanBaru', () => {
 });
 
 describe('teksAjakan', () => {
-  it('menyebut jumlah sesi dan tidak memuat tanda sisa', () => {
+  it('menyebut jumlah sesi, gratis, dan biaya server', () => {
     const t = teksAjakan(50);
-    expect(t.judul).toContain('50 sesi'); expect(t.isi).toContain('gratis');
+    expect(t.judul).toContain('50 sesi'); expect(t.isi).toContain('50 sesi'); expect(t.isi).toContain('gratis'); expect(t.isi).toContain('server');
+  });
+  it('tombol: ajakan utama dan penolakan yang lembut', () => {
+    const t = teksAjakan(25);
+    expect(t.tombolYa).toContain('Dukung Kuiskan');
+    expect(t.tombolNanti).toBe('Nanti saja, lanjutkan');
+    expect(JSON.stringify(t)).not.toMatch(/terima kasih/i);
   });
 });

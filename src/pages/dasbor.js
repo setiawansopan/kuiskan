@@ -3,7 +3,6 @@ import { state, keluar } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { pantauKuis, hapusKuis, duplikasiKuis, muatKuis, simpanKuis } from '../lib/quizStore.js';
 import { catatGuruAktif } from '../lib/analitikStore.js';
-import { periksaAjakan } from './ajakanDukung.js';
 import { tampilkanSelamatDatang } from './selamatDatang.js';
 import { avatarHtml, pasangAvatar } from '../lib/avatar.js';
 import { sumberFoto } from '../lib/foto.js';
@@ -279,7 +278,6 @@ export function halamanDasbor() {
   // Sesi dan polling lama (lebih dari 24 jam) dibersihkan dulu, baru dicari yang masih berjalan.
   sinkronWaktu();
   catatGuruAktif(uid);
-  const lepasAjakan = periksaAjakan(uid);
   // Guru yang baru pertama kali masuk melihat sambutan dan tawaran panduan (sekali seumur hidup akun).
   let sambutan = null, masihDibuka = true;
   // Hasil hitung login dipakai sekali saja: kembali ke dasbor dari halaman lain dalam sesi yang sama tidak menampilkannya lagi.
@@ -294,5 +292,5 @@ export function halamanDasbor() {
   offKelSimpan = pantauKelompokSimpan(uid, l => { daftarKelSimpan = l; if (tab === 'kelompok' && $('#tabisi')) drawIsi(); }, () => { daftarKelSimpan = []; });
   bersih.then(() => sesiAktif(uid)).then(p => { pinAktif = p; if (p && tab === 'kuis' && $('#tabisi')) drawIsi(); });
   off = pantauKuis(uid, l => { daftar = l; catatJumlah(uid, 'kuis', l.length); if (tab === 'kuis' && $('#tabisi')) drawIsi(); }, () => { daftar = []; pesan = 'Gagal: tidak bisa membaca daftar kuis.'; if (tab === 'kuis') drawIsi(); });
-  return { cleanup: () => { masihDibuka = false; lepasAjakan(); if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); if (offKelSimpan) offKelSimpan(); } };
+  return { cleanup: () => { masihDibuka = false; if (sambutan) sambutan.tutup(); lepasMenu(); if (hentiTimer) hentiTimer(); if (off) off(); if (offPoll) offPoll(); if (offRoda) offRoda(); if (offKelSimpan) offKelSimpan(); } };
 }

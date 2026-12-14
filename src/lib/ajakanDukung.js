@@ -1,4 +1,4 @@
-// Ajakan dukungan: setiap guru menjalankan kelipatan 25 sesi, muncul kartu kecil di dasbor (sekali per kelipatan).
+// Ajakan dukungan: tiap guru mencapai kelipatan 25 sesi, kotak ajakan muncul setelah sesi selesai (sekali per kelipatan).
 export const LANGKAH_AJAKAN = 25;
 
 // Kelipatan yang baru dicapai dan belum pernah diajak (0 bila tidak ada).
@@ -10,7 +10,9 @@ export function kelipatanBaru(sesi, sudahDiajak, langkah = LANGKAH_AJAKAN) {
 
 export function teksAjakan(kelipatan) {
   return {
-    judul: `Sudah ${kelipatan} sesi seru bersama Kuiskan 🎉`,
-    isi: 'Terima kasih sudah memakai Kuiskan di kelas Anda. Kuiskan gratis untuk guru dan siswa. Dukungan Anda, berapa pun nominalnya, membantu menjaga server tetap menyala dan fitur baru terus hadir.'
+    judul: `Sudah ${kelipatan} sesi bersama Kuiskan 🎉`,
+    isi: `Selamat, Anda sudah menjalankan ${kelipatan} sesi di Kuiskan.com, semuanya gratis. Kuiskan dibuat untuk pendidikan Indonesia. Dukungan sukarela Anda, berapa pun nominalnya, membantu menutup biaya server supaya Kuiskan tetap gratis bagi guru dan siswa.`,
+    tombolYa: 'Dukung Kuiskan ♥',
+    tombolNanti: 'Nanti saja, lanjutkan'
   };
 }

@@ -1,54 +1,90 @@
 import { test, expect } from '@playwright/test';
-import { daftarGuru, tulisDb, bacaDb } from './helpers.js';
+import { daftarGuru, tulisDb, bacaDb, perangkat, pinDariUrl, tulisKuisExcel, imporKuis } from './helpers.js';
 
 async function uidDari(nama) {
   const users = await bacaDb('users');
   return Object.keys(users).find(k => users[k].nama === nama);
 }
 
-test('ajakan dukungan: muncul sekali tiap kelipatan 25 sesi, tidak mengganggu, dan membuka QRIS', async ({ page }) => {
+// Menjalankan satu kuis (3 soal, satu peserta) sampai layar hasil akhir. `sebelumHasil` dipanggil saat sesi masih berjalan.
+async function mainkanSampaiHasil(page, browser, info, sebelumHasil = async () => {}) {
+  const berkas = info.outputPath('kuis.xlsx');
+  await tulisKuisExcel(berkas);
+  await imporKuis(page, berkas);
+  await page.click('[data-a="main"]');
+  await page.waitForURL('**/sesi/*');
+  const pin = pinDariUrl(page);
+  const a = await perangkat(browser);
+  await a.page.goto(`/join/${pin}`);
+  await a.page.fill('#nama', 'Andi');
+  await a.page.click('button[type=submit]');
+  await expect(a.page.locator('#jml')).toBeVisible();
+  await expect(page.locator('.chip')).toHaveCount(1);
+  await page.click('#mulai');
+  await sebelumHasil();
+  await a.page.click('.opsi[data-h="B"]');
+  await expect(page.locator('#lanjut')).toBeVisible();
+  await sebelumHasil();
+  await page.click('#lanjut');
+  await page.click('#tutup'); await expect(page.locator('#lanjut')).toBeVisible(); await page.click('#lanjut');
+  await page.click('#tutup'); await expect(page.locator('#lanjut')).toContainText('hasil akhir'); await page.click('#lanjut');
+  await expect(page.locator('#unduh')).toBeVisible();
+  return pin;
+}
+
+test('ajakan dukungan: tidak muncul di dasbor atau saat sesi berjalan, muncul sekali setelah sesi ke-25 selesai', async ({ page, browser }, info) => {
   const nama = `Guru ${Date.now()}`;
   await daftarGuru(page, nama);
   const uid = await uidDari(nama);
-  await expect(page.locator('#ajakanDukung')).toHaveCount(0);               // belum ada sesi: tidak ada ajakan
-
-  await tulisDb(`stat/${uid}/sesi`, 24);
+  await tulisDb(`stat/${uid}/sesi`, 24);                                    // sesi berikutnya yang dibuka adalah yang ke-25
   await page.reload();
   await expect(page.locator('.tab[data-t=kuis]')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('#ajakanDukung')).toHaveCount(0);               // dasbor (sebelum memulai): tidak ada ajakan
+
+  const pin = await mainkanSampaiHasil(page, browser, info, async () => {
+    expect(await bacaDb(`stat/${uid}/sesi`)).toBe(25);
+    await expect(page.locator('#ajakanDukung')).toHaveCount(0);             // sesi berjalan: tidak ada ajakan
+  });
+  const kotak = page.locator('#ajakanDukung');
+  await expect(kotak).toBeVisible({ timeout: 8000 });                       // setelah hasil akhir tampil
+  await expect(kotak).toContainText('Sudah 25 sesi');
+  await expect(kotak).toContainText('gratis');
+  await expect(kotak.locator('#ajakanYa')).toHaveText(/Dukung Kuiskan/);
+  await expect(kotak.locator('#ajakanTidak')).toHaveText('Nanti saja, lanjutkan');
+  expect(await bacaDb(`stat/${uid}/dukung`)).toBe(25);                      // tercatat saat tampil
+
+  await page.click('#ajakanYa');                                            // membuka jendela QRIS dan menutup ajakan
+  await expect(page.locator('#dukungQris')).toBeVisible();
+  await expect(page.locator('#ajakanDukung')).toHaveCount(0);
+  await page.click('#dukungTutup');
+
+  await page.reload();                                                      // memuat ulang halaman hasil sesi ke-25
+  await expect(page.locator('#unduh')).toBeVisible();
+  await page.waitForTimeout(3500);
+  await expect(page.locator('#ajakanDukung')).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(`/sesi/${pin}`);
+});
+
+test('ajakan dukungan: "Nanti saja, lanjutkan" menutup kotak; sesi ke-24 dan 26 tidak memicu', async ({ page, browser }, info) => {
+  const nama = `Guru ${Date.now()}`;
+  await daftarGuru(page, nama);
+  const uid = await uidDari(nama);
+  await tulisDb(`stat/${uid}/sesi`, 23);                                    // sesi ini menjadi ke-24
+  await mainkanSampaiHasil(page, browser, info);
   await page.waitForTimeout(3500);
   await expect(page.locator('#ajakanDukung')).toHaveCount(0);               // 24 sesi: belum
 
-  await tulisDb(`stat/${uid}/sesi`, 25);
-  await page.reload();
-  const kartu = page.locator('#ajakanDukung');
-  await expect(kartu).toBeVisible({ timeout: 8000 });
-  await expect(kartu).toContainText('Sudah 25 sesi');
-  await expect(kartu.locator('#ajakanYa')).toBeVisible();
-  await expect(kartu.locator('#ajakanTidak')).toContainText('Tidak, terima kasih');
-  await expect(page.locator('#dukungDlg')).toHaveCount(0);                  // tidak menutup layar dan tidak membuka modal sendiri
-  await page.click('.tab[data-t=roda]');                                    // dasbor tetap bisa dipakai
-  await expect(page.locator('#baruRoda')).toBeVisible();
-  expect(await bacaDb(`stat/${uid}/dukung`)).toBe(25);                      // tercatat saat tampil
-
-  await kartu.locator('#ajakanTidak').click();                              // tutup
-  await expect(kartu).toHaveCount(0);
-  await page.reload();
-  await page.waitForTimeout(3500);
-  await expect(page.locator('#ajakanDukung')).toHaveCount(0);               // tidak muncul lagi untuk kelipatan yang sama
-
-  await tulisDb(`stat/${uid}/sesi`, 50);                                    // kelipatan berikutnya
-  await page.reload();
-  await expect(page.locator('#ajakanDukung')).toContainText('Sudah 50 sesi', { timeout: 8000 });
-  await page.keyboard.press('Escape');                                      // Esc menutup
-  await expect(page.locator('#ajakanDukung')).toHaveCount(0);
-
-  await tulisDb(`stat/${uid}/sesi`, 75);
-  await page.reload();
-  await expect(page.locator('#ajakanDukung')).toBeVisible({ timeout: 8000 });
-  await page.click('#ajakanYa');                                            // membuka modal QRIS dan menutup kartu
-  await expect(page.locator('#dukungDlg')).toBeVisible();
-  await expect(page.locator('#dukungQris')).toBeVisible();
-  await expect(page.locator('#ajakanDukung')).toHaveCount(0);
+  await tulisDb(`stat/${uid}/sesi`, 49);                                    // sesi berikutnya menjadi ke-50
+  await tulisDb(`stat/${uid}/dukung`, 25);
+  await page.goto('/dasbor');
+  await mainkanSampaiHasil(page, browser, info);
+  const kotak = page.locator('#ajakanDukung');
+  await expect(kotak).toContainText('Sudah 50 sesi', { timeout: 8000 });
+  await kotak.locator('#ajakanTidak').click();
+  await expect(kotak).toHaveCount(0);
+  await expect(page.locator('#unduh')).toBeVisible();                       // tetap di layar hasil
+  expect(await bacaDb(`stat/${uid}/dukung`)).toBe(50);
 });
 
 test('hitungan sesi guru naik saat sesi dibuka', async ({ page }) => {

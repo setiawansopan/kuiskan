@@ -1,43 +1,47 @@
-// Kartu ajakan dukungan di dasbor. Kecil, di sudut layar, tidak menutupi isi, dan hanya muncul sekali per kelipatan 25 sesi.
+// Ajakan dukungan sukarela. Muncul sebagai kotak kecil di tengah layar SETELAH sesi kuis selesai (layar hasil akhir),
+// hanya pada kelipatan 25 sesi, dan tepat sekali per kelipatan. Tidak pernah muncul sebelum atau saat sesi berlangsung.
 import { esc } from '../lib/dom.js';
 import { QRIS_URL } from '../lib/donasi.js';
 import { bacaStatSaya, tandaiDukung } from '../lib/statStore.js';
 import { kelipatanBaru, teksAjakan } from '../lib/ajakanDukung.js';
 
-const TUNDA_MS = 2500;
+const TUNDA_MS = 1500;   // beri guru sebentar melihat hasil sebelum kotak muncul
 
 export function tampilkanAjakan(kelipatan, { akhir = () => {} } = {}) {
   const lama = document.getElementById('ajakanDukung'); if (lama) lama.remove();
   const t = teksAjakan(kelipatan);
-  const el = document.createElement('aside');
-  el.id = 'ajakanDukung'; el.className = 'ajakan'; el.setAttribute('aria-labelledby', 'ajakanJudul');
-  el.innerHTML = `<span class="ajakan-ikon" aria-hidden="true">♥</span>
-    <div class="ajakan-isi"><h2 id="ajakanJudul">${esc(t.judul)}</h2><p>${esc(t.isi)}</p>
-      <div class="ajakan-aksi"><button class="btn sun sm" type="button" id="ajakanYa" data-dukung>Berikan dukungan ♥</button>
-        <button class="ajakan-tidak" type="button" id="ajakanTidak">Tidak, terima kasih <span aria-hidden="true">🥺</span></button></div></div>
-    <button class="ajakan-x" type="button" id="ajakanX" aria-label="Tutup">✕</button>`;
-  const tutup = () => { el.remove(); document.removeEventListener('keydown', onKey); akhir(); };
-  const onKey = e => { if (e.key === 'Escape') tutup(); };
-  el.querySelector('#ajakanYa').addEventListener('click', tutup);     // jendela QRIS dibuka oleh pendengar [data-dukung] global
-  el.querySelector('#ajakanTidak').onclick = tutup;
-  el.querySelector('#ajakanX').onclick = tutup;
-  document.addEventListener('keydown', onKey);
-  document.body.appendChild(el);
+  const d = document.createElement('dialog');
+  d.id = 'ajakanDukung'; d.className = 'modal ajakan-dlg'; d.setAttribute('aria-labelledby', 'ajakanJudul');
+  d.innerHTML = `<span class="ajakan-ikon" aria-hidden="true">♥</span>
+    <h2 id="ajakanJudul">${esc(t.judul)}</h2><p>${esc(t.isi)}</p>
+    <div class="ajakan-aksi"><button class="btn sun" type="button" id="ajakanYa" data-dukung>${esc(t.tombolYa)}</button>
+      <button class="btn ghost" type="button" id="ajakanTidak">${esc(t.tombolNanti)}</button></div>`;
+  let selesai = false;
+  const tutup = () => { if (selesai) return; selesai = true; if (d.open) d.close(); d.remove(); akhir(); };
+  d.querySelector('#ajakanYa').addEventListener('click', tutup);     // jendela QRIS dibuka oleh pendengar [data-dukung] global
+  d.querySelector('#ajakanTidak').onclick = tutup;
+  d.addEventListener('cancel', e => { e.preventDefault(); tutup(); }); // Esc
+  d.addEventListener('click', e => { if (e.target === d) tutup(); });  // ketuk di luar kotak
+  document.body.appendChild(d);
+  d.showModal();
+  d.querySelector('#ajakanTidak').focus();
   return tutup;
 }
 
-// Dipanggil saat dasbor dibuka. Mengembalikan fungsi pembersih. Tidak melakukan apa pun bila QRIS belum dipasang.
-export function periksaAjakan(uid, url = QRIS_URL) {
+// Dipanggil saat layar hasil akhir sebuah sesi tampil. Satu kali baca ke stat/<uid> (beberapa angka kecil), dan
+// penanda `dukung` ditulis saat kotak tampil, sehingga memuat ulang halaman hasil tidak memunculkannya lagi
+// (juga tidak di perangkat lain). Tidak melakukan apa pun bila QRIS belum dipasang. Mengembalikan fungsi pembersih.
+export function ajakSetelahSesi(uid, url = QRIS_URL) {
   if (!url || !uid) return () => {};
-  let mati = false, timer = null, tutup = null;
+  let mati = false, timer = null;
   bacaStatSaya(uid).then(({ sesi, dukung }) => {
     const k = kelipatanBaru(sesi, dukung);
     if (!k || mati) return;
     timer = setTimeout(() => {
       if (mati) return;
-      tandaiDukung(uid, k);                                          // dicatat saat tampil, jadi tidak muncul lagi di perangkat lain
-      tutup = tampilkanAjakan(k);
+      tandaiDukung(uid, k);
+      tampilkanAjakan(k);
     }, TUNDA_MS);
   }).catch(() => {});
-  return () => { mati = true; clearTimeout(timer); const e = document.getElementById('ajakanDukung'); if (e) e.remove(); };
+  return () => { mati = true; clearTimeout(timer); const e = document.getElementById('ajakanDukung'); if (e) { if (e.open) e.close(); e.remove(); } };
 }
