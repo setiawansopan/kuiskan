@@ -859,6 +859,88 @@
         }
       }
     },
+    "kuisIndeks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "newData.hasChildren(['judul', 'mode', 'jumlah'])",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "mode": {
+            ".validate": "newData.val() === 'survei' || newData.val() === 'kompetisi'"
+          },
+          "jumlah": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "rodaIndeks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "newData.hasChildren(['judul', 'jumlah'])",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "jumlah": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "kelompokIndeks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+          ".validate": "newData.hasChildren(['judul', 'jumlahKelompok', 'jumlahNama'])",
+          "judul": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "jumlahKelompok": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+          },
+          "jumlahNama": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "indeksSiap": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('users').child(auth.uid).child('disabled').val() !== true",
+        ".validate": "newData.val() === true"
+      }
+    },
     "kelompokSimpan": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

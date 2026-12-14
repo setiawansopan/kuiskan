@@ -1,16 +1,14 @@
 import { ref, get, push, update, onValue, serverTimestamp } from 'firebase/database';
 import { db } from '../firebase.js';
 import { normalKuis, pisahKunci, gabungKunci } from './quiz.js';
+import { indeksKuis, daftarDariIndeks } from './indeks.js';
 
 const pubRef = (uid, id) => ref(db, `quizzes/${uid}/${id}`);
 
-export function pantauKuis(uid, cb, onErr) {
-  return onValue(ref(db, `quizzes/${uid}`), s => {
-    const v = s.val() || {};
-    cb(Object.entries(v).map(([id, k]) => ({
-      id, judul: k.judul, mode: k.mode, jumlah: Object.keys(k.questions || {}).length, updatedAt: k.updatedAt || 0, createdAt: k.createdAt || k.updatedAt || 0
-    })).sort((a, b) => b.createdAt - a.createdAt));
-  }, onErr);
+// Daftar kuis di dasbor: dari indeks kecil (kuisIndeks). indeks=false memakai jalur lama (mengunduh seluruh kuis) bila indeks gagal disiapkan.
+export function pantauKuis(uid, cb, onErr, indeks = true) {
+  if (indeks) return onValue(ref(db, `kuisIndeks/${uid}`), s => cb(daftarDariIndeks(s.val())), onErr);
+  return onValue(ref(db, `quizzes/${uid}`), s => cb(Object.entries(s.val() || {}).map(([id, k]) => ({ id, ...indeksKuis(k) })).sort((a, b) => b.createdAt - a.createdAt)), onErr);
 }
 
 export async function muatKuis(uid, id) {
@@ -28,12 +26,12 @@ export async function simpanKuis(uid, id, kuis, dibuat) {
   const kid = id || push(ref(db, `quizzes/${uid}`)).key;
   const data = { ...pub, createdAt: dibuat || Date.now(), updatedAt: Date.now() };
   if (!data.kesimpulan) data.kesimpulan = null;
-  await update(ref(db), { [`quizzes/${uid}/${kid}`]: data, [`quizKeys/${uid}/${kid}`]: keys });
+  await update(ref(db), { [`quizzes/${uid}/${kid}`]: data, [`quizKeys/${uid}/${kid}`]: keys, [`kuisIndeks/${uid}/${kid}`]: indeksKuis(data) });
   return kid;
 }
 
 export const hapusKuis = (uid, id) =>
-  update(ref(db), { [`quizzes/${uid}/${id}`]: null, [`quizKeys/${uid}/${id}`]: null });
+  update(ref(db), { [`quizzes/${uid}/${id}`]: null, [`quizKeys/${uid}/${id}`]: null, [`kuisIndeks/${uid}/${id}`]: null });
 
 export async function duplikasiKuis(uid, id) {
   const k = await muatKuis(uid, id);

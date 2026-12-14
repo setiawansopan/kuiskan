@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { daftarGuru, perangkat, bacaDb } from './helpers.js';
 
+// Entri indeks kelompok tersimpan (di akun mana pun) dengan judul itu, atau undefined.
+async function indeksKelompok(judul) {
+  const semua = (await bacaDb('kelompokIndeks')) || {};
+  return Object.values(semua).flatMap(o => Object.values(o)).find(x => x.judul === judul);
+}
+
 const NAMA = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eko', 'Fani'];
 
 async function bagiKetik(page) {
@@ -22,6 +28,7 @@ test('kelompok tersimpan: simpan hasil pembagian, buka lagi di pertemuan berikut
   await page.fill('#kelSimpanJudul', 'Proyek IPA 7A');
   await page.click('#kelSimpan');
   await expect(page.locator('#kelSimpanInfo')).toContainText('Tersimpan');
+  expect(await indeksKelompok('Proyek IPA 7A')).toMatchObject({ jumlahKelompok: 2, jumlahNama: 6 });   // indeks dasbor ikut tertulis
   // acak ulang: pesan "Tersimpan" hilang karena hasilnya baru
   await page.click('#kelBagi');
   await expect(page.locator('#kelSimpanInfo')).toHaveText('');
@@ -60,6 +67,8 @@ test('kelompok tersimpan: simpan hasil pembagian, buka lagi di pertemuan berikut
   page.once('dialog', d => d.accept('Proyek Baru'));
   await page.click('#ksUbah');
   await expect(page.locator('#ksJudul')).toHaveText('Proyek Baru');
+  expect(await indeksKelompok('Proyek IPA 7A')).toBeUndefined();
+  expect(await indeksKelompok('Proyek Baru')).toMatchObject({ jumlahKelompok: 2, jumlahNama: 6 });   // judul di indeks ikut berubah
 
   // tetap ada setelah muat ulang halaman
   await page.reload();
@@ -73,6 +82,7 @@ test('kelompok tersimpan: simpan hasil pembagian, buka lagi di pertemuan berikut
   await expect(page.locator('.tab[data-t=kelompok]')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#tabisi .empty')).toContainText('Belum ada kelompok tersimpan');   // kotak putih, sama seperti tab lain yang masih kosong
   await expect(page.locator('#kelTersimpan')).toHaveCount(0);
+  expect(await indeksKelompok('Proyek Baru')).toBeUndefined();                                      // indeks ikut terhapus
 });
 
 test('kelompok tersimpan: hasil dari peserta yang masuk sendiri juga bisa disimpan, dan tidak terlihat akun lain', async ({ page, browser }) => {
