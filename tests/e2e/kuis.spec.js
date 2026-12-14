@@ -24,6 +24,7 @@ test('kuis kompetisi: impor Excel, dua peserta bermain sampai peringkat, Excel h
     await expect(p.locator('#jml')).toBeVisible();
   }
   await expect(page.locator('.chip')).toHaveCount(2);
+  await expect(a.page.locator('#jml')).toContainText('2 peserta', { timeout: 8000 });   // hitungan di HP peserta berasal dari guru (tanpa mengunduh daftar pemain)
   await page.click('#mulai');
 
   // soal 1 (satu jawaban, kunci B): Andi benar, Budi salah. Soal ditutup otomatis saat semua menjawab.
@@ -55,6 +56,8 @@ test('kuis kompetisi: impor Excel, dua peserta bermain sampai peringkat, Excel h
   const papan = page.locator('.papan').first();
   await expect(papan.locator('li').first()).toContainText('Andi');
   await expect(a.page.locator('body')).toContainText('Peringkat 1 dari 2');
+  await expect(a.page.locator('.papan li')).toHaveCount(2);                      // tiga teratas (di sini dua pemain) dari papan guru
+  await expect(a.page.locator('.papan li').first()).toContainText('Andi');
   const [unduh] = await Promise.all([page.waitForEvent('download'), page.click('#unduh')]);
   expect(unduh.suggestedFilename()).toMatch(/\.xlsx$/);
 

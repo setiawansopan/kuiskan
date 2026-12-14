@@ -6,11 +6,11 @@ import { app, $, esc } from '../lib/dom.js';
 import { state as login } from '../lib/session.js';
 import { navigate } from '../router.js';
 import { HURUF } from '../lib/quiz.js';
-import { kuisDariSesi, peta, susunRiwayat, hasilKeSheet, namaKelas, belumMasuk, STATUS } from '../lib/sesi.js';
+import { kuisDariSesi, peta, ringkasPapan, susunRiwayat, hasilKeSheet, namaKelas, belumMasuk, STATUS } from '../lib/sesi.js';
 import { sahkan, rekapOpsi, hitungSkor, peringkat } from '../lib/skor.js';
 import { pelapor } from '../lib/analitikStore.js';
 import { ajakSetelahSesi } from './ajakanDukung.js';
-import { pantauSesiGuru, bukaSoal, tutupSoal, selesaikanSesi, tutupSesi, keluarkanPeserta, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
+import { pantauSesiGuru, bukaSoal, tutupSoal, tulisJumlah, selesaikanSesi, tutupSesi, keluarkanPeserta, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
 import { simpanRoda } from '../lib/rodaStore.js';
 import { unduh, namaBerkas } from '../lib/file.js';
 
@@ -26,7 +26,7 @@ export function halamanSesiHost({ pin }) {
   const lapor = pelapor('kuis', pin);
   sinkronWaktu();
   const uid = login.user.uid;
-  let S = null, kuis = null, tampilan = '', menutup = false, sibuk = false, pensiun = false, lepasAjakan = null;
+  let S = null, kuis = null, tampilan = '', menutup = false, sibuk = false, pensiun = false, lepasAjakan = null, timerJumlah = null;
   const panggung = isi => { app().innerHTML = `<div class="panggung">${isi}</div>`; };
   const pesan = (judul, isi) => panggung(`<div class="p-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p><a class="btn sun sm" href="/dasbor" data-link>← Kembali ke dasbor</a></div>`);
   panggung('<p class="p-tengah">Memuat sesi…</p>');
@@ -64,7 +64,9 @@ export function halamanSesiHost({ pin }) {
         soal: kuis.questions, kunci: kuis.questions.map(q => q.key.join(',')), jadwal: peta(S.jadwal),
         jawaban: peta(S.answers), pemain: pemain(), sampai: i, runtun: kuis.streak
       }) : null;
-      await tutupSoal(pin, i, reveal, skor);
+      let papan = null, urut = null;
+      if (skor) ({ papan, urut } = ringkasPapan(Object.fromEntries(Object.entries(skor).map(([u, h]) => [u, { nama: nama(u), skor: h.skor, benar: h.benar }]))));
+      await tutupSoal(pin, i, reveal, skor, papan, urut);
     } catch (e) {
       menutup = false;
       const er = $('#er'); if (er) er.textContent = 'Gagal menutup soal: ' + (e.message || 'coba lagi.');
@@ -246,6 +248,14 @@ export function halamanSesiHost({ pin }) {
     if (!v) { pesan('Sesi tidak ditemukan', 'Sesi ini sudah ditutup atau PIN-nya tidak ada.'); S = null; return; }
     S = v;
     lapor.perbarui(pemain().length);
+    if (v.state && v.state.status === STATUS.LOBI && (v.jumlah || 0) !== pemain().length) {   // hitungan untuk teks di HP peserta, ditulis paling cepat tiap detik
+      clearTimeout(timerJumlah);
+      timerJumlah = setTimeout(() => {
+        if (pensiun || !S || S.state.status !== STATUS.LOBI) return;
+        const n = pemain().length;
+        if ((S.jumlah || 0) !== n) tulisJumlah(pin, n);
+      }, 1000);
+    }
     if (!kuis) kuis = kuisDariSesi(v.quiz, v.kunci);
     sinkron();
   }, () => pesan('Tidak bisa membuka sesi', 'Anda tidak punya akses ke sesi ini, atau koneksi bermasalah.'));
@@ -255,5 +265,5 @@ export function halamanSesiHost({ pin }) {
     segarkanSoal(S.state.index);
   }, 250);
 
-  return { cleanup: () => { pensiun = true; if (lepasAjakan) lepasAjakan(); clearInterval(jam); off(); lapor.henti(); } };
+  return { cleanup: () => { pensiun = true; clearTimeout(timerJumlah); if (lepasAjakan) lepasAjakan(); clearInterval(jam); off(); lapor.henti(); } };
 }

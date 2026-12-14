@@ -590,9 +590,41 @@
             }
           }
         },
-        "players": {
+        "jumlah": {
           ".read": "auth != null",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0 && root.child('sessions').child($pin).child('host').val() === auth.uid"
+        },
+        "papan": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['jumlah', 'top']) && root.child('sessions').child($pin).child('host').val() === auth.uid",
+          "jumlah": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "top": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-2]$/) && newData.hasChildren(['nama', 'skor', 'urut'])",
+              "nama": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "skor": {
+                ".validate": "newData.isNumber()"
+              },
+              "urut": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "players": {
+          ".read": "auth != null && root.child('sessions').child($pin).child('host').val() === auth.uid",
           "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('sessions').child($pin).child('host').exists() && root.child('sessions').child($pin).child('state').child('status').val() !== 'selesai'",
             ".validate": "newData.hasChildren(['nama']) && (root.child('sessions').child($pin).child('host').val() === auth.uid || (!root.child('sessions').child($pin).child('kelas').exists() && !newData.child('no').exists()) || (newData.child('no').isNumber() && root.child('sessions').child($pin).child('kursi').child(newData.child('no').val() + '').val() === auth.uid && newData.child('nama').val() === root.child('sessions').child($pin).child('kelas').child(newData.child('no').val() + '').val()))",
             "nama": {
@@ -606,6 +638,9 @@
             },
             "benar": {
               ".validate": "newData.isNumber() && root.child('sessions').child($pin).child('host').val() === auth.uid"
+            },
+            "urut": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0 && root.child('sessions').child($pin).child('host').val() === auth.uid"
             },
             "terakhir": {
               ".validate": "root.child('sessions').child($pin).child('host').val() === auth.uid",

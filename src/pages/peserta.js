@@ -1,9 +1,9 @@
 // Layar peserta (di HP): gabung dengan PIN, isi nama, jawab soal, lihat hasil dan peringkat.
 import { app, $, esc } from '../lib/dom.js';
 import { HURUF } from '../lib/quiz.js';
-import { kuisDariSesi, peta, namaKelas, STATUS } from '../lib/sesi.js';
-import { peringkat, kodeJawaban } from '../lib/skor.js';
-import { pastikanMasuk, sesiAda, daftarPeserta, klaimKursi, pantauBagian, kirimJawaban, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
+import { kuisDariSesi, peta, STATUS } from '../lib/sesi.js';
+import { kodeJawaban } from '../lib/skor.js';
+import { pastikanMasuk, sesiAda, daftarPeserta, pantauBagian, kirimJawaban, sinkronWaktu, waktuServer } from '../lib/sesiStore.js';
 
 const KUNCI_NAMA = 'kuiskan-nama';
 const bacaNama = () => { try { return localStorage.getItem(KUNCI_NAMA) || ''; } catch (e) { return ''; } };
@@ -12,16 +12,20 @@ const petunjuk = s => (s.type === 'multi' ? 'Pilih semua jawaban yang benar, lal
 
 export function halamanPeserta(pin) {
   sinkronWaktu();
-  let mati = false, uid = null, kuis = null, data = { state: null, jadwal: null, reveal: null, players: null, kelas: null, kursi: null };
-  let kelasMuat = false, kursiMuat = false;
-  let jawabanku = null, pilihan = new Set(), indexJawab = -1, tampilan = '', waktuHabis = false, ditutup = false, playersMuat = false;
+  // HP peserta hanya mendengarkan datanya sendiri (me) dan ringkasan kecil dari guru (papan, jumlah), bukan seluruh daftar pemain.
+  let mati = false, uid = null, kuis = null, data = { state: null, jadwal: null, reveal: null, me: null, papan: null, jumlah: 0 };
+  let jawabanku = null, pilihan = new Set(), indexJawab = -1, tampilan = '', waktuHabis = false, ditutup = false, sayaMuat = false;
   const offs = [];
   const layar = (isi, kelas = '') => { app().innerHTML = `<div class="hp ${kelas}"><header class="hp-kepala"><b>Kuiskan</b><span class="sp"></span><span class="hp-pin">PIN ${esc(pin)}</span></header><main class="hp-isi">${isi}</main></div>`; };
   const pesan = (judul, isi, tombol = true) => layar(`<div class="hp-tengah"><h1>${esc(judul)}</h1><p>${esc(isi)}</p>${tombol ? '<a class="btn" href="/" data-link>Kembali</a>' : ''}</div>`);
   const setTeks = (sel, t) => { const el = $(sel); if (el && el.textContent !== t) el.textContent = t; };
 
-  const saya = () => peta(data.players)[uid] || null;
-  const urutanSaya = () => { const r = peringkat(data.players), me = r.find(x => x.uid === uid); return { me, jumlah: r.length }; };
+  const saya = () => data.me || null;
+  // Peringkat saya dihitung guru (players/<uid>/urut); me kosong sebelum soal pertama ditutup atau bila ikut terlambat.
+  const urutanSaya = () => ({
+    me: data.me && Number.isInteger(data.me.urut) ? { urut: data.me.urut, skor: Number(data.me.skor) || 0 } : null,
+    jumlah: data.papan ? Number(data.papan.jumlah) || 0 : data.jumlah
+  });
 
   /* ---------- tampilan per keadaan ---------- */
   function formNama() {
@@ -41,42 +45,11 @@ export function halamanPeserta(pin) {
     };
   }
 
-  // Sesi dengan daftar kelas: peserta memilih namanya, nama yang sudah dipakai orang lain tidak bisa dipilih.
-  const kursiOrang = no => { const k = peta(data.kursi)[no]; return k && k !== uid; };
-  function isiDaftarKelas() {
-    const el = $('#kelasDaftar'); if (!el) return;
-    const q = ($('#cari') ? $('#cari').value : '').trim().toLowerCase();
-    const nama = namaKelas(data.kelas);
-    const html = nama.map((n, i) => [n, i]).filter(([n]) => !q || n.toLowerCase().includes(q)).map(([n, i]) =>
-      `<button type="button" class="kelas-nama" data-no="${i}" ${kursiOrang(i) ? 'disabled' : ''}>${esc(n)}${kursiOrang(i) ? '<small>sudah masuk</small>' : ''}</button>`).join('');
-    const isi = html || '<p class="muted">Tidak ada nama yang cocok.</p>';
-    if (el.dataset.isi !== isi) { el.innerHTML = isi; el.dataset.isi = isi; }
-  }
-  function formKelas() {
-    layar(`<h1>Pilih namamu</h1>
-      <label for="cari">Cari nama</label><input id="cari" autocomplete="off" placeholder="Ketik untuk mencari">
-      <div class="kelas-daftar" id="kelasDaftar" role="list"></div><p class="err" id="er" role="alert"></p>`);
-    isiDaftarKelas();
-    $('#cari').oninput = isiDaftarKelas;
-    $('#kelasDaftar').onclick = async e => {
-      const b = e.target.closest('.kelas-nama'); if (!b || b.disabled) return;
-      const no = Number(b.dataset.no), nama = namaKelas(data.kelas)[no];
-      if (!confirm(`Masuk sebagai ${nama}?`)) return;
-      document.querySelectorAll('.kelas-nama').forEach(x => { x.disabled = true; });
-      $('#er').textContent = '';
-      try { await klaimKursi(pin, no, uid); await daftarPeserta(pin, uid, nama, no); } catch (x) {
-        $('#er').textContent = data.state && data.state.status === STATUS.SELESAI ? 'Permainan sudah selesai.' : 'Nama itu tidak bisa dipilih. Mungkin sudah dipakai orang lain.';
-        const el = $('#kelasDaftar'); if (el) el.dataset.isi = ''; // paksa gambar ulang agar nama yang terpakai tetap terkunci
-        isiDaftarKelas();
-      }
-    };
-  }
-
   function lobi() {
     layar(`<div class="hp-tengah"><h1>Kamu sudah masuk 🎉</h1><p class="besar">${esc(saya().nama)}</p>
       <p id="jml" role="status"></p><p class="muted">Menunggu pemandu memulai permainan…</p></div>`);
   }
-  const segarkanLobi = () => setTeks('#jml', `${Object.keys(peta(data.players)).length} peserta sudah masuk`);
+  const segarkanLobi = () => setTeks('#jml', `${Math.max(1, data.jumlah)} peserta sudah masuk`);
 
   function soal(i) {
     const s = kuis.questions[i], sudah = !!jawabanku, pilih = sudah ? new Set(String(jawabanku.p).split(',')) : pilihan;
@@ -146,7 +119,7 @@ export function halamanPeserta(pin) {
 
   function selesai() {
     const { me, jumlah } = urutanSaya(), kompetisi = kuis.mode === 'kompetisi';
-    const top = peringkat(data.players).slice(0, 3);
+    const top = data.papan ? Object.values(data.papan.top || {}) : [];
     layar(`<div class="hp-tengah"><h1>Permainan selesai</h1>
       ${kompetisi && me ? `<p class="besar">Peringkat ${me.urut} dari ${jumlah}</p><p class="poin">${me.skor} poin</p>
         <ol class="papan terang">${top.map(x => `<li><span class="urut">${x.urut}</span><span class="nm">${esc(x.nama)}</span><b>${x.skor}</b></li>`).join('')}</ol>` : '<p class="besar">Terima kasih sudah berpartisipasi!</p>'}
@@ -157,26 +130,24 @@ export function halamanPeserta(pin) {
   function gambar() {
     if (mati) return;
     if (ditutup) return pesan('Sesi sudah ditutup', 'Pemandu sudah menutup sesi ini.');
-    if (!kuis || !data.state || !playersMuat || !kelasMuat || !kursiMuat) return;
-    const st = data.state, me = saya(), { me: rk } = urutanSaya();
+    if (!kuis || !data.state || !sayaMuat) return;
+    const st = data.state, me = saya(), { me: rk, jumlah } = urutanSaya();
     let kunciTampil;
-    if (!me) kunciTampil = st.status === STATUS.SELESAI ? 'terlambat' : namaKelas(data.kelas).length ? 'nama-kelas' : 'nama';
+    if (!me) kunciTampil = st.status === STATUS.SELESAI ? 'terlambat' : 'nama';
     else if (st.status === STATUS.LOBI) kunciTampil = 'lobi';
     else if (st.status === STATUS.SOAL) kunciTampil = `soal:${st.index}:${jawabanku ? 1 : 0}:${waktuHabis ? 1 : 0}`;
-    else if (st.status === STATUS.KUNCI) kunciTampil = `kunci:${st.index}:${JSON.stringify(me.terakhir || null)}:${me.skor}:${rk ? rk.urut : ''}:${peta(data.reveal)[st.index] ? 1 : 0}:${jawabanku ? jawabanku.p : ''}`;
-    else kunciTampil = `selesai:${me.skor || 0}:${rk ? rk.urut : ''}`;
+    else if (st.status === STATUS.KUNCI) kunciTampil = `kunci:${st.index}:${JSON.stringify(me.terakhir || null)}:${me.skor}:${rk ? rk.urut : ''}/${jumlah}:${peta(data.reveal)[st.index] ? 1 : 0}:${jawabanku ? jawabanku.p : ''}`;
+    else kunciTampil = `selesai:${me.skor || 0}:${rk ? rk.urut : ''}/${jumlah}`;
     if (kunciTampil !== tampilan) {
       tampilan = kunciTampil;
       if (kunciTampil === 'terlambat') pesan('Permainan sudah selesai', 'Kamu tidak bisa bergabung lagi.');
       else if (kunciTampil === 'nama') formNama();
-      else if (kunciTampil === 'nama-kelas') formKelas();
       else if (kunciTampil === 'lobi') lobi();
       else if (st.status === STATUS.SOAL) soal(st.index);
       else if (st.status === STATUS.KUNCI) kunci(st.index);
       else selesai();
     }
     if (kunciTampil === 'lobi') segarkanLobi();
-    if (kunciTampil === 'nama-kelas') isiDaftarKelas();
   }
 
   // jawaban saya untuk soal ke-i diambil dari database (supaya tetap benar setelah halaman dimuat ulang)
@@ -205,9 +176,9 @@ export function halamanPeserta(pin) {
     offs.push(pantauBagian(pin, ['state'], v => { data.state = v; if (v && (v.status === STATUS.SOAL || v.status === STATUS.KUNCI)) pantauJawaban(v.index); gambar(); }, galat));
     offs.push(pantauBagian(pin, ['jadwal'], v => { data.jadwal = v; gambar(); }, galat));
     offs.push(pantauBagian(pin, ['reveal'], v => { data.reveal = v; gambar(); }, galat));
-    offs.push(pantauBagian(pin, ['kelas'], v => { data.kelas = v; kelasMuat = true; gambar(); }, galat));
-    offs.push(pantauBagian(pin, ['kursi'], v => { data.kursi = v; kursiMuat = true; gambar(); }, galat));
-    offs.push(pantauBagian(pin, ['players'], v => { data.players = v; playersMuat = true; gambar(); }, galat));
+    offs.push(pantauBagian(pin, ['players', uid], v => { data.me = v; sayaMuat = true; gambar(); }, galat));
+    offs.push(pantauBagian(pin, ['papan'], v => { data.papan = v; gambar(); }, galat));
+    offs.push(pantauBagian(pin, ['jumlah'], v => { data.jumlah = Number(v) || 0; gambar(); }, galat));
   })();
 
   const jam = setInterval(() => {

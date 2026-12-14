@@ -9,7 +9,10 @@
 //     reveal/i  {kunci, jumlah, total}  hasil soal i, ditulis guru saat soal ditutup
 //     kelas     (opsional) daftar nama siswa; bila ada, peserta memilih namanya dari daftar ini
 //     kursi/no  uid peserta yang sudah memilih nama ke-no (satu nama hanya bisa dipakai satu peserta)
-//     players/uid  {nama, no?, skor, benar, terakhir}  nama dan no ditulis peserta; sisanya hanya oleh guru
+//     players/uid  {nama, no?, skor, benar, terakhir, urut}  nama dan no ditulis peserta; sisanya hanya oleh guru.
+//                  Hanya guru dan pemilik datanya yang bisa membaca (peserta tidak mengunduh daftar seluruh kelas).
+//     papan     {jumlah, top:[{nama, skor, urut}]}  tiga teratas dan jumlah pemain, ditulis guru tiap soal ditutup
+//     jumlah    banyaknya peserta di lobi, ditulis guru
 //     answers/i/uid  {p, t}  jawaban peserta; t = waktu server; hanya bisa ditulis sekali
 import { normalKuis, pisahKunci, gabungKunci } from './quiz.js';
 import { rekapOpsi, sahkan, peringkat, hitungKesimpulan } from './skor.js';
@@ -41,6 +44,16 @@ export const nomorTerpakai = players => new Set(Object.values(peta(players)).map
 export function belumMasuk(kelas, players) {
   const nama = namaKelas(kelas), pakai = nomorTerpakai(players);
   return nama.filter((_, i) => !pakai.has(i));
+}
+
+// Ringkasan untuk layar peserta dari skor terbaru: papan (jumlah pemain dan tiga teratas) dan urut (peringkat tiap uid).
+// pemain: {uid: {nama, skor, benar}}. Peringkat sama untuk skor sama (1, 2, 2, 4).
+export function ringkasPapan(pemain) {
+  const r = peringkat(pemain);
+  return {
+    papan: { jumlah: r.length, top: r.slice(0, 3).map(x => ({ nama: String(x.nama || '?').slice(0, 40) || '?', skor: x.skor, urut: x.urut })) },
+    urut: Object.fromEntries(r.map(x => [x.uid, x.urut]))
+  };
 }
 
 // Ubah data sesi dari database (array bisa berupa objek) menjadi kuis biasa; kunci opsional (hanya guru yang punya).
