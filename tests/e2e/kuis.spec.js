@@ -69,6 +69,10 @@ test('kuis kompetisi: impor Excel, dua peserta bermain sampai peringkat, Excel h
   page.once('dialog', d => d.accept());
   await page.click('#akhir');
   await page.waitForURL('**/dasbor');
+  // HP peserta sudah melepas semua listener saat hasil akhir lengkap: layar hasil tetap tampil walau sesi ditutup pemandu
+  await page.waitForTimeout(1500);
+  await expect(a.page.locator('body')).toContainText('Peringkat 1 dari 2');
+  await expect(a.page.locator('body')).not.toContainText('Sesi sudah ditutup');
   await page.goto('/riwayat');
   await expect(page.locator('#isi')).toContainText('Kompetisi');
   for (const x of [a, b, c]) await x.context.close();
