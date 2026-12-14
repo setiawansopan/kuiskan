@@ -46,6 +46,7 @@ export function halamanAdminAnalisis() {
   const gambar = () => {
     if (data === null) return;
     const kunci = rentangHari(periode), r = ringkas(data.hari, data.guru, kunci);
+    const hariIni = ringkas(data.hari, data.guru, [kunciHari(Date.now())]).dukung;
     const awal = hariPertama(data.hari, data.guru);
     const baru = users ? Object.values(users).filter(u => u && u.createdAt && kunciHari(u.createdAt) >= kunci[0]).length : null;
     $('#catatan').textContent = awal
@@ -81,6 +82,16 @@ export function halamanAdminAnalisis() {
       <h2 class="h-kecil">Alat tanpa sesi</h2>
       <p class="muted kecil">${Object.keys(NAMA_ALAT).map(a => `${NAMA_ALAT[a]}: <b>${formatAngka(r.alat[a] || 0)}</b>`).join(' · ')}</p>
       <h2 class="h-kecil">Dukungan sukarela</h2>
+      <h3 class="h-kecil2">Hari ini <span class="muted">(${tanggalPendek(kunciHari(Date.now()))}, menurut WIB)</span></h3>
+      <div class="ubin-baris" id="ubinDukungHariIni">
+        ${ubin('hi-tampil', formatAngka(hariIni.ajakanTampil), 'ajakan ditampilkan')}
+        ${ubin('hi-klik', formatAngka(hariIni.ajakanKlik), 'klik “Dukung Kuiskan” di ajakan')}
+        ${ubin('hi-tingkat', `${formatDesimal(tingkatKlik(hariIni.ajakanTampil, hariIni.ajakanKlik))}%`, 'ajakan yang diklik')}
+        ${ubin('hi-nanti', formatAngka(hariIni.ajakanNanti), 'klik “Nanti saja”')}
+        ${ubin('hi-header', formatAngka(hariIni.klikHeader), 'klik Dukung di header')}
+        ${ubin('hi-footer', formatAngka(hariIni.klikFooter), 'klik Dukung di bawah halaman')}
+      </div>
+      <h3 class="h-kecil2">${periode} hari terakhir</h3>
       <div class="ubin-baris" id="ubinDukung">
         ${ubin('dk-tampil', formatAngka(r.dukung.ajakanTampil), 'ajakan ditampilkan')}
         ${ubin('dk-klik', formatAngka(r.dukung.ajakanKlik), 'klik “Dukung Kuiskan” di ajakan')}
