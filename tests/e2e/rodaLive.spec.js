@@ -23,6 +23,7 @@ async function putarDanPeriksa(page, perangkatAda) {
     await expect(x.page.locator('#terakhir')).toHaveText(`Terpilih terakhir: ${menang}`);
     await expect(x.page.locator('.terpilih-isi')).toHaveCount(0);
   }
+  await page.click('#menangTutup');
   return pemenang;
 }
 

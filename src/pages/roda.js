@@ -10,6 +10,7 @@ import { bukaQrLayar } from '../lib/qrLayar.js';
 import { daftarPeserta } from '../lib/rodaLive.js';
 import { pelapor, catatAlat } from '../lib/analitikStore.js';
 import { bukaRodaLive, rodaLiveAktif, pantauRodaLiveGuru, umumkanTerpilih, keluarkanDariRoda, tutupRodaLive } from '../lib/rodaLiveStore.js';
+import { jalankanPita } from '../lib/pita.js';
 import { parseNama, normalRoda, periksaRoda, pilihIndeks, sudutAkhir, indeksDiPenunjuk, easeOut, warnaIrisan, acak, BATAS_RODA, DUA_PI } from '../lib/roda.js';
 
 const DURASI_MS = 4800;
@@ -57,6 +58,19 @@ export async function halamanRoda({ id }) {
         <div id="riwayat"></div>
       </section>
     </div>
+    <dialog class="modal menang-dlg" id="menang" aria-labelledby="menangJudul">
+      <canvas class="pita-kanvas" id="pita" aria-hidden="true"></canvas>
+      <div class="menang-isi">
+        <div class="menang-emoji" aria-hidden="true">🎉</div>
+        <h2 id="menangJudul" class="menang-label">Terpilih!</h2>
+        <p class="menang-nama" id="menangNama"></p>
+        <p class="muted menang-sisa" id="menangSisa"></p>
+        <div class="modal-aksi menang-aksi">
+          <button class="btn ghost" id="menangTutup" type="button" autofocus>Tutup</button>
+          <button class="btn sun" id="menangLagi" type="button">Putar lagi</button>
+        </div>
+      </div>
+    </dialog>
 `;
 
   // Akordion: hanya satu bagian terbuka agar panel kiri tidak memanjang. Membuka roda langsung otomatis membuka bagian mandiri.
@@ -115,7 +129,29 @@ export async function halamanRoda({ id }) {
       : sisa.length === 1 ? `<span class="muted">Tinggal satu nama: <b>${esc(sisa[0])}</b></span>`
         : !sisa.length ? '<span class="muted">Semua nama sudah terpilih. Kembalikan ke roda untuk mengundi lagi.</span>'
           : sisa.length < BATAS_RODA.minimalPutar ? '' : '<span class="muted">Tekan tombol untuk memutar.</span>';
-    $('#riwayat').innerHTML = pemenang.length ? `<h3>Terpilih</h3><ol class="roda-urut">${pemenang.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
+    // Kartu bernomor sesuai urutan terpilih; yang terbaru di atas dan diberi tanda.
+    $('#riwayat').innerHTML = pemenang.length
+      ? `<div class="terpilih-kepala"><h3>Terpilih</h3><span class="terpilih-jml" aria-label="${pemenang.length} nama terpilih">${pemenang.length}</span></div>
+        <ol class="terpilih-daftar">${pemenang.map((x, i) => {
+          const no = pemenang.length - i;
+          return `<li class="terpilih-kartu${i === 0 ? ' baru' : ''}" style="--wk:var(--c${(no - 1) % 6})"><span class="terpilih-no" aria-hidden="true">${no}</span><span class="terpilih-nama">${esc(x)}</span>${i === 0 ? '<span class="terpilih-tanda">Terbaru</span>' : ''}</li>`;
+        }).join('')}</ol>` : '';
+  }
+
+  /* ---------- Modal pemenang + pita ---------- */
+  const dlg = $('#menang');
+  let hentiPita = () => {};
+  const tutupMenang = () => { if (dlg.open) dlg.close(); };
+  dlg.addEventListener('close', () => { hentiPita(); hentiPita = () => {}; const b = $('#putar'); if (b && !mati) b.focus(); });
+  dlg.addEventListener('click', e => { if (e.target === dlg) tutupMenang(); });   // klik di luar kartu
+  $('#menangTutup').onclick = tutupMenang;
+  $('#menangLagi').onclick = () => { tutupMenang(); putar(); };
+  function bukaMenang(nama1) {
+    $('#menangNama').textContent = nama1;
+    $('#menangSisa').textContent = !hapusSetelah ? '' : sisa.length ? `${sisa.length} nama masih di roda` : 'Semua nama sudah terpilih';
+    $('#menangLagi').hidden = sisa.length < BATAS_RODA.minimalPutar;
+    if (!dlg.open) dlg.showModal();
+    hentiPita(); hentiPita = jalankanPita($('#pita'), { kurangGerak: kurangGerak() });
   }
 
   function putar() {
@@ -141,7 +177,7 @@ export async function halamanRoda({ id }) {
         umumkanTerpilih(live.pin, uidMenang, menang, live.nomor).catch(() => { $('#er').textContent = 'Pemenang belum terkirim ke HP peserta. Periksa koneksi.'; });
       }
       if (tunda) { tunda = false; terapkanLive(); sudut = 0; }
-      gambarRoda(); segarkanInfo(); panelPeserta();
+      gambarRoda(); segarkanInfo(); panelPeserta(); bukaMenang(menang);
     };
     rafId = requestAnimationFrame(langkah);
   }
@@ -245,5 +281,5 @@ export async function halamanRoda({ id }) {
   gambarRoda(); segarkanInfo(); panelLive();
   rodaLiveAktif(uid, id).then(pin => { if (pin && !mati && !live) mulaiLive(pin); }).catch(() => {});
 
-  return { cleanup: () => { mati = true; if (dlg.open) dlg.close(); if (live && live.off) live.off(); if (live && live.lapor) live.lapor.henti(); cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
+  return { cleanup: () => { mati = true; hentiPita(); if (dlg.open) dlg.close(); if (live && live.off) live.off(); if (live && live.lapor) live.lapor.henti(); cancelAnimationFrame(rafId); window.removeEventListener('beforeunload', onUnload); setPenjaga(null); } };
 }
