@@ -208,7 +208,8 @@ textarea{resize:vertical}
 .opsi-form{border:0;padding:0;margin:16px 0 0}
 .opsi-form legend{font-weight:700;margin-bottom:8px}
 .roda-tata{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:22px;align-items:start}
-@media (max-width:820px){.roda-tata{grid-template-columns:1fr}}
+@media (max-width:820px){.roda-tata{grid-template-columns:minmax(0,1fr)}}
+.roda-kiri,.roda-kanan{min-width:0}
 .roda-kiri textarea{font-size:.95rem}
 .cek{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:10px}
 .cek input{width:auto;margin:0}
@@ -222,6 +223,31 @@ textarea{resize:vertical}
 .roda-hasil .muted{font-size:1rem}
 .roda-selamat{font-size:2rem}
 .roda-urut{display:inline-block;text-align:left;margin:0;padding-left:1.6em}
+
+/* Daftar nama terpilih: kartu bernomor */
+.terpilih-kepala{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 12px}
+.terpilih-kepala h3{margin:0;font-size:1.15rem}
+.terpilih-jml{min-width:28px;padding:2px 9px;border-radius:999px;background:var(--board);color:var(--chalk);font-weight:800;font-size:.9rem;line-height:1.5}
+.terpilih-daftar{list-style:none;margin:0 auto;padding:4px 2px 6px;max-width:560px;max-height:340px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px 10px;padding-top:12px;text-align:left}
+.terpilih-kartu{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--wk,var(--board));border-radius:var(--r-md);box-shadow:0 1px 0 rgba(16,34,30,.04),0 6px 14px -10px rgba(13,49,43,.5)}
+.terpilih-kartu.baru{background:#fffaf0;border-color:var(--sun);border-left-color:var(--wk,var(--sun));box-shadow:0 0 0 2px var(--sun),0 8px 18px -10px rgba(13,49,43,.55)}
+.terpilih-no{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--wk,var(--board));color:#fff;font-weight:800;font-size:.95rem;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.terpilih-nama{flex:1;min-width:0;font-weight:700;font-size:1.05rem;line-height:1.3;overflow-wrap:anywhere}
+.terpilih-tanda{position:absolute;top:-9px;right:10px;padding:1px 9px;border-radius:999px;background:var(--sun);color:var(--board-2);font-size:.7rem;font-weight:800;letter-spacing:.02em}
+
+/* Modal pemenang dengan pita tersebar */
+.menang-dlg{width:min(480px,calc(100vw - 32px));padding:0;overflow:hidden;text-align:center}
+.menang-isi{position:relative;padding:30px 24px 24px;animation:menang-masuk .4s cubic-bezier(.2,1.3,.4,1) both}
+.menang-emoji{font-size:3.6rem;line-height:1}
+.menang-label{margin:6px 0 4px;font-size:1.15rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.menang-nama{margin:6px 0 8px;font-size:clamp(2rem,9vw,3.2rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;color:var(--board);overflow-wrap:anywhere}
+.menang-sisa{margin:0;font-size:.95rem}
+.menang-aksi{justify-content:center;margin-top:22px}
+.menang-aksi .btn[hidden]{display:none}
+.menang-aksi .btn{min-width:130px}
+.pita-kanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+@keyframes menang-masuk{from{opacity:0;transform:scale(.85) translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.menang-isi{animation:none}}
 
 /* ---------- Tahap 5: daftar kelas ---------- */
 .kelas-daftar{display:grid;gap:8px;margin-top:12px;max-height:60vh;overflow:auto}

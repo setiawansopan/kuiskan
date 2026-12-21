@@ -11,7 +11,12 @@ async function roda(page, nama) {
   await page.fill('#jd', 'Kelas 7A');
   await page.fill('#nm', nama.join('\n'));
 }
-const putar = async page => { await page.click('#putar'); await expect(page.locator('#putar')).not.toHaveText('Memutar…'); };
+const putar = async page => {
+  await page.click('#putar');
+  await expect(page.locator('#menang')).toBeVisible();   // modal pemenang muncul setelah roda berhenti
+  await page.click('#menangTutup');
+  await expect(page.locator('#menang')).toBeHidden();
+};
 
 test('roda: nama dikeluarkan setelah terpilih, dikembalikan, disimpan, dan dimuat ulang', async ({ page }) => {
   await daftarGuru(page);
@@ -92,7 +97,57 @@ test.describe('animasi', () => {
     await expect(page.locator('#nm')).toBeDisabled();
     await expect(page.locator('#hasil b')).toBeVisible({ timeout: 12_000 });
     expect(Date.now() - t0).toBeGreaterThan(3500);
+    // modal pemenang muncul dengan pita (kanvas di dalam modal terisi piksel berwarna)
+    await expect(page.locator('#menang')).toBeVisible();
+    const menang = (await page.locator('#hasil b').textContent()).trim();
+    await expect(page.locator('#menangNama')).toHaveText(menang);
+    await expect.poll(() => page.evaluate(() => {
+      const k = document.getElementById('pita'), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
+      return false;
+    }), { timeout: 3000 }).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menang')).toBeHidden();
   });
+});
+
+test('roda: modal pemenang bisa ditutup, memutar lagi, dan daftar terpilih tampil sebagai kartu bernomor', async ({ page }) => {
+  const galat = [];
+  page.on('console', m => { if (m.type() === 'error') galat.push(m.text()); });
+  page.on('pageerror', e => galat.push(String(e)));
+  await daftarGuru(page);
+  await roda(page, ['Andi', 'Budi', 'Citra', 'Dewi']);
+  await page.click('#putar');
+  await expect(page.locator('#menang')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Terpilih!' })).toBeVisible();
+  const satu = (await page.locator('#menangNama').textContent()).trim();
+  expect(['Andi', 'Budi', 'Citra', 'Dewi']).toContain(satu);
+  await expect(page.locator('#menangSisa')).toHaveText('3 nama masih di roda');
+  await expect(page.locator('#menangTutup')).toBeFocused();
+  // "Putar lagi" menutup modal lalu langsung memutar; modal terbuka lagi dengan nama berbeda
+  await page.click('#menangLagi');
+  await expect(page.locator('#menang')).toBeVisible();
+  const dua = (await page.locator('#menangNama').textContent()).trim();
+  expect(dua).not.toBe(satu);
+  await page.mouse.click(5, 5);                                // klik di luar kartu menutup
+  await expect(page.locator('#menang')).toBeHidden();
+  await expect(page.locator('#putar')).toBeFocused();
+  // kartu: terbaru di atas dengan nomor urut terpilih
+  const kartu = page.locator('#riwayat .terpilih-kartu');
+  await expect(kartu).toHaveCount(2);
+  await expect(kartu.nth(0).locator('.terpilih-nama')).toHaveText(dua);
+  await expect(kartu.nth(0).locator('.terpilih-no')).toHaveText('2');
+  await expect(kartu.nth(0)).toContainText('Terbaru');
+  await expect(kartu.nth(1).locator('.terpilih-nama')).toHaveText(satu);
+  await expect(kartu.nth(1).locator('.terpilih-no')).toHaveText('1');
+  await expect(page.locator('#riwayat .terpilih-jml')).toHaveText('2');
+  // tinggal satu nama di roda: modal tidak lagi menawarkan "Putar lagi"
+  await page.click('#putar');
+  await expect(page.locator('#menang')).toBeVisible();
+  await expect(page.locator('#menangSisa')).toHaveText('1 nama masih di roda');
+  await expect(page.locator('#menangLagi')).toBeHidden();
+  await page.click('#menangTutup');
+  expect(galat).toEqual([]);
 });
 
 test('dasbor: daftar roda bisa diduplikasi dan dihapus', async ({ page }) => {
